@@ -13,7 +13,7 @@ router = APIRouter(tags=["token"])
 
 @router.get("/deepgram-token")
 async def get_deepgram_token(
-    _rate_limit=Depends(RateLimiter(requests=5, window=60, endpoint="deepgram-token")),
+    _rate_limit=Depends(RateLimiter(requests=5, window=60, endpoint="deepgram-token", fail_closed=True)),
 ):
     """
     Mint a short-lived Deepgram API key for client-side WebSocket connections.

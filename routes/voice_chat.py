@@ -8,10 +8,10 @@ from typing import Optional
 
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import httpx
 
-from config import logger, jinja_env, OPENAI_API_KEY
+from config import logger, jinja_env, OPENAI_API_KEY, MAX_VOICE_MESSAGE_CHARS
 from services.retrieval import retrieve_context
 from services.session import get_session_history, save_session_message, format_chat_history
 from services.rate_limit import RateLimiter
@@ -20,8 +20,8 @@ router = APIRouter(tags=["voice"])
 
 
 class VoiceChatRequest(BaseModel):
-    message: str
-    session_id: Optional[str] = None
+    message: str = Field(..., max_length=MAX_VOICE_MESSAGE_CHARS)
+    session_id: Optional[str] = Field(None, max_length=64)
 
 
 @router.post("/voice/chat")

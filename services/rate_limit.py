@@ -3,9 +3,38 @@ Redis-backed rate limiter for FastAPI endpoints.
 Uses Upstash Redis with fixed-window counting.
 Works across Vercel serverless invocations (stateless).
 """
-from fastapi import Request, HTTPException
+import asyncio
+from typing import Optional
 
-from config import logger, redis_client
+from fastapi import Request, HTTPException
+from upstash_redis.asyncio import Redis as AsyncRedis
+
+from config import logger, UPSTASH_REDIS_URL, UPSTASH_REDIS_TOKEN
+
+# The limiter keeps its own client, created lazily on first use. The shared
+# session client in config is set to None for the whole life of a warm instance
+# if its startup ping fails, which silently disabled rate limiting. The client
+# wraps an httpx.AsyncClient bound to one event loop, so cache it per loop in
+# case the runtime runs invocations on different loops.
+_limiter_client: Optional[AsyncRedis] = None
+_limiter_loop: Optional[asyncio.AbstractEventLoop] = None
+
+
+def _get_limiter_client() -> Optional[AsyncRedis]:
+    global _limiter_client, _limiter_loop
+    if not (UPSTASH_REDIS_URL and UPSTASH_REDIS_TOKEN):
+        return None
+    loop = asyncio.get_running_loop()
+    if _limiter_client is None or _limiter_loop is not loop:
+        # No retries: a limiter check must stay fast, and the caller decides
+        # whether a Redis failure lets the request through.
+        _limiter_client = AsyncRedis(
+            url=UPSTASH_REDIS_URL,
+            token=UPSTASH_REDIS_TOKEN,
+            rest_retries=0,
+        )
+        _limiter_loop = loop
+    return _limiter_client
 
 
 def get_client_ip(request: Request) -> str:
@@ -43,54 +72,67 @@ class RateLimiter:
         async def my_endpoint(_rate_limit=Depends(RateLimiter(requests=5, window=60, endpoint="my-endpoint"))):
             ...
     
-    Fail-open: If Redis is unavailable, requests are allowed through.
+    fail_closed: when True, requests are rejected with 503 if Redis is
+    unavailable. Use it for endpoints that cost money per call.
     """
     
-    def __init__(self, requests: int, window: int, endpoint: str):
+    def __init__(self, requests: int, window: int, endpoint: str, fail_closed: bool = False):
         """
         Args:
             requests: Maximum number of requests allowed in the window.
             window: Time window in seconds.
             endpoint: Identifier for the endpoint (used in Redis key).
+            fail_closed: Reject requests when Redis is unavailable.
         """
         self.requests = requests
         self.window = window
         self.endpoint = endpoint
+        self.fail_closed = fail_closed
+
+    def _unavailable(self, reason: str):
+        if self.fail_closed:
+            logger.error(f"Rate limiter unavailable for {self.endpoint}, rejecting: {reason}")
+            raise HTTPException(
+                status_code=503,
+                detail={"error": "Service temporarily unavailable"},
+                headers={"Retry-After": "30"},
+            )
+        logger.error(f"Rate limiter unavailable for {self.endpoint}, allowing: {reason}")
     
     async def __call__(self, request: Request):
-        if not redis_client:
-            # Fail-open: no Redis means no rate limiting
-            logger.warning("Rate limiter skipped: Redis not available")
+        client = _get_limiter_client()
+        if not client:
+            self._unavailable("Redis credentials not configured")
             return
         
         ip = get_client_ip(request)
         key = f"rl:{self.endpoint}:{ip}"
         
         try:
-            count = await redis_client.incr(key)
-            
-            # Set expiry on first request in window
-            if count == 1:
-                await redis_client.expire(key, self.window)
-            
-            if count > self.requests:
-                # Get TTL so client knows when to retry
-                ttl = await redis_client.ttl(key)
-                logger.warning(
-                    f"Rate limit exceeded for {ip} on {self.endpoint}: "
-                    f"{count}/{self.requests} (resets in {ttl}s)"
-                )
-                raise HTTPException(
-                    status_code=429,
-                    detail={
-                        "error": "Rate limit exceeded",
-                        "retry_after": ttl if ttl > 0 else self.window,
-                    },
-                    headers={"Retry-After": str(ttl if ttl > 0 else self.window)},
-                )
-        except HTTPException:
-            # Re-raise rate limit errors
-            raise
+            # Create the window key with its expiry first, then increment.
+            # Doing INCR then EXPIRE could leave a key with no TTL if the
+            # second call failed, blocking that IP permanently.
+            await client.set(key, 0, ex=self.window, nx=True)
+            count = await client.incr(key)
         except Exception as e:
-            # Fail-open: if Redis errors out, allow the request
-            logger.error(f"Rate limiter error for {self.endpoint}: {e}")
+            self._unavailable(f"{type(e).__name__}: {e}")
+            return
+
+        if count > self.requests:
+            try:
+                ttl = await client.ttl(key)
+            except Exception:
+                ttl = -1
+            retry_after = ttl if ttl > 0 else self.window
+            logger.warning(
+                f"Rate limit exceeded for {ip} on {self.endpoint}: "
+                f"{count}/{self.requests} (resets in {retry_after}s)"
+            )
+            raise HTTPException(
+                status_code=429,
+                detail={
+                    "error": "Rate limit exceeded",
+                    "retry_after": retry_after,
+                },
+                headers={"Retry-After": str(retry_after)},
+            )
