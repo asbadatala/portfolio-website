@@ -10,6 +10,7 @@
   <link rel="preload" href="/objects/marble-floor.webp" as="image" />
   <link rel="preload" href="/objects/videos/marble-typing-astra.mp4" as="video" type="video/mp4" media="(min-width: 769px)" />
   <link rel="preload" href="/objects/videos/marble-typing-astra-mobile.mp4" as="video" type="video/mp4" media="(max-width: 768px)" />
+  <link rel="modulepreload" href="/js/sse.js" />
 </head>
 <body class="home">
 
@@ -520,8 +521,10 @@
         }
 
         // Read the SSE stream
+        const { parseSse, SSE_DONE } = await import('/js/sse.js');
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
+        let buffer = '';
         let firstChunkReceived = false;
         
         while (true) {
@@ -529,36 +532,27 @@
           if (done) break;
           resetStallTimer();
           
-          const chunk = decoder.decode(value);
-          const lines = chunk.split('\n');
+          const parsed = parseSse(buffer + decoder.decode(value, { stream: true }));
+          buffer = parsed.rest;
           
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              const data = line.slice(6);
-              if (data === '[DONE]') continue;
-              
-              try {
-                const json = JSON.parse(data);
-                if (json.error) {
-                  hideTypingIndicator();
-                  addMessage('Sorry, something went wrong. Please try again.', false);
-                } else if (json.content) {
-                  // Hide typing indicator and create message on first content
-                  if (!firstChunkReceived) {
-                    hideTypingIndicator();
-                    streamingContent = createStreamingMessage();
-                    firstChunkReceived = true;
-                  }
-                  // Accumulate markdown text and render as HTML
-                  const currentText = streamingContent.dataset.markdown || '';
-                  const newText = currentText + json.content;
-                  streamingContent.dataset.markdown = newText;
-                  streamingContent.innerHTML = markdownToHtml(newText);
-                  chatMessages.scrollTop = chatMessages.scrollHeight;
-                }
-              } catch (e) {
-                // Skip invalid JSON
+          for (const json of parsed.events) {
+            if (json === SSE_DONE) continue;
+            if (json.error) {
+              hideTypingIndicator();
+              addMessage('Sorry, something went wrong. Please try again.', false);
+            } else if (json.content) {
+              // Hide typing indicator and create message on first content
+              if (!firstChunkReceived) {
+                hideTypingIndicator();
+                streamingContent = createStreamingMessage();
+                firstChunkReceived = true;
               }
+              // Accumulate markdown text and render as HTML
+              const currentText = streamingContent.dataset.markdown || '';
+              const newText = currentText + json.content;
+              streamingContent.dataset.markdown = newText;
+              streamingContent.innerHTML = markdownToHtml(newText);
+              chatMessages.scrollTop = chatMessages.scrollHeight;
             }
           }
         }
