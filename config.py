@@ -71,6 +71,10 @@ if UPSTASH_REDIS_URL and UPSTASH_REDIS_TOKEN:
 else:
     logger.warning("Redis credentials not found - session history disabled")
 
+# Input limits (characters)
+MAX_CHAT_MESSAGE_CHARS = 1000
+MAX_VOICE_MESSAGE_CHARS = 2000
+
 # Session constants
 SESSION_HISTORY_KEY_PREFIX = "chat_session:"
 SESSION_TTL_SECONDS = 3600  # 1 hour session expiry

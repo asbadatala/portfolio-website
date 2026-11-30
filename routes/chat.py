@@ -3,10 +3,10 @@ Chat API routes.
 Handles text-based chat endpoints.
 """
 import uuid
-from fastapi import APIRouter, Request, Depends
+from fastapi import APIRouter, Request, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
-from config import logger
+from config import logger, MAX_CHAT_MESSAGE_CHARS
 from flows.chat import ChatFlow
 from services.rate_limit import RateLimiter
 
@@ -29,7 +29,8 @@ async def chat(
     """
     Process a chat message and stream the response.
     
-    Rate limited to 20 requests/minute per IP.
+    Rate limited to 20 requests/minute per IP. Messages are capped at
+    MAX_CHAT_MESSAGE_CHARS characters.
     
     Request body:
         - message: str - The user's message
@@ -38,12 +39,25 @@ async def chat(
     Returns:
         StreamingResponse with SSE-formatted data
     """
-    body = await request.json()
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON body")
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="Invalid JSON body")
+
     message = body.get("message")
     session_id = body.get("session_id")
     
-    if not message:
-        return {"error": "Message is required"}
+    if not isinstance(message, str) or not message.strip():
+        raise HTTPException(status_code=400, detail="Message is required")
+    if len(message) > MAX_CHAT_MESSAGE_CHARS:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Message too long (max {MAX_CHAT_MESSAGE_CHARS} characters)",
+        )
+    if session_id is not None and (not isinstance(session_id, str) or len(session_id) > 64):
+        raise HTTPException(status_code=400, detail="Invalid session_id")
     
     # Use single-agent flow
     flow = ChatFlow(session_id=session_id)

@@ -298,6 +298,9 @@
     overflow-y: auto;
     overflow-x: hidden;
     padding: 60px 20px 140px 20px;
+    /* Fade messages out under the close button as they scroll up */
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 60px);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 60px);
   }
 
   /* Message row - full width */
@@ -438,6 +441,38 @@
   .message-content pre code {
     background: none;
     padding: 0;
+  }
+
+  /* Markdown tables: scroll sideways instead of squeezing columns */
+  .message-content table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 0.75em 0;
+    font-size: 14px;
+    line-height: 1.5;
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+
+  .message-content th,
+  .message-content td {
+    padding: 8px 12px;
+    text-align: left;
+    vertical-align: top;
+    min-width: 96px;
+    border-bottom: 1px solid rgba(139, 115, 85, 0.2);
+  }
+
+  .message-content th {
+    font-weight: 600;
+    white-space: nowrap;
+    border-bottom: 2px solid #8b7355;
+  }
+
+  .message-content tr:last-child td {
+    border-bottom: none;
   }
 
   /* Example question buttons */
@@ -740,6 +775,8 @@
     transition: all 0.3s ease;
     pointer-events: none;
     z-index: 10001;
+    max-width: min(420px, calc(100vw - 48px));
+    line-height: 1.4;
   }
 
   .rate-limit-toast.visible {
@@ -894,13 +931,33 @@
   }
 
   /* Mute button - active (muted) state */
-  .mute-btn.muted {
+  /* Mute button - pressed (muted) state */
+  .mute-btn.muted,
+  .mute-btn[aria-pressed="true"] {
+    background: #3d3428;
+    color: #f1ead1;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+    transform: translateY(1px);
+  }
+
+  .voice-control-btn:focus-visible {
+    outline: 2px solid #3d3428;
+    outline-offset: 2px;
+  }
+
+  /* End call - red, like a phone's hang-up button */
+  .end-call-btn {
     background: #c0392b;
     color: #fff;
   }
 
-  .mute-btn.muted:hover {
+  .end-call-btn:hover {
     background: #a93226;
+  }
+
+  .mute-btn.muted:hover {
+    background: #2a241b;
+    transform: translateY(1px);
   }
 
   /* Muted waveform state - flat dashes */
@@ -945,7 +1002,8 @@
     height: 36px;
     border-radius: 50%;
     border: none;
-    background: rgba(0, 0, 0, 0.06);
+    background: rgba(241, 234, 209, 0.95);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     color: #8b7355;
     cursor: pointer;
     display: flex;
@@ -956,7 +1014,7 @@
   }
 
   .chat-close-btn:hover{
-    background: rgba(0, 0, 0, 0.1);
+    background: #e8dfc0;
     color: #5c4d3d;
   }
 
