@@ -56,6 +56,8 @@ Browser                          Vercel (Serverless)              External APIs
 
 ## Engineering Decisions
 
+The full decision log, including options considered and deferred (such as a fast classifier for routing or checking tool calls), is in [DECISIONS.md](DECISIONS.md#chat-and-streaming).
+
 ### RAG: Chunking for Accuracy
 
 Documents are split at `#` and `##` header boundaries only (not `###`), keeping entire project descriptions in single chunks. This prevents the LLM from conflating details across projects — e.g., attributing one project's team size to another.

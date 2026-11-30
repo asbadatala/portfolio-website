@@ -15,6 +15,11 @@ Why the redesign is built the way it is. Newest entries at the bottom of each se
 ## Chat and streaming
 
 - **SSE parsing moved into `public/js/sse.js` (PR 1).** The old inline loop split each network read on newlines, so a `data:` line split across two reads was dropped. `parseSse` returns the unterminated tail, and the caller carries it into the next read; the decoder now runs with `stream: true` so multi-byte characters split across reads also survive. The homepage's classic script loads the module with `import()`, and a `modulepreload` link fetches it with the page. Voice keeps its plain-text stream until PR 10 switches it to SSE.
+- **Considered and deferred: a fast classifier as a router or tool-call checker (PR 1).** The option was TypeSafe AI's Jev, a "System One" model built for classification and routing rather than text generation. The vendor states 70–500ms typed decisions at $0.042 per 1M input tokens with free output; these are vendor claims we have not measured. It could fit in two places:
+  - **(a) A pre-router** that classifies each turn as an action or a question. This is deferred because every turn still needs the main model to reply, so routing saves no call; it only adds a hop, a vendor and an API key. Many turns are both: "what's How Close?" should focus the card and explain it. Obvious intents already skip the LLM through slash commands, suggestion chips and buttons.
+  - **(b) A second-pass check on tool calls** before the browser runs them. This is deferred because tool calls are already validated against the `portfolio.json` enums (server-side from PR 7, and again by the registry), the browser only runs registry actions, and every action is harmless and reversible.
+
+  Revisit if PR 7's voice time-to-first-token numbers show real lag: a fast classifier could then fire the page action immediately while the voice model speaks.
 
 ## Design rulings (from the approved plan)
 
