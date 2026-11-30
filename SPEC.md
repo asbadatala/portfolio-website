@@ -1,0 +1,71 @@
+# ankitsdesk: product spec
+
+What the homepage at [ankitsdesk.vercel.app](https://ankitsdesk.vercel.app) does, and what it is being redesigned to do. The redesign is chat-first: an AI agent in a right-hand panel operates the page, and every opened thing also has normal buttons.
+
+Sources of truth: Ankit's redesign brief for behaviour, the five design frames for visuals. Rulings on conflicts between them are in [DECISIONS.md](DECISIONS.md); Ankit's answers are in [FEEDBACK.md](FEEDBACK.md). Each redesign PR updates the status column below.
+
+## Status
+
+| § | Area | Status |
+|---|---|---|
+| 0 | CI, tests and docs | Done (PR 1) |
+| 1 | Layout: desk left, 480px panel right, bottom sheet below 1024px | Not started |
+| 2 | Visual tokens and fonts | Not started |
+| 3 | Chat panel anatomy | Not started |
+| 4 | One action registry and UI store | Not started |
+| 5 | Overlays: résumé sheet and projects grid | Not started |
+| 5a | Content as data (`public/content/portfolio.json`) | Not started |
+| 6 | State-aware suggestions | Not started |
+| 7 | Slash commands | Not started |
+| 8 | Voice mode in the same thread | Not started |
+| 9 | Accessibility and quality | Not started |
+| 10 | Acceptance checklist, encoded as e2e tests | Not started |
+
+## Current site (before the redesign)
+
+- **Homepage:** a desk-scene video, a top icon bar (chat, call, files, résumé, download, GitHub, LinkedIn, Spotify) and a floating chat panel.
+- **Chat:** `POST /api/chat` streams SSE (`{"content"}`, `{"error"}`, `[DONE]`) from gpt-4.1 with Upstash Vector retrieval. The browser parses it with `public/js/sse.js`.
+- **Voice:** the browser talks to Deepgram Flux (speech-to-text) and Aura (text-to-speech) directly, using 60-second keys from `GET /api/deepgram-token`. `POST /api/voice/chat` streams plain text from gpt-4o-mini.
+- **Sessions:** Upstash Redis keeps the last 10 messages per session for 1 hour, shared by chat and voice.
+- **Rate limits:** per IP, Redis-backed. Chat and voice 20/min, token 5/min.
+- **Other pages:** `projects.html` (3D carousel), `blogs.html` and two blog posts.
+
+## Target behaviour
+
+### Layout and look
+- **≥1024px:** the desk scene fills the left; the chat panel is 480px wide, full height, with a 1px left border.
+- **<1024px:** the desk is full screen and the chat is a bottom sheet, draggable between a collapsed input bar and full height. Overlays open full screen with a close button.
+- No top icon bar and no top-left title.
+- Tokens: ink `#2B261F`, taupe `#7B6A54`, secondary `#5D5142`, muted `#6E6150`, panel `#FBF8F1`, card `#FFFFFF` / `#FDFBF7`, borders `#E2D9C6` / `#E9E1D1`, chip `#F1EBDE`, end-call red `#B8432F`. Fonts: Instrument Serif (display), Manrope 500/600/700 (UI), JetBrains Mono (labels, tool steps, hints).
+- Touch targets ≥44px. Hover and press motion 140–160ms, off under `prefers-reduced-motion`. All text ≥4.5:1 contrast.
+
+### Chat panel
+- Header: "A" avatar, "Ankit's agent", and a dark "Talk to the agent" pill with a sound-wave icon.
+- Greeting on load: "Hi — I'm Ankit's agent. He's a senior AI engineer, and he built me to answer any questions you have about his portfolio or résumé. Ask me about his work, or tell me what you'd like to see — projects, résumé, anything."
+- Agent bubbles white, left; visitor bubbles ink, right; 16px radius with a 4px corner on the speaker's side.
+- Tool steps are mono chips with a check, the call and the browser-measured latency, e.g. `open_document("resume") · 140ms`. Only real, successful actions produce a chip.
+- "Try asking" suggestions change with UI state. Clicking one sends it as the visitor's message.
+- Input with mic and send; footer "Type `/` for all commands" and "AI-powered".
+
+### Action registry
+One registry serves LLM tool calls, slash commands, suggestion fallbacks and overlay buttons: `open_document`, `show_projects`, `focus_project`, `open_link`, `download`, `close_overlay`, `start_voice`, `end_voice`. One reducer owns UI state. Direct clicks add quiet events to the conversation so "tell me more about this one" works.
+
+### Overlays
+- **Résumé:** a ~470px paper sheet rotated −1.5° over a lightly faded desk, with the PDF's content, Download PDF and Put it back.
+- **Projects:** a grid over a 22px-blurred desk with a 72% cream scrim; 3/2/1 columns by desk width; "Projects" with a count and Back to desk. Cards show picture, status, title, description and only the Visit / Demo / Blog / Code pills that exist. The focused card has a 2px taupe outline.
+- Opening an overlay moves focus into it; Esc closes it.
+
+### Slash commands
+`/resume`, `/work`, `/github`, `/linkedin`, `/spotify`, `/call`, `/download`, `/reset`. ARIA listbox, filtered by typing, ↑/↓/Enter/Esc with a hint row. Commands run without an LLM call and still show a chip.
+
+### Voice mode
+Same thread with "VOICE MODE ON/OFF" dividers; first line "You're on voice now. Ask me anything — I can still open things on the desk while we talk." Interim speech shows as a faded bubble; tool calls keep working. Header shows "Voice call · mm:ss" and "Type instead". Waveform pill, 64px mute and end-call buttons, and the footer stay visible at any history length. The desk swaps to the on-the-phone scene with a pulsing ring.
+
+### Without the LLM
+Slash commands, suggestion fallbacks and overlay buttons keep working; failures show a friendly error bubble.
+
+## Engineering constraints
+
+- No bundler or build step: native ES modules from `public/js/`, hand-written CSS. Node tooling is dev-only.
+- CI (`.github/workflows/ci.yml`) must pass on every PR: eslint, `tsc --checkJs`, `node --test`, `check-site`, ruff, pytest, and an `import api.index` smoke test.
+- Existing chat and voice backends are extended in place, not replaced. Models stay gpt-4.1 (text) and gpt-4o-mini (voice).

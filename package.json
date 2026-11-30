@@ -1,0 +1,23 @@
+{
+  "name": "ankitsdesk",
+  "private": true,
+  "type": "module",
+  "description": "Dev tooling only. The site ships public/ as-is with no build step.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p jsconfig.json",
+    "test": "node --test \"tests/js/**/*.test.js\"",
+    "check:site": "node scripts/check-site.mjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run check:site"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.20.7",
+    "eslint": "^9.39.5",
+    "globals": "^16.5.0",
+    "typescript": "^5.9.3"
+  }
+}

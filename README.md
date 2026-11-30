@@ -56,6 +56,8 @@ Browser                          Vercel (Serverless)              External APIs
 
 ## Engineering Decisions
 
+The full decision log, including options considered and deferred (such as a fast classifier for routing or checking tool calls), is in [DECISIONS.md](DECISIONS.md#chat-and-streaming).
+
 ### RAG: Chunking for Accuracy
 
 Documents are split at `#` and `##` header boundaries only (not `###`), keeping entire project descriptions in single chunks. This prevents the LLM from conflating details across projects — e.g., attributing one project's team size to another.
@@ -124,6 +126,38 @@ website/
 ├── requirements.txt
 └── vercel.json
 ```
+
+## Development
+
+The site has no build step: Vercel serves `public/` as-is and runs `api/index.py` as a Python function. Node is only used for checks.
+
+```bash
+# Python 3.12
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+python server.py       # http://localhost:3001, reads .env
+
+# Node 22
+npm ci
+```
+
+`.env` needs `OPENAI_API_KEY`, `DEEPGRAM_API_KEY`, `DEEPGRAM_PROJECT_ID`, `UPSTASH_VECTOR_REST_URL`, `UPSTASH_VECTOR_REST_TOKEN`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Set `ALLOWED_ORIGINS=http://localhost:3001` for local CORS.
+
+### Checks
+
+CI (`.github/workflows/ci.yml`) runs these on every pull request; run them locally before pushing.
+
+| Command | What it checks |
+|---|---|
+| `npm run lint` | eslint over `public/js/`, `scripts/` and `tests/js/` |
+| `npm run typecheck` | `tsc --checkJs` against the JSDoc types |
+| `npm test` | `node --test` over `tests/js/**/*.test.js` |
+| `npm run check:site` | every local `src`, `href`, CSS `url()` and module import under `public/` resolves, and every JSON file there parses |
+| `npm run check` | all four above |
+| `ruff check .` | Python lint |
+| `pytest` | `tests/py/`: an `api.index` import smoke test and respx-mocked tests of the chat and voice streams; no network or secrets needed |
+
+Product behaviour is specified in [SPEC.md](SPEC.md), design decisions are in [DECISIONS.md](DECISIONS.md), and review feedback is in [FEEDBACK.md](FEEDBACK.md).
 
 ## Author
 

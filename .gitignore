@@ -64,3 +64,6 @@ data_ingestion/
 
 # Vercel
 .vercel/
+
+# Node (dev tooling only)
+node_modules/
