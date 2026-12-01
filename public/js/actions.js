@@ -19,7 +19,7 @@
  * @typedef {object} ActionEnv
  * @property {Store} store
  * @property {() => Content | null} getContent  null until the content file has loaded
- * @property {(overlay: Overlay['kind']) => Promise<void>} settle  Resolves once that overlay has finished animating
+ * @property {(overlay: Exclude<Overlay['kind'], 'none'>) => Promise<void>} settle  Resolves once that overlay has finished animating
  * @property {(url: string) => boolean} openUrl  false when the browser blocked the new tab
  * @property {(url: string) => void} downloadFile
  * @property {() => Promise<boolean>} startVoice  false when the call didn't start
@@ -99,6 +99,28 @@ export const registry = {
       if (store.getState() === before) return { status: 'already_open' };
       await settle('document');
       return { status: 'opened' };
+    },
+  }),
+
+  show_projects: define('show_projects', {
+    params: () => ({ layout: ['grid'] }),
+    async run(_args, { store, settle }) {
+      const before = store.getState();
+      store.dispatch({ type: 'overlay/open', overlay: { kind: 'projects', layout: 'grid' } });
+      if (store.getState() === before) return { status: 'already_open' };
+      await settle('projects');
+      return { status: 'opened' };
+    },
+  }),
+
+  focus_project: define('focus_project', {
+    params: (content) => ({ id: content ? content.projects.map((project) => project.id) : [] }),
+    async run({ id }, { store, settle }) {
+      const before = store.getState();
+      store.dispatch({ type: 'project/focus', id });
+      if (store.getState() === before) return { status: 'already_focused' };
+      if (before.overlay.kind !== 'projects') await settle('projects');
+      return { status: 'focused' };
     },
   }),
 

@@ -53,6 +53,21 @@
         </div>
       </article>
     </div>
+
+    <div class="overlay projects-overlay" id="projects-overlay" role="dialog" aria-labelledby="projects-title" inert>
+      <section class="projects-board" tabindex="-1">
+        <header class="projects-head">
+          <h2 class="projects-title" id="projects-title">Projects <sup class="projects-count"></sup></h2>
+          <button class="back-btn" type="button" data-action="close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+            Back to desk
+          </button>
+        </header>
+        <ul class="projects-grid"></ul>
+      </section>
+    </div>
   </main>
 
   <aside class="panel" id="panel" aria-label="Chat with Ankit's agent" data-sheet="collapsed" data-mode="text">

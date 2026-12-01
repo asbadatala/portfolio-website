@@ -66,6 +66,22 @@ test('reports a project with neither an image nor a placeholder', () => {
   ]);
 });
 
+test('rejects protocol-relative paths that point at another host', () => {
+  for (const path of ['//evil.example/x.pdf', '/\\evil.example/x.pdf']) {
+    const data = copy();
+    data.documents.resume.pdf = path;
+    data.projects[0].image.src = path;
+    data.projects[0].links.blog = path;
+    data.profile.links.site = path;
+    assert.deepEqual(validatePortfolio(data), [
+      'profile.links.site must be an https:// URL or a site path',
+      'documents.resume.pdf must be a site path',
+      'projects[0].image.src must be a site path',
+      'projects[0].links.blog must be an https:// URL or a site path',
+    ]);
+  }
+});
+
 test('lists the site paths the content points at', () => {
   assert.deepEqual(contentSitePaths(portfolio), [
     '/objects/Ankits_Badatala_Resume.pdf',

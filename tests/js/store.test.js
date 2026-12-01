@@ -19,6 +19,24 @@ test('actions that change nothing return the same state', () => {
   assert.equal(reducer(initialState, { type: 'mode/set', mode: 'text' }), initialState);
 });
 
+test('focusing a project opens the grid and outlines that card', () => {
+  const focused = reducer(initialState, { type: 'project/focus', id: 'how-close' });
+  assert.deepEqual(focused.overlay, { kind: 'projects', layout: 'grid' });
+  assert.equal(focused.focusedProject, 'how-close');
+  assert.equal(reducer(focused, { type: 'project/focus', id: 'how-close' }), focused);
+
+  const moved = reducer(focused, { type: 'project/focus', id: 'portfolio' });
+  assert.equal(moved.overlay, focused.overlay, 'the open grid is kept as it is');
+  assert.equal(moved.focusedProject, 'portfolio');
+});
+
+test('the outline goes when the grid closes or another overlay replaces it', () => {
+  const focused = reducer(initialState, { type: 'project/focus', id: 'portfolio' });
+  assert.equal(reducer(focused, { type: 'overlay/close' }).focusedProject, null);
+  assert.equal(reducer(focused, { type: 'overlay/open', overlay: resume }).focusedProject, null);
+  assert.equal(reducer(focused, { type: 'overlay/open', overlay: { kind: 'projects', layout: 'grid' } }), focused);
+});
+
 test('mode switches between text and voice', () => {
   assert.equal(reducer(initialState, { type: 'mode/set', mode: 'voice' }).mode, 'voice');
 });

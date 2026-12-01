@@ -4,6 +4,9 @@
         "includeFiles": "public/content/**"
       }
     },
+    "redirects": [
+      { "source": "/projects.html", "destination": "/?view=projects", "permanent": true }
+    ],
     "rewrites": [
       { "source": "/api/(.*)", "destination": "/api/index.py" }
     ],

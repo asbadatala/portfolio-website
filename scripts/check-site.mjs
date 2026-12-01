@@ -9,9 +9,6 @@ import { contentSitePaths, validatePortfolio } from './content-rules.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public');
 
-// Already 404s in production; projects.html is deleted in the projects-overlay PR.
-const KNOWN_MISSING = new Set(['/objects/videos/portfolio-demo.mp4']);
-
 const PATTERNS = {
   html: [/\s(?:src|href)\s*=\s*["']([^"']+)["']/g, /\bimport\(\s*["']([^"']+)["']\s*\)/g],
   css: [/url\(\s*["']?([^"')]+)["']?\s*\)/g],
@@ -74,7 +71,7 @@ for (const file of files) {
       refCount += 1;
       const target = resolveRef(ref, file);
       const sitePath = '/' + relative(PUBLIC, target).split('\\').join('/');
-      if (!exists(target) && !KNOWN_MISSING.has(sitePath)) {
+      if (!exists(target)) {
         errors.push(`${where}: "${ref}" does not resolve (${sitePath})`);
       }
     }

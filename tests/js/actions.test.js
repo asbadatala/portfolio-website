@@ -68,8 +68,10 @@ test('the registry holds the actions this PR wires up', () => {
     'close_overlay',
     'download',
     'end_voice',
+    'focus_project',
     'open_document',
     'open_link',
+    'show_projects',
     'start_voice',
   ]);
 });
@@ -77,6 +79,8 @@ test('the registry holds the actions this PR wires up', () => {
 test('enums come from the content file', () => {
   assert.deepEqual(registry.open_document.params(content), { id: ['resume'] });
   assert.deepEqual(registry.download.params(content), { id: ['resume'] });
+  assert.deepEqual(registry.show_projects.params(content), { layout: ['grid'] });
+  assert.deepEqual(registry.focus_project.params(content), { id: ['portfolio', 'how-close', 'mobile-app'] });
   assert.deepEqual(linkTargets(content), [
     'github',
     'linkedin',
@@ -93,6 +97,7 @@ test('enums come from the content file', () => {
 test('calls are described the way the chip shows them', () => {
   assert.equal(describeCall('open_document', { id: 'resume' }), 'open_document("resume")');
   assert.equal(registry.close_overlay.describe({}), 'close_overlay()');
+  assert.equal(registry.show_projects.describe({ layout: 'grid' }), 'show_projects("grid")');
   assert.equal(chipText('open_document', { id: 'resume' }, 139.6), 'open_document("resume") · 140ms');
 });
 
@@ -113,6 +118,9 @@ test('an invalid call fails without acting, a chip or an event', async () => {
   /** @type {[string, unknown][]} */
   const calls = [
     ['open_document', { id: 'projects' }],
+    ['show_projects', { layout: 'carousel' }],
+    ['show_projects', {}],
+    ['focus_project', { id: 'memorylane' }],
     ['open_link', { target: 'twitter' }],
     ['download', {}],
     ['close_overlay', { now: 'please' }],
@@ -152,6 +160,45 @@ test('opening what is already open reports it without waiting', async () => {
   assert.equal(again.ok && again.status, 'already_open');
   assert.equal(again.ok && again.latencyMs, 0);
   assert.deepEqual(log.settled, ['document']);
+});
+
+test('show_projects opens the grid and waits for it to settle', async () => {
+  const { store, runAction, log } = setup();
+  const result = await runAction('show_projects', { layout: 'grid' }, { source: 'llm' });
+  assert.deepEqual(result, { ok: true, status: 'opened', latencyMs: 140 });
+  assert.deepEqual(store.getState().overlay, { kind: 'projects', layout: 'grid' });
+  assert.deepEqual(log.chips, ['show_projects("grid") · 140ms']);
+  const again = await runAction('show_projects', { layout: 'grid' }, { source: 'llm' });
+  assert.equal(again.ok && again.status, 'already_open');
+  assert.deepEqual(log.settled, ['projects']);
+});
+
+test('focus_project opens the grid when needed and outlines the card', async () => {
+  const { store, runAction, log } = setup();
+  const opened = await runAction('focus_project', { id: 'how-close' }, { source: 'llm' });
+  assert.deepEqual(opened, { ok: true, status: 'focused', latencyMs: 140 });
+  assert.equal(store.getState().focusedProject, 'how-close');
+  assert.deepEqual(log.settled, ['projects']);
+
+  const moved = await runAction('focus_project', { id: 'portfolio' }, { source: 'llm' });
+  assert.deepEqual(moved, { ok: true, status: 'focused', latencyMs: 0 }, 'the grid is already open');
+  const same = await runAction('focus_project', { id: 'portfolio' }, { source: 'llm' });
+  assert.equal(same.ok && same.status, 'already_focused');
+  assert.deepEqual(log.chips, [
+    'focus_project("how-close") · 140ms',
+    'focus_project("portfolio") · 0ms',
+    'focus_project("portfolio") · 0ms',
+  ]);
+});
+
+test('a pill click is a quiet event naming the pill and the project', async () => {
+  const { store, runAction, log } = setup();
+  await runAction('show_projects', { layout: 'grid' }, { source: 'deeplink' });
+  await runAction('open_link', { target: 'portfolio.blog' }, { source: 'click', label: 'Blog on project "portfolio"' });
+  assert.deepEqual(log.opened, ['/blog/streaming-voice-ai-pipeline.html']);
+  assert.deepEqual(store.getState().pendingEvents, [
+    { source: 'click', action: 'open_link', args: { target: 'portfolio.blog' }, label: 'Blog on project "portfolio"' },
+  ]);
 });
 
 test('close_overlay settles the overlay that was open', async () => {

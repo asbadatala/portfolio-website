@@ -5,7 +5,7 @@ Main FastAPI application that ties together all modules.
 """
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 
 from config import logger
 from routes.chat import router as chat_router
@@ -40,6 +40,11 @@ async def health():
 async def root():
     """Serve index.html at root."""
     return FileResponse("public/index.html")
+
+@app.get("/projects.html")
+async def projects_page():
+    """Mirror vercel.json's redirect to the projects grid."""
+    return RedirectResponse("/?view=projects", status_code=308)
 
 # Serve static files from public folder
 app.mount("/", StaticFiles(directory="public"), name="static")

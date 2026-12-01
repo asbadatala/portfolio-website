@@ -6,11 +6,13 @@ export const PROJECT_LINK_KEYS = ['visit', 'demo', 'blog', 'code'];
 const PROJECT_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 const TEMPLATE_TEXT = /^\s*\[.*\]\s*$/;
+// Browsers read "//host" and "/\host" as another origin, not a path on this site.
+const SITE_PATH = /^\/(?![/\\])/;
 
 /** @param {unknown} value @returns {value is string} */
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
 /** @param {unknown} value @returns {value is string} */
-const isSitePath = (value) => isText(value) && value.startsWith('/');
+const isSitePath = (value) => isText(value) && SITE_PATH.test(value);
 /** @param {unknown} value */
 const isUrl = (value) => isSitePath(value) || (isText(value) && value.startsWith('https://'));
 /** @param {unknown} value @returns {value is Record<string, any>} */
