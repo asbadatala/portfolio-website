@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { clickLabel, projectPills } from '../../public/js/overlays/projects.js';
+import { projectPills } from '../../public/js/overlays/projects.js';
 import { linkTargets } from '../../public/js/actions.js';
 
 const content = JSON.parse(readFileSync(new URL('../../public/content/portfolio.json', import.meta.url), 'utf8'));
@@ -31,10 +31,6 @@ test('every pill is a target the registry accepts', () => {
   for (const project of content.projects) {
     for (const pill of projectPills(project)) assert.ok(targets.includes(pill.target), pill.target);
   }
-});
-
-test('a pill click reads like the brief’s quiet event', () => {
-  assert.equal(clickLabel('Demo', 'portfolio'), 'Demo on project "portfolio"');
 });
 
 test('the mobile-app card says coming soon and never shows the word placeholder', () => {

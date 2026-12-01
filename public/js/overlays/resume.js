@@ -123,14 +123,13 @@ export function createResumeOverlay({ root, content, store, runAction }) {
       // Modified clicks keep the browser's own behaviour (new window, background tab).
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      runAction('open_link', { target: link.dataset.target }, { source: 'click', label: link.textContent ?? '' });
+      runAction('open_link', { target: link.dataset.target }, { source: 'click' });
       return;
     }
     const button = /** @type {HTMLButtonElement | null} */ (target.closest('button[data-action]'));
     if (!button) return;
-    const label = button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '';
-    if (button.dataset.action === 'download') runAction('download', { id: 'resume' }, { source: 'click', label });
-    else runAction('close_overlay', {}, { source: 'click', label });
+    if (button.dataset.action === 'download') runAction('download', { id: 'resume' }, { source: 'click' });
+    else runAction('close_overlay', {}, { source: 'click' });
   });
 
   /** @type {HTMLElement | null} */

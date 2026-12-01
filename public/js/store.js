@@ -4,7 +4,8 @@
 /** @typedef {{kind: 'none'} | {kind: 'document', id: 'resume'} | {kind: 'projects', layout: 'grid'}} Overlay */
 /**
  * Something the visitor did without the LLM, held until the next chat request.
- * @typedef {{source: Source, action: string, args: Record<string, string>, label: string}} QuietEvent
+ * The server words it from the action and arguments, so no free text goes up.
+ * @typedef {{source: Source, action: string, args: Record<string, string>}} QuietEvent
  */
 /**
  * @typedef {object} UiState
@@ -18,7 +19,8 @@
  *   | {type: 'overlay/close'}
  *   | {type: 'project/focus', id: string}
  *   | {type: 'mode/set', mode: UiState['mode']}
- *   | {type: 'events/push', event: QuietEvent}} UiAction
+ *   | {type: 'events/push', event: QuietEvent}
+ *   | {type: 'events/sent', count: number}} UiAction
  */
 
 /** The server accepts this many events per request, so older ones are dropped. */
@@ -61,6 +63,9 @@ export function reducer(state, action) {
       return state.mode === action.mode ? state : { ...state, mode: action.mode };
     case 'events/push':
       return { ...state, pendingEvents: [...state.pendingEvents, action.event].slice(-MAX_PENDING_EVENTS) };
+    case 'events/sent':
+      // Only the oldest `count` went up; events queued while the request was out stay.
+      return action.count > 0 ? { ...state, pendingEvents: state.pendingEvents.slice(action.count) } : state;
     default:
       return state;
   }
