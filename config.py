@@ -3,6 +3,7 @@ Configuration and shared resources for the portfolio chatbot.
 """
 import os
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader
@@ -71,6 +72,20 @@ if UPSTASH_REDIS_URL and UPSTASH_REDIS_TOKEN:
 else:
     logger.warning("Redis credentials not found - session history disabled")
 
+# --------------------------
+# Models (one per route; DECISIONS.md has the evaluation behind each pick)
+# --------------------------
+@dataclass(frozen=True)
+class ModelConfig:
+    model: str
+    max_completion_tokens: int
+    # Only for reasoning models; None leaves the parameter out of the request.
+    reasoning_effort: str | None = None
+
+
+CHAT_MODEL = ModelConfig(model="gpt-4.1", max_completion_tokens=575)
+VOICE_MODEL = ModelConfig(model="gpt-4o-mini", max_completion_tokens=150)
+
 # Input limits (characters)
 MAX_CHAT_MESSAGE_CHARS = 1000
 MAX_VOICE_MESSAGE_CHARS = 2000
@@ -78,4 +93,4 @@ MAX_VOICE_MESSAGE_CHARS = 2000
 # Session constants
 SESSION_HISTORY_KEY_PREFIX = "chat_session:"
 SESSION_TTL_SECONDS = 3600  # 1 hour session expiry
-MAX_HISTORY_MESSAGES = 10  # Store last 10 messages (5 exchanges)
+MAX_HISTORY_MESSAGES = 20  # Visitor, agent, quiet-event and tool entries

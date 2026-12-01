@@ -1,70 +1,76 @@
 """
-LLM service for OpenAI API interactions.
-Handles streaming responses and prompt rendering.
+LLM service: one streaming call to OpenAI's chat completions, shared by chat and voice.
 """
 import json
+from dataclasses import dataclass
+
 import httpx
-from config import logger, jinja_env, OPENAI_API_KEY
-from services.content import portfolio_for_prompt
+
+from config import logger, OPENAI_API_KEY, ModelConfig
+
+OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions"
 
 
-async def stream_unified_agent(message: str, context: str = "", chat_history: str = ""):
+class LLMError(Exception):
+    pass
+
+
+@dataclass
+class ToolCall:
+    id: str
+    name: str
+    arguments: str
+
+
+async def stream_completion(config: ModelConfig, messages: list[dict], tools: list[dict] | None = None):
     """
-    Stream response from the Unified Agent (single agent that handles routing + answering).
-    Uses speaker_prompt.j2 template.
-    Yields SSE-formatted data chunks.
+    Yields ("content", text) as text streams, then ("tool_call", ToolCall) for each call the
+    model made, once the stream ends. Raises LLMError when OpenAI refuses the request.
     """
-    # Render system prompt from Jinja template
-    template = jinja_env.get_template("speaker_prompt.j2")
-    system_content = template.render(
-        context=context, chat_history=chat_history, portfolio=portfolio_for_prompt()
-    )
-    
+    body = {
+        "model": config.model,
+        "messages": messages,
+        "max_completion_tokens": config.max_completion_tokens,
+        "stream": True,
+    }
+    if config.reasoning_effort:
+        body["reasoning_effort"] = config.reasoning_effort
+    if tools:
+        body.update(tools=tools, tool_choice="auto", parallel_tool_calls=False)
+
+    calls: dict[int, dict] = {}
     async with httpx.AsyncClient() as client:
         async with client.stream(
             "POST",
-            "https://api.openai.com/v1/chat/completions",
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {OPENAI_API_KEY}"
-            },
-            json={
-                "model": "gpt-4.1",
-                "messages": [
-                    {"role": "system", "content": system_content},
-                    {"role": "user", "content": message}
-                ],
-                "max_completion_tokens": 575,
-                "stream": True
-            },
-            timeout=60.0
+            OPENAI_CHAT_URL,
+            headers={"Authorization": f"Bearer {OPENAI_API_KEY}", "Content-Type": "application/json"},
+            json=body,
+            timeout=60.0,
         ) as response:
             if response.status_code != 200:
-                error_text = await response.aread()
-                error_msg = error_text.decode('utf-8') if error_text else "Unknown error"
-                logger.error(f"OpenAI API error ({response.status_code}): {error_msg}")
-                yield f"data: {json.dumps({'error': f'API request failed: {error_msg}'})}\n\n"
-                return
+                detail = (await response.aread()).decode("utf-8", "replace")
+                logger.error(f"OpenAI API error ({response.status_code}) for {config.model}: {detail}")
+                raise LLMError(f"OpenAI returned {response.status_code}")
 
             async for line in response.aiter_lines():
-                if not line.strip():
+                if not line.startswith("data: "):
                     continue
-                    
-                if line.startswith("data: "):
-                    data = line[6:].strip()
-                    if data == "[DONE]":
-                        yield "data: [DONE]\n\n"
-                        continue
-                    
-                    try:
-                        parsed = json.loads(data)
-                        choices = parsed.get("choices", [])
-                        if choices:
-                            delta = choices[0].get("delta", {})
-                            content = delta.get("content")
-                            if content:
-                                yield f"data: {json.dumps({'content': content})}\n\n"
-                    except json.JSONDecodeError:
-                        pass
-                    except Exception as e:
-                        logger.error(f"Error processing stream: {e}", exc_info=True)
+                data = line[6:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    choices = json.loads(data).get("choices") or [{}]
+                except json.JSONDecodeError:
+                    continue
+                delta = choices[0].get("delta") or {}
+                if delta.get("content"):
+                    yield "content", delta["content"]
+                for part in delta.get("tool_calls") or []:
+                    call = calls.setdefault(part.get("index", 0), {"id": "", "name": "", "arguments": ""})
+                    function = part.get("function") or {}
+                    call["id"] = part.get("id") or call["id"]
+                    call["name"] += function.get("name") or ""
+                    call["arguments"] += function.get("arguments") or ""
+
+    for index in sorted(calls):
+        yield "tool_call", ToolCall(**calls[index])

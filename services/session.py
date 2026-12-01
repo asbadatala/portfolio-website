@@ -15,7 +15,7 @@ from config import (
 async def get_session_history(session_id: str) -> list:
     """
     Retrieve chat history for a session from Redis.
-    Returns list of {"role": "user"|"assistant", "content": "..."} dicts.
+    Returns list of {"role": "user"|"assistant"|"event"|"tool", "content": "..."} dicts.
     """
     if not redis_client or not session_id:
         return []
@@ -31,50 +31,40 @@ async def get_session_history(session_id: str) -> list:
         return []
 
 
-async def save_session_message(session_id: str, role: str, content: str):
+async def save_session_messages(session_id: str, entries: list[dict]):
     """
-    Save a message to the session history in Redis.
-    Maintains only the last MAX_HISTORY_MESSAGES messages.
+    Append entries ({"role", "content"}) to the session history in Redis in one write,
+    so entries saved together can't overwrite each other. Keeps the last MAX_HISTORY_MESSAGES.
     """
-    if not redis_client or not session_id:
+    if not redis_client or not session_id or not entries:
         return
-    
+
     try:
         key = f"{SESSION_HISTORY_KEY_PREFIX}{session_id}"
-        
-        # Get existing history
-        history = await get_session_history(session_id)
-        
-        # Add new message
-        history.append({"role": role, "content": content})
-        
-        # Keep only last MAX_HISTORY_MESSAGES
-        if len(history) > MAX_HISTORY_MESSAGES:
-            history = history[-MAX_HISTORY_MESSAGES:]
-        
-        # Save back to Redis with TTL
+        history = (await get_session_history(session_id)) + entries
+        history = history[-MAX_HISTORY_MESSAGES:]
         await redis_client.setex(key, SESSION_TTL_SECONDS, json.dumps(history))
-        logger.info(f"Redis: Saved message to session {session_id}, total messages: {len(history)}")
+        logger.info(f"Redis: Saved {len(entries)} entries to session {session_id}, total: {len(history)}")
     except Exception as e:
-        logger.error(f"Error saving session message: {e}")
+        logger.error(f"Error saving session messages: {e}")
 
 
-def format_chat_history(history: list, max_exchanges: int = 5) -> str:
+HISTORY_LABELS = {"user": "User", "assistant": "Assistant", "event": "Event", "tool": "Tool"}
+
+
+def format_chat_history(history: list, max_entries: int = MAX_HISTORY_MESSAGES) -> str:
     """
-    Format chat history for inclusion in the prompt.
-    Returns the last max_exchanges * 2 messages formatted as a string.
+    Format chat history for inclusion in the prompt: the last max_entries entries, one per line.
+    Event entries are quiet events ("[user clicked: ...]"); tool entries are the page actions the agent ran.
     """
     if not history:
         return ""
-    
-    # Get last N exchanges (N*2 messages)
-    recent = history[-(max_exchanges * 2):]
-    
+
     formatted_parts = []
-    for msg in recent:
-        role = "User" if msg["role"] == "user" else "Assistant"
+    for msg in history[-max_entries:]:
+        role = HISTORY_LABELS.get(msg["role"], "Assistant")
         # Truncate long messages for context
         content = msg["content"][:500] + "..." if len(msg["content"]) > 500 else msg["content"]
         formatted_parts.append(f"{role}: {content}")
-    
+
     return "\n".join(formatted_parts)
