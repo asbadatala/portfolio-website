@@ -22,31 +22,95 @@ test('every page links a favicon that resolves', async ({ page }) => {
   }
 });
 
-test('on desktop the desk scene and chat panel fill the viewport with no bottom gap', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await installMocks(page);
-  await openHome(page);
-
-  const layout = await page.evaluate(() => {
-    const scene = document.querySelector('.desk-scene');
-    const panel = document.querySelector('#panel');
-    if (!scene || !panel) throw new Error('missing layout nodes');
-    const sceneBox = scene.getBoundingClientRect();
-    const panelBox = panel.getBoundingClientRect();
+/** @param {import('@playwright/test').Page} page */
+async function shellLayout(page) {
+  return page.evaluate(() => {
     const vh = window.innerHeight;
+    const body = document.body.getBoundingClientRect();
+    const desk = /** @type {HTMLElement} */ (document.querySelector('.desk')).getBoundingClientRect();
+    const panel = /** @type {HTMLElement} */ (document.querySelector('#panel')).getBoundingClientRect();
+    const composer = /** @type {HTMLElement} */ (document.querySelector('#composer')).getBoundingClientRect();
+    const footer = /** @type {HTMLElement} */ (document.querySelector('.panel-footer')).getBoundingClientRect();
+    const scene = /** @type {HTMLElement} */ (document.querySelector('.desk-scene')).getBoundingClientRect();
     return {
+      vh,
       scrollH: document.documentElement.scrollHeight,
-      sceneGap: vh - sceneBox.bottom,
-      panelGap: vh - panelBox.bottom,
-      panelWidth: panelBox.width,
+      bodyGap: vh - body.bottom,
+      deskGap: vh - desk.bottom,
+      panelGap: vh - panel.bottom,
+      composerGap: vh - composer.bottom,
+      footerGap: vh - footer.bottom,
+      sceneGap: vh - scene.bottom,
+      panelWidth: panel.width,
     };
   });
+}
 
-  expect(layout.scrollH).toBeLessThanOrEqual(720 + 1);
-  expect(layout.sceneGap).toBeLessThanOrEqual(1);
-  expect(layout.panelGap).toBeLessThanOrEqual(1);
-  expect(layout.panelWidth).toBeGreaterThan(570);
-  expect(layout.panelWidth).toBeLessThan(582);
+/**
+ * Footer sits above the composer's 12px bottom padding (frame 04).
+ * @param {Awaited<ReturnType<typeof shellLayout>>} layout
+ */
+function expectShellFillsViewport(layout) {
+  expect(layout.scrollH, JSON.stringify(layout)).toBeLessThanOrEqual(layout.vh + 1);
+  expect(layout.bodyGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
+  expect(layout.deskGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
+  expect(layout.panelGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
+  expect(layout.composerGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
+  expect(layout.footerGap, JSON.stringify(layout)).toBeLessThanOrEqual(12);
+  expect(layout.sceneGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function waitForShellSettled(page) {
+  await page.waitForFunction(() => {
+    const video = document.querySelector('#desk-typing');
+    return video instanceof HTMLVideoElement && video.readyState >= 1;
+  });
+  await page.evaluate(async () => {
+    if (document.fonts?.status === 'loading') await document.fonts.ready;
+  });
+  await page.waitForTimeout(3000);
+}
+
+test('on desktop the app shell fills the viewport at common sizes and after resize', async ({ page, browserName }) => {
+  test.setTimeout(120_000);
+  await installMocks(page);
+  const sizes = [
+    { width: 1024, height: 900 },
+    { width: 1024, height: 1100 },
+    { width: 1280, height: 1000 },
+    { width: 1440, height: 1200 },
+  ];
+
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await openHome(page);
+    await waitForShellSettled(page);
+    for (let i = 0; i < 4; i++) {
+      expectShellFillsViewport(await shellLayout(page));
+      if (i < 3) await page.waitForTimeout(500);
+    }
+    const layout = await shellLayout(page);
+    expect(layout.panelWidth, `${browserName} ${size.width}x${size.height}`).toBeGreaterThan(570);
+    expect(layout.panelWidth).toBeLessThan(582);
+  }
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await openHome(page);
+  await waitForShellSettled(page);
+  await page.setViewportSize({ width: 1024, height: 1050 });
+  await page.waitForTimeout(300);
+  expectShellFillsViewport(await shellLayout(page));
+  await waitForShellSettled(page);
+  for (let t = 0; t <= 3000; t += 500) {
+    expectShellFillsViewport(await shellLayout(page));
+    if (t < 3000) await page.waitForTimeout(500);
+  }
+
+  await page.setViewportSize({ width: 1440, height: 810 });
+  await page.waitForTimeout(100);
+  await waitForShellSettled(page);
+  expectShellFillsViewport(await shellLayout(page));
 });
 
 test('there is no top icon bar, and the greeting introduces Ankit', async ({ page }) => {

@@ -43,16 +43,22 @@
   box-sizing: border-box;
 }
 
-html,
-body {
+html {
   height: 100%;
+  min-height: 100%;
 }
 
 body {
   margin: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--panel-width);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
   height: 100vh;
+  height: 100svh;
   height: 100dvh;
   overflow: hidden;
   background: var(--panel);
@@ -93,6 +99,8 @@ button {
 .desk {
   position: relative;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
   overflow: hidden;
   container: desk / size;
   background: var(--floor);
@@ -619,6 +627,7 @@ button {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  height: 100%;
   background: var(--panel);
   border-left: 1px solid var(--border);
 }
@@ -1514,11 +1523,29 @@ button {
   background: var(--end-call);
 }
 
+/* Desktop: stable svh height so a later dvh recalc (fonts, Safari toolbar) cannot shrink the shell. */
+@media (min-width: 1024px) {
+  body {
+    height: 100vh;
+    height: 100svh;
+  }
+}
+
 /* ---------- Below 1024px: full-screen desk and a bottom sheet ---------- */
 
 @media (max-width: 1023.98px) {
   body {
     display: block;
+    height: auto;
+    grid-template-rows: none;
+  }
+
+  .desk {
+    height: auto;
+  }
+
+  .panel {
+    height: auto;
   }
 
   .desk {
