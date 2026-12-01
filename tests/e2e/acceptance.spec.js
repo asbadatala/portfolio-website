@@ -11,6 +11,268 @@ async function boxOf(locator) {
   return box;
 }
 
+test('every page links a favicon that resolves', async ({ page }) => {
+  for (const path of ['/', '/blogs.html', '/blog/streaming-voice-ai-pipeline.html', '/blog/productivity-tools-2026.html']) {
+    await page.goto(path);
+    const icon = page.locator('head link[rel="icon"]').first();
+    await expect(icon).toHaveAttribute('href', /.+/);
+    const href = await icon.getAttribute('href');
+    const res = await page.request.get(href ?? '');
+    expect(res.ok()).toBe(true);
+  }
+});
+
+/** @param {import('@playwright/test').Page} page */
+async function shellLayout(page) {
+  return page.evaluate(() => {
+    const vh = window.innerHeight;
+    const body = document.body.getBoundingClientRect();
+    const desk = /** @type {HTMLElement} */ (document.querySelector('.desk')).getBoundingClientRect();
+    const panel = /** @type {HTMLElement} */ (document.querySelector('#panel')).getBoundingClientRect();
+    const composer = /** @type {HTMLElement} */ (document.querySelector('#composer')).getBoundingClientRect();
+    const footer = /** @type {HTMLElement} */ (document.querySelector('.panel-footer')).getBoundingClientRect();
+    const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing')).getBoundingClientRect();
+    const coverBottom = Math.max(
+      ...[...document.querySelectorAll('.desk-scene, .desk-floor')].map((el) => el.getBoundingClientRect().bottom),
+    );
+    return {
+      vh,
+      scrollH: document.documentElement.scrollHeight,
+      bodyGap: vh - body.bottom,
+      deskGap: vh - desk.bottom,
+      panelGap: vh - panel.bottom,
+      composerGap: vh - composer.bottom,
+      footerGap: vh - footer.bottom,
+      sceneGap: vh - coverBottom,
+      videoGap: vh - video.bottom,
+      panelWidth: panel.width,
+    };
+  });
+}
+
+/**
+ * Footer sits above the composer's 12px bottom padding (frame 04).
+ * @param {Awaited<ReturnType<typeof shellLayout>>} layout
+ */
+function expectShellFillsViewport(layout) {
+  expect(layout.scrollH, JSON.stringify(layout)).toBeLessThanOrEqual(layout.vh + 1);
+  expect(layout.bodyGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
+  expect(layout.deskGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
+  expect(layout.panelGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
+  expect(layout.composerGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
+  expect(layout.footerGap, JSON.stringify(layout)).toBeLessThanOrEqual(12);
+  expect(layout.sceneGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
+}
+
+/** @param {number} viewportWidth @param {number} panelWidth */
+function expectPanelProportion(viewportWidth, panelWidth) {
+  const expected = Math.max(480, viewportWidth * 0.38);
+  expect(panelWidth, `viewport ${viewportWidth}`).toBeGreaterThan(expected - 4);
+  expect(panelWidth).toBeLessThan(expected + 4);
+}
+
+/** @param {import('@playwright/test').Page} page */
+async function waitForShellSettled(page) {
+  await page.waitForFunction(() => {
+    const video = document.querySelector('#desk-typing');
+    return video instanceof HTMLVideoElement && video.readyState >= 1;
+  });
+  await page.evaluate(async () => {
+    if (document.fonts?.status === 'loading') await document.fonts.ready;
+  });
+  await page.waitForTimeout(3000);
+}
+
+test('on desktop the app shell fills the viewport at laptop and ultrawide sizes', async ({ page }) => {
+  test.setTimeout(180_000);
+  await installMocks(page);
+  const sizes = [
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+    { width: 2560, height: 1440 },
+    { width: 3008, height: 1289 },
+    { width: 3840, height: 2160 },
+  ];
+
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    await openHome(page);
+    await waitForShellSettled(page);
+    expectShellFillsViewport(await shellLayout(page));
+    const layout = await shellLayout(page);
+    expectPanelProportion(size.width, layout.panelWidth);
+  }
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await openHome(page);
+  await waitForShellSettled(page);
+  await page.setViewportSize({ width: 3008, height: 1289 });
+  await page.waitForTimeout(300);
+  await waitForShellSettled(page);
+  expectShellFillsViewport(await shellLayout(page));
+});
+
+test('panel header, chips, and composer span the panel at wide widths', async ({ page }) => {
+  await installMocks(page);
+  for (const width of [1920, 2960, 3840]) {
+    await page.setViewportSize({ width, height: 1080 });
+    await openHome(page);
+    const layout = await page.evaluate(() => {
+      const panel = /** @type {HTMLElement} */ (document.querySelector('#panel')).getBoundingClientRect();
+      const header = /** @type {HTMLElement} */ (document.querySelector('.panel-header')).getBoundingClientRect();
+      const messages = /** @type {HTMLElement} */ (document.querySelector('.messages')).getBoundingClientRect();
+      const composer = /** @type {HTMLElement} */ (document.querySelector('.composer')).getBoundingClientRect();
+      const chip = /** @type {HTMLElement} */ (document.querySelector('.suggestion')).getBoundingClientRect();
+      return {
+        panel: panel.width,
+        header: header.width,
+        messages: messages.width,
+        composer: composer.width,
+        chip: chip.width,
+      };
+    });
+    expect(layout.header, `header @ ${width}`).toBeGreaterThan(layout.panel - 4);
+    expect(layout.messages, `messages @ ${width}`).toBeGreaterThan(layout.panel - 4);
+    expect(layout.composer, `composer @ ${width}`).toBeGreaterThan(layout.panel - 4);
+    expect(layout.chip, `chip @ ${width}`).toBeGreaterThan(layout.messages - 44);
+    expect(layout.chip, `chip @ ${width}`).toBeLessThan(layout.messages - 36);
+  }
+});
+
+test('injected body siblings do not shrink the shell; the desk video spans the desk', async ({ page }) => {
+  test.setTimeout(180_000);
+  await installMocks(page);
+
+  /**
+   * Video and floor mirrors are one crop. No second backdrop at another scale.
+   * @param {import('@playwright/test').Page} page
+   */
+  async function expectDeskCovered(page) {
+    const layout = await page.evaluate(() => {
+      /** @param {Element} el */
+      function box(el) {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      }
+      /** @param {HTMLElement} el */
+      function scale(el) {
+        return el.getBoundingClientRect().width / el.offsetWidth;
+      }
+      const desk = /** @type {HTMLElement} */ (document.querySelector('.desk'));
+      const scene = /** @type {HTMLElement} */ (document.querySelector('.desk-scene'));
+      const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing'));
+      const floorB = /** @type {HTMLElement} */ (document.querySelector('.desk-floor-bottom'));
+      const floorR = /** @type {HTMLElement} */ (document.querySelector('.desk-floor-right'));
+      const d = desk.getBoundingClientRect();
+      const panel = /** @type {HTMLElement} */ (document.querySelector('#panel')).getBoundingClientRect();
+      const coverW = Math.max(desk.clientWidth * 1.0854, desk.clientHeight * (0.5 / 0.4373) * 1.3214);
+      return {
+        backdrop: document.querySelector('.desk-backdrop') !== null,
+        columnGap: Math.abs(d.right - panel.left),
+        columnNarrower: window.innerWidth - desk.clientWidth,
+        sceneW: scene.offsetWidth,
+        coverW,
+        zoom: new DOMMatrix(getComputedStyle(/** @type {HTMLElement} */ (document.querySelector('.desk-stage'))).transform).a,
+        sceneScale: scale(scene),
+        videoScale: scale(video),
+        floorScale: scale(floorB),
+        mirrorScale: scale(floorR),
+        floorW: floorB.offsetWidth,
+        mirrorW: floorR.offsetWidth,
+        desk: { left: d.left, top: d.top, right: d.right, bottom: d.bottom, width: d.width, height: d.height },
+        rects: [box(scene), box(floorB), box(floorR)],
+      };
+    });
+    expect(layout.backdrop).toBe(false);
+    expect(layout.columnGap).toBeLessThanOrEqual(1);
+    expect(layout.columnNarrower).toBeGreaterThan(100);
+    expect(layout.sceneW).toBeGreaterThan(layout.coverW - 3);
+    expect(layout.sceneW).toBeLessThan(layout.coverW + 3);
+    expect(layout.zoom).toBeGreaterThanOrEqual(0.699);
+    expect(layout.zoom).toBeLessThanOrEqual(1);
+    expect(layout.videoScale).toBeCloseTo(layout.zoom, 2);
+    expect(layout.videoScale).toBeCloseTo(layout.sceneScale, 2);
+    expect(layout.floorScale).toBeCloseTo(layout.sceneScale, 2);
+    expect(layout.mirrorScale).toBeCloseTo(layout.sceneScale, 2);
+    expect(layout.floorW).toBeCloseTo(layout.sceneW, 0);
+    expect(layout.mirrorW).toBeCloseTo(layout.sceneW, 0);
+    const { desk, rects } = layout;
+    /** @param {number} x @param {number} y */
+    function covered(x, y) {
+      return rects.some((r) => x >= r.left - 1 && x <= r.right + 1 && y >= r.top - 1 && y <= r.bottom + 1);
+    }
+    for (const [x, y] of [
+      [desk.left + 1, desk.top + 1],
+      [desk.right - 1, desk.top + 1],
+      [desk.left + 1, desk.bottom - 1],
+      [desk.right - 1, desk.bottom - 1],
+      [desk.left + desk.width / 2, desk.top + desk.height / 2],
+    ]) {
+      expect(covered(x, y), `${x},${y}`).toBe(true);
+    }
+  }
+
+  /** @type {Record<string, number>} */
+  const zoomAt = {
+    '1024x768': 0.777,
+    '1366x768': 0.813,
+    '1440x900': 0.777,
+    '1920x1080': 0.812,
+    '2960x1289': 0.978,
+    '3440x1440': 0.94,
+    '3840x1080': 0.836,
+    '3840x2160': 0.812,
+  };
+
+  for (const size of [
+    { width: 1024, height: 768 },
+    { width: 1366, height: 768 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+    { width: 2960, height: 1289 },
+    { width: 3440, height: 1440 },
+    { width: 3840, height: 1080 },
+    { width: 3840, height: 2160 },
+  ]) {
+    await page.setViewportSize(size);
+    await openHome(page);
+    await waitForShellSettled(page);
+    await expectDeskCovered(page);
+    const zoom = await page.evaluate(
+      () => new DOMMatrix(getComputedStyle(/** @type {HTMLElement} */ (document.querySelector('.desk-stage'))).transform).a,
+    );
+    expect(zoom, `${size.width}x${size.height}`).toBeCloseTo(zoomAt[`${size.width}x${size.height}`], 2);
+
+    if (size.width === 1024) {
+      await page.goto('/?view=resume');
+      await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
+      const sheet = await boxOf(page.locator('.resume-sheet'));
+      const desk = await boxOf(page.locator('#desk'));
+      expect(sheet.x).toBeGreaterThanOrEqual(desk.x - 1);
+      expect(sheet.y).toBeGreaterThanOrEqual(desk.y - 1);
+      expect(sheet.x + sheet.width).toBeLessThanOrEqual(desk.x + desk.width + 1);
+      expect(sheet.y + sheet.height).toBeLessThanOrEqual(desk.y + desk.height + 1);
+      await page.goto('/?view=projects');
+      await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+      const board = await boxOf(page.locator('.projects-board'));
+      expect(board.x).toBeGreaterThanOrEqual(desk.x - 1);
+      expect(board.x + board.width).toBeLessThanOrEqual(desk.x + desk.width + 2);
+    }
+
+    for (const height of [0, 20, 200]) {
+      await page.evaluate((h) => {
+        const el = document.createElement('div');
+        el.setAttribute('data-inject-test', '');
+        if (h) el.style.height = `${h}px`;
+        document.body.appendChild(el);
+      }, height);
+      expectShellFillsViewport(await shellLayout(page));
+    }
+    await page.evaluate(() => document.querySelectorAll('[data-inject-test]').forEach((n) => n.remove()));
+  }
+});
+
 test('there is no top icon bar, and the greeting introduces Ankit', async ({ page }) => {
   await installMocks(page);
   await openHome(page);

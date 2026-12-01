@@ -2,6 +2,14 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-01: ultrawide panel should fill; zoom the desk out
+
+On ~2960px the cream band is gone. Drop the 720px measure: header, suggestion chips, and composer use the full panel with the same padding as on a laptop. A single bubble may cap near 70ch. Zoom the desk by scaling the video and its floor together, against the desk column only. Laptops may go down to 0.70 where the frame still covers; 1440×900 stops near 0.78 and 1920×1080 near 0.81. This screen stays near 0.978. No second blurred poster.
+
+## 2026-12-01: live site — favicon, desktop band, wider chat
+
+On production (~1024px desktop): the favicon was missing (port from open PR #4); a blank cream band showed below the desk scene and chat because the scene was shorter than the viewport; the chat panel should be 20% wider on desktop (576px, not 480px). Mobile sheet width unchanged. Acceptance tests should cover viewport fill and favicon links.
+
 ## 2026-12-01: HTML and CSS relative paths must still be checked
 
 CTO, after verifying voice mode on production. `scripts/check-site.mjs` treated only `/…` and `./…` as paths. That is right for JS, where quoted prose such as `from "All commands"` is not a file, but it also skipped HTML and CSS references like `img/a.png` and `../x.html`. The narrow rule stays on the JS patterns. HTML and CSS relative paths are checked again.
