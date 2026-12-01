@@ -81,7 +81,7 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
         "code https://github.com/asbadatala/portfolio-website" in prompt
     )
     assert '- Building a Mobile App (id "mobile-app") · In progress · placeholder card' in prompt
-    assert "It is not MemoryLane or any other real project in CONTEXT" in prompt
+    assert "Never tie it to MemoryLane or any other project: if asked about it, say the app is coming soon." in prompt
     assert "[ONE-LINE DESCRIPTION]" not in prompt
     assert "Links: none yet" in prompt
     assert "linkedin https://www.linkedin.com/in/ankit-badatala/" in prompt
