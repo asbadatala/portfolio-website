@@ -85,3 +85,11 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
     assert "[ONE-LINE DESCRIPTION]" not in prompt
     assert "Links: none yet" in prompt
     assert "linkedin https://www.linkedin.com/in/ankit-badatala/" in prompt
+
+
+def test_voice_prompt_reads_the_mobile_app_project_as_the_card(portfolio):
+    prompt = render("voice_prompt.j2", portfolio)
+    assert (
+        "“The mobile app project” means the site’s mobile-app card, which is coming soon. "
+        "Bring up MemoryLane only when asked about past work." in prompt
+    )
