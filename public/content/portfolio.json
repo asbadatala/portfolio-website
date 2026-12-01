@@ -1,0 +1,140 @@
+{
+  "profile": {
+    "name": "Ankit Badatala",
+    "title": "Senior AI Engineer · Strategy",
+    "links": {
+      "site": "https://ankitsdesk.vercel.app",
+      "linkedin": "https://www.linkedin.com/in/ankit-badatala/",
+      "github": "https://github.com/asbadatala",
+      "spotify": "https://open.spotify.com/playlist/37i9dQZF1EId7X707AWDvX"
+    }
+  },
+  "documents": {
+    "resume": {
+      "title": "Résumé",
+      "pdf": "/objects/Ankits_Badatala_Resume.pdf",
+      "experience": [
+        {
+          "org": "Strategy",
+          "role": "Senior AI Engineer",
+          "team": "Core AI team",
+          "dates": "May 2025 – Present",
+          "highlights": [
+            {
+              "text": "Co-engineered an enterprise AI product enabling businesses to upload over 100GB of data and use a chatbot to derive product/customer insights.",
+              "details": [
+                "Architected ReAct and ReWOO frameworks, developed 15+ specialized agents and MCP tool-calling.",
+                "Optimized the RAG pipeline, reducing hallucinations 25% and improving Time to First Token 20%.",
+                "Helped drive adoption of the AI product from 0→25 companies (e.g., Cisco, Pfizer) in 3 quarters."
+              ]
+            },
+            {
+              "text": "Built Voice AI for Strategy mobile app serving 4,000 DAU.",
+              "details": [
+                "Built production-scale, streaming inference on AWS SageMaker to serve a custom Text-to-Speech model with <500ms Time to First Audio.",
+                "Improved GPU utilization and optimized KV cache to achieve 8× cost reduction (−87.5%)."
+              ]
+            },
+            {
+              "text": "Led a global team of 15 to build a computer vision pipeline that converts hand-drawn sketches into presentation ready dashboards.",
+              "details": [
+                "Trained RF-DETR object detection model achieving COCO mAP@0.50:0.95 = 0.55.",
+                "Built a feature extractor + RBF-SVM binary classifier achieving ROC-AUC 1.0 and F1 0.984",
+                "Automated color extraction from brand logos using MiniBatchKMeans to improve customer personalization."
+              ]
+            }
+          ]
+        },
+        {
+          "org": "JPMorgan Chase",
+          "role": "Software Engineer",
+          "team": "Personalization and Insights team",
+          "dates": "Aug 2023 – May 2025",
+          "highlights": [
+            {
+              "text": "Architected and deployed a solution to enforce a large scale data retention policy, impacting over 100,000 Chase customers, by using Terraform, Python, AWS, and Spinnaker",
+              "details": []
+            },
+            {
+              "text": "Built a python application to optimize AWS EMR cluster runtimes and pinpoint over-fitted instance types, reducing data processing costs by $120,000 a year",
+              "details": []
+            },
+            {
+              "text": "Built a python application to identify and clean over 400 terabytes of noncurrent version data in AWS S3 buckets, saving $72,000 a year in cloud storage costs",
+              "details": []
+            },
+            {
+              "text": "Orchestrated over 20 ETL pipelines in Control M for processing and storing petabytes of data",
+              "details": []
+            }
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "title": "AI-powered Portfolio Website",
+          "url": "https://ankitsdesk.vercel.app",
+          "highlights": [
+            "Built a RAG-powered chatbot with real-time Voice AI to make my resume interactive. It can accurately answer any career related question, project specifics, and behavioral questions with my true experiences.",
+            "Implemented smart chunking and semantic search with Upstash Vector Database and session memory with Redis to maintain conversation context and reduce hallucination."
+          ]
+        }
+      ],
+      "skills": [
+        { "label": "LLM", "items": "RAG, multi-agent frameworks (ReAct, ReWOO), prompt engineering, vector search & embeddings" },
+        { "label": "Computer Vision", "items": "Object detection and image classification (YOLO, RF-DETR), hyperparameter optimization" },
+        { "label": "Voice AI", "items": "Speech-to-text, open source Text-to-speech models, ultra low latency streaming" },
+        { "label": "ML Frameworks & Tooling", "items": "PyTorch, TensorFlow, scikit-learn, ONNX, vLLM" },
+        { "label": "Cloud & MLOps", "items": "AWS SageMaker, Terraform, GPU inference optimization" }
+      ],
+      "certifications": ["AWS Cloud Practitioner"],
+      "education": [
+        {
+          "school": "Georgia Institute of Technology",
+          "degree": "Master of Science in Computer Science, Machine Learning",
+          "note": "In progress"
+        },
+        {
+          "school": "Ohio State University",
+          "degree": "Bachelor of Science in Computer Science and Engineering, Machine Learning"
+        }
+      ]
+    }
+  },
+  "projects": [
+    {
+      "id": "portfolio",
+      "title": "AI-Powered Portfolio Website",
+      "status": "Live · You're on it",
+      "description": "A RAG chatbot with real-time Voice AI that makes my résumé interactive.",
+      "image": {
+        "src": "/objects/projects/portfolio-card.webp",
+        "alt": "Illustration of Ankit coding at a white desk with a monitor, speakers and a plant, on a marble floor."
+      },
+      "links": {
+        "visit": "https://ankitsdesk.vercel.app",
+        "blog": "/blog/streaming-voice-ai-pipeline.html",
+        "code": "https://github.com/asbadatala/portfolio-website"
+      }
+    },
+    {
+      "id": "how-close",
+      "title": "How Close",
+      "status": "Live",
+      "description": "Search any US address and see the nearest of 3,415 data center sites.",
+      "image": { "placeholder": { "tint": "#E6EAE3", "icon": "map" } },
+      "links": {
+        "visit": "https://howclose.vercel.app"
+      }
+    },
+    {
+      "id": "mobile-app",
+      "title": "Building a Mobile App",
+      "status": "In progress",
+      "description": "[ONE-LINE DESCRIPTION]",
+      "placeholder": true,
+      "image": { "placeholder": { "tint": "#ECE6DA", "icon": "phone" } },
+      "links": {}
+    }
+  ]
+}

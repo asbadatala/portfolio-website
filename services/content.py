@@ -1,0 +1,159 @@
+"""
+Site content: loads and validates public/content/portfolio.json.
+
+The browser fetches the same file, so it is the one source for projects, the résumé
+and profile links. scripts/check-site.mjs applies the same rules in CI.
+"""
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+
+from config import logger
+
+CONTENT_PATH = Path(__file__).resolve().parent.parent / "public" / "content" / "portfolio.json"
+
+PROFILE_LINK_KEYS = ("site", "linkedin", "github", "spotify")
+PROJECT_LINK_KEYS = ("visit", "demo", "blog", "code")
+PROJECT_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+class ContentError(ValueError):
+    pass
+
+
+def _text(value) -> bool:
+    return isinstance(value, str) and value.strip() != ""
+
+
+def _url(value) -> bool:
+    return _text(value) and (value.startswith("https://") or value.startswith("/"))
+
+
+def validate_portfolio(data) -> list[str]:
+    """Return every problem found; an empty list means the content is valid."""
+    errors: list[str] = []
+
+    def need_text(obj, key, where):
+        if not isinstance(obj, dict) or not _text(obj.get(key)):
+            errors.append(f"{where}.{key} must be a non-empty string")
+
+    def check_links(links, allowed, where):
+        if not isinstance(links, dict):
+            errors.append(f"{where} must be an object")
+            return
+        for key, value in links.items():
+            if key not in allowed:
+                errors.append(f"{where}.{key} is not one of {', '.join(allowed)}")
+            elif not _url(value):
+                errors.append(f"{where}.{key} must be an https:// URL or a site path")
+
+    def check_list(obj, key, where):
+        items = obj.get(key) if isinstance(obj, dict) else None
+        if not isinstance(items, list):
+            errors.append(f"{where}.{key} must be a list")
+            return []
+        return items
+
+    if not isinstance(data, dict):
+        return ["content must be a JSON object"]
+
+    profile = data.get("profile")
+    need_text(profile, "name", "profile")
+    need_text(profile, "title", "profile")
+    check_links(profile.get("links") if isinstance(profile, dict) else None, PROFILE_LINK_KEYS, "profile.links")
+
+    documents = data.get("documents")
+    resume = documents.get("resume") if isinstance(documents, dict) else None
+    if not isinstance(resume, dict):
+        errors.append("documents.resume must be an object")
+    else:
+        need_text(resume, "title", "documents.resume")
+        if not (_text(resume.get("pdf")) and resume["pdf"].startswith("/")):
+            errors.append("documents.resume.pdf must be a site path")
+        for i, job in enumerate(check_list(resume, "experience", "documents.resume")):
+            where = f"documents.resume.experience[{i}]"
+            for key in ("org", "role", "dates"):
+                need_text(job, key, where)
+            for j, item in enumerate(check_list(job, "highlights", where)):
+                need_text(item, "text", f"{where}.highlights[{j}]")
+                details = check_list(item, "details", f"{where}.highlights[{j}]")
+                if not all(_text(d) for d in details):
+                    errors.append(f"{where}.highlights[{j}].details must hold non-empty strings")
+        for i, project in enumerate(check_list(resume, "projects", "documents.resume")):
+            need_text(project, "title", f"documents.resume.projects[{i}]")
+            if not all(_text(h) for h in check_list(project, "highlights", f"documents.resume.projects[{i}]")):
+                errors.append(f"documents.resume.projects[{i}].highlights must hold non-empty strings")
+        for i, skill in enumerate(check_list(resume, "skills", "documents.resume")):
+            need_text(skill, "label", f"documents.resume.skills[{i}]")
+            need_text(skill, "items", f"documents.resume.skills[{i}]")
+        if not all(_text(c) for c in check_list(resume, "certifications", "documents.resume")):
+            errors.append("documents.resume.certifications must hold non-empty strings")
+        for i, school in enumerate(check_list(resume, "education", "documents.resume")):
+            need_text(school, "school", f"documents.resume.education[{i}]")
+            need_text(school, "degree", f"documents.resume.education[{i}]")
+
+    projects = data.get("projects")
+    if not isinstance(projects, list) or not projects:
+        errors.append("projects must be a non-empty list")
+        projects = []
+    seen: set[str] = set()
+    for i, project in enumerate(projects):
+        where = f"projects[{i}]"
+        if not isinstance(project, dict):
+            errors.append(f"{where} must be an object")
+            continue
+        pid = project.get("id")
+        if not (isinstance(pid, str) and PROJECT_ID.match(pid)):
+            errors.append(f"{where}.id must be lowercase kebab-case")
+        elif pid in seen:
+            errors.append(f'{where}.id "{pid}" is a duplicate')
+        else:
+            seen.add(pid)
+        for key in ("title", "status", "description"):
+            need_text(project, key, where)
+        if "placeholder" in project and not isinstance(project["placeholder"], bool):
+            errors.append(f"{where}.placeholder must be true or false")
+        image = project.get("image")
+        placeholder = image.get("placeholder") if isinstance(image, dict) else None
+        if isinstance(image, dict) and "src" in image:
+            if not (_text(image["src"]) and image["src"].startswith("/")):
+                errors.append(f"{where}.image.src must be a site path")
+            need_text(image, "alt", f"{where}.image")
+        elif isinstance(placeholder, dict):
+            if not HEX_COLOR.match(str(placeholder.get("tint", ""))):
+                errors.append(f"{where}.image.placeholder.tint must be a #RRGGBB colour")
+            need_text(placeholder, "icon", f"{where}.image.placeholder")
+        else:
+            errors.append(f"{where}.image needs either src and alt, or a placeholder")
+        check_links(project.get("links"), PROJECT_LINK_KEYS, f"{where}.links")
+
+    return errors
+
+
+def load_portfolio(path: Path | None = None) -> dict:
+    """Read and validate the content file. Raises ContentError if it is missing or invalid."""
+    path = path or CONTENT_PATH
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        raise ContentError(f"cannot read {path}: {e}") from e
+    errors = validate_portfolio(data)
+    if errors:
+        raise ContentError(f"{path} is invalid:\n" + "\n".join(errors))
+    return data
+
+
+@lru_cache(maxsize=1)
+def get_portfolio() -> dict:
+    return load_portfolio()
+
+
+def portfolio_for_prompt() -> dict | None:
+    """The content for the system prompts, or None so chat keeps working without it."""
+    try:
+        return get_portfolio()
+    except ContentError as e:
+        logger.error(f"Site content unavailable; prompts render without it: {e}")
+        return None

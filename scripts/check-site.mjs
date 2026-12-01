@@ -4,6 +4,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { contentSitePaths, validatePortfolio } from './content-rules.mjs';
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public');
 
@@ -77,6 +79,23 @@ for (const file of files) {
       }
     }
   }
+}
+
+const CONTENT = join(PUBLIC, 'content', 'portfolio.json');
+try {
+  const content = JSON.parse(readFileSync(CONTENT, 'utf8'));
+  const problems = validatePortfolio(content);
+  errors.push(...problems.map((problem) => `public/content/portfolio.json: ${problem}`));
+  if (problems.length === 0) {
+    for (const path of contentSitePaths(content)) {
+      refCount += 1;
+      if (!exists(resolveRef(path, CONTENT))) {
+        errors.push(`public/content/portfolio.json: "${path}" does not resolve`);
+      }
+    }
+  }
+} catch (error) {
+  errors.push(`public/content/portfolio.json: ${/** @type {Error} */ (error).message}`);
 }
 
 if (errors.length > 0) {

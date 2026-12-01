@@ -109,12 +109,15 @@ website/
 │   ├── retrieval.py             # Upstash Vector similarity search
 │   ├── session.py               # Redis session read/write
 │   ├── rate_limit.py            # Per-IP rate limiter (Redis-backed)
+│   ├── content.py               # Loads and validates public/content/portfolio.json
 │   └── llm.py                   # OpenAI streaming wrapper
 ├── prompts/
 │   ├── speaker_prompt.j2        # Chat system prompt (Jinja2)
-│   └── voice_prompt.j2          # Voice system prompt (concise, first-person)
+│   ├── voice_prompt.j2          # Voice system prompt (concise, first-person)
+│   └── _site_content.j2         # Project, document and link list both prompts include
 ├── public/                      # Static frontend
 │   ├── index.html               # Homepage shell: desk scene + chat panel
+│   ├── content/portfolio.json   # Projects, résumé text and profile links (browser and API)
 │   ├── css/home.css             # Homepage tokens, layout and bottom sheet
 │   ├── js/                      # Homepage ES modules (no build step)
 │   │   ├── main.js              # Boot and wiring
@@ -161,10 +164,10 @@ CI (`.github/workflows/ci.yml`) runs these on every pull request; run them local
 | `npm run lint` | eslint over `public/js/`, `scripts/` and `tests/js/` |
 | `npm run typecheck` | `tsc --checkJs` against the JSDoc types |
 | `npm test` | `node --test` over `tests/js/**/*.test.js` |
-| `npm run check:site` | every local `src`, `href`, CSS `url()` and module import under `public/` resolves, and every JSON file there parses |
+| `npm run check:site` | every local `src`, `href`, CSS `url()` and module import under `public/` resolves, every JSON file there parses, and `public/content/portfolio.json` passes `scripts/content-rules.mjs` with every site path it names resolving |
 | `npm run check` | all four above |
 | `ruff check .` | Python lint |
-| `pytest` | `tests/py/`: an `api.index` import smoke test and respx-mocked tests of the chat and voice streams; no network or secrets needed |
+| `pytest` | `tests/py/`: an `api.index` import smoke test and respx-mocked tests of the chat and voice streams, and the content loader and prompt rendering; no network or secrets needed |
 
 Product behaviour is specified in [SPEC.md](SPEC.md), design decisions are in [DECISIONS.md](DECISIONS.md), and review feedback is in [FEEDBACK.md](FEEDBACK.md).
 

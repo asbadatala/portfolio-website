@@ -1,4 +1,9 @@
 {
+    "functions": {
+      "api/index.py": {
+        "includeFiles": "public/content/**"
+      }
+    },
     "rewrites": [
       { "source": "/api/(.*)", "destination": "/api/index.py" }
     ],

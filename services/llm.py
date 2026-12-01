@@ -5,6 +5,7 @@ Handles streaming responses and prompt rendering.
 import json
 import httpx
 from config import logger, jinja_env, OPENAI_API_KEY
+from services.content import portfolio_for_prompt
 
 
 async def stream_unified_agent(message: str, context: str = "", chat_history: str = ""):
@@ -15,7 +16,9 @@ async def stream_unified_agent(message: str, context: str = "", chat_history: st
     """
     # Render system prompt from Jinja template
     template = jinja_env.get_template("speaker_prompt.j2")
-    system_content = template.render(context=context, chat_history=chat_history)
+    system_content = template.render(
+        context=context, chat_history=chat_history, portfolio=portfolio_for_prompt()
+    )
     
     async with httpx.AsyncClient() as client:
         async with client.stream(

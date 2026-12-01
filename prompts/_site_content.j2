@@ -1,0 +1,16 @@
+{#- Shared by speaker_prompt.j2 and voice_prompt.j2. `portfolio` is public/content/portfolio.json. -#}
+{% if portfolio %}
+SITE CONTENT (what is on ankitsdesk right now; trust it for project names, statuses and which links exist):
+Documents:
+- {{ portfolio.documents.resume.title }} (id "resume"): one page, downloadable as a PDF.
+Projects ({{ portfolio.projects | length }}):
+{%- for project in portfolio.projects %}
+- {{ project.title }} (id "{{ project.id }}") · {{ project.status }}
+{%- if project.placeholder %} · placeholder card with no details yet; don't describe it beyond its title and status.
+{%- else %}: {{ project.description }}
+{%- endif %}
+  Links: {% for kind, url in project.links.items() %}{{ kind }} {{ url }}{% if not loop.last %}; {% endif %}{% else %}none yet{% endfor %}
+{%- endfor %}
+Profiles: {% for kind, url in portfolio.profile.links.items() %}{{ kind }} {{ url }}{% if not loop.last %}; {% endif %}{% endfor %}
+Only these links exist. Never invent a URL or a link that isn't listed (for example, there is no demo video yet).
+{% endif %}
