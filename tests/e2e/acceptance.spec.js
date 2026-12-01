@@ -33,10 +33,9 @@ async function shellLayout(page) {
     const footer = /** @type {HTMLElement} */ (document.querySelector('.panel-footer')).getBoundingClientRect();
     const scene = /** @type {HTMLElement} */ (document.querySelector('.desk-scene')).getBoundingClientRect();
     const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing')).getBoundingClientRect();
-    const backdropEl = document.querySelector('.desk-backdrop');
-    const backdrop = backdropEl instanceof HTMLElement && getComputedStyle(backdropEl).display !== 'none'
-      ? backdropEl.getBoundingClientRect()
-      : scene;
+    const coverBottom = Math.max(
+      ...[...document.querySelectorAll('.desk-scene, .desk-floor')].map((el) => el.getBoundingClientRect().bottom),
+    );
     return {
       vh,
       scrollH: document.documentElement.scrollHeight,
@@ -45,7 +44,7 @@ async function shellLayout(page) {
       panelGap: vh - panel.bottom,
       composerGap: vh - composer.bottom,
       footerGap: vh - footer.bottom,
-      sceneGap: vh - Math.max(scene.bottom, backdrop.bottom),
+      sceneGap: vh - coverBottom,
       videoGap: vh - video.bottom,
       panelWidth: panel.width,
     };
@@ -147,46 +146,59 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
   await installMocks(page);
 
   /**
-   * Scene is ~18% smaller than the cover size; the backdrop still paints every desk edge.
+   * Video and floor mirrors are one crop. No second backdrop at another scale.
    * @param {import('@playwright/test').Page} page
    */
   async function expectDeskCovered(page) {
     const layout = await page.evaluate(() => {
-      const desk = /** @type {HTMLElement} */ (document.querySelector('.desk')).getBoundingClientRect();
-      const scene = /** @type {HTMLElement} */ (document.querySelector('.desk-scene')).getBoundingClientRect();
-      const backdrop = /** @type {HTMLElement} */ (document.querySelector('.desk-backdrop')).getBoundingClientRect();
-      const fillW = (0.5 / 0.4373) * 1.3214 * desk.height;
-      const frameW = desk.width * 1.0854;
+      /** @param {Element} el */
+      function box(el) {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      }
+      /** @param {HTMLElement} el */
+      function scale(el) {
+        return el.getBoundingClientRect().width / el.offsetWidth;
+      }
+      const desk = /** @type {HTMLElement} */ (document.querySelector('.desk'));
+      const scene = /** @type {HTMLElement} */ (document.querySelector('.desk-scene'));
+      const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing'));
+      const floorB = /** @type {HTMLElement} */ (document.querySelector('.desk-floor-bottom'));
+      const floorR = /** @type {HTMLElement} */ (document.querySelector('.desk-floor-right'));
+      const d = desk.getBoundingClientRect();
       return {
-        deskL: desk.left,
-        deskT: desk.top,
-        deskR: desk.left + desk.width,
-        deskB: desk.top + desk.height,
-        deskW: desk.width,
-        deskH: desk.height,
-        sceneL: scene.left,
-        sceneT: scene.top,
-        sceneR: scene.left + scene.width,
-        sceneB: scene.top + scene.height,
-        backL: backdrop.left,
-        backT: backdrop.top,
-        backR: backdrop.left + backdrop.width,
-        backB: backdrop.top + backdrop.height,
-        zoom: scene.width / Math.max(frameW, fillW),
+        backdrop: document.querySelector('.desk-backdrop') !== null,
+        sceneScale: scale(scene),
+        videoScale: scale(video),
+        floorScale: scale(floorB),
+        mirrorScale: scale(floorR),
+        sceneW: scene.offsetWidth,
+        floorW: floorB.offsetWidth,
+        mirrorW: floorR.offsetWidth,
+        desk: { left: d.left, top: d.top, right: d.right, bottom: d.bottom, width: d.width, height: d.height },
+        rects: [box(scene), box(floorB), box(floorR)],
       };
     });
-    expect(layout.backL).toBeLessThanOrEqual(layout.deskL + 1);
-    expect(layout.backT).toBeLessThanOrEqual(layout.deskT + 1);
-    expect(layout.backR).toBeGreaterThanOrEqual(layout.deskR - 1);
-    expect(layout.backB).toBeGreaterThanOrEqual(layout.deskB - 1);
-    expect(layout.zoom).toBeGreaterThan(0.8);
-    expect(layout.zoom).toBeLessThan(0.85);
-    const cx = layout.deskL + layout.deskW / 2;
-    const cy = layout.deskT + layout.deskH / 2;
-    expect(layout.sceneL).toBeLessThan(cx);
-    expect(layout.sceneR).toBeGreaterThan(cx);
-    expect(layout.sceneT).toBeLessThan(cy);
-    expect(layout.sceneB).toBeGreaterThan(cy);
+    expect(layout.backdrop).toBe(false);
+    expect(layout.videoScale).toBeCloseTo(layout.sceneScale, 2);
+    expect(layout.floorScale).toBeCloseTo(layout.sceneScale, 2);
+    expect(layout.mirrorScale).toBeCloseTo(layout.sceneScale, 2);
+    expect(layout.floorW).toBeCloseTo(layout.sceneW, 0);
+    expect(layout.mirrorW).toBeCloseTo(layout.sceneW, 0);
+    const { desk, rects } = layout;
+    /** @param {number} x @param {number} y */
+    function covered(x, y) {
+      return rects.some((r) => x >= r.left - 1 && x <= r.right + 1 && y >= r.top - 1 && y <= r.bottom + 1);
+    }
+    for (const [x, y] of [
+      [desk.left + 1, desk.top + 1],
+      [desk.right - 1, desk.top + 1],
+      [desk.left + 1, desk.bottom - 1],
+      [desk.right - 1, desk.bottom - 1],
+      [desk.left + desk.width / 2, desk.top + desk.height / 2],
+    ]) {
+      expect(covered(x, y), `${x},${y}`).toBe(true);
+    }
   }
 
   for (const size of [

@@ -114,47 +114,19 @@ button {
   background: var(--floor);
 }
 
-/* Blurred copy of the pre-zoom scene, so edges the 18% zoom no longer reaches
-   stay marble. Cover-sizing the poster would show its 16:9 black bars. */
-.desk-backdrop {
-  --scene-w-fill: calc(50cqh / 0.4373 * var(--scene-ar));
-  --scene-w: max(108.54cqw, var(--scene-w-fill));
-  --scene-h: calc(var(--scene-w) / var(--scene-ar));
-  position: absolute;
-  z-index: 0;
-  left: calc(50cqw - var(--scene-w) * 0.5509);
-  top: calc(50cqh - var(--scene-h) * 0.5627);
-  width: var(--scene-w);
-  height: var(--scene-h);
-  background: url('/objects/videos/marble-typing-astra-poster.jpg') center / calc(100% * 16 / 9 / var(--scene-ar)) 100% no-repeat;
-  filter: blur(14px);
-  transform: scale(1.06);
-  transform-origin: 55.09% 56.27%;
-  pointer-events: none;
-}
-
 /* Sized and placed as in frame 01 (960x810 desk: 1042px wide at -94px, -39px).
    The box keeps the scene's aspect ratio, so the videos' black bars stay cropped.
-   Desktop zooms that crop out 18% (see the min-width query); --scene-w-fill is the
-   width whose bottom edge lands on the desk bottom before that zoom. */
+   --scene-w-fill is the width whose bottom edge lands on the desk bottom. */
 .desk-scene,
 .desk-floor {
   --scene-w-fill: calc(50cqh / 0.4373 * var(--scene-ar));
   --scene-w: max(108.54cqw, var(--scene-w-fill));
   --scene-h: calc(var(--scene-w) / var(--scene-ar));
   position: absolute;
-  z-index: 1;
   left: calc(50cqw - var(--scene-w) * 0.5509);
   top: calc(50cqh - var(--scene-h) * 0.5627);
   width: var(--scene-w);
   height: var(--scene-h);
-}
-
-@media (min-width: 1024px) {
-  .desk-scene,
-  .desk-floor {
-    --scene-w: calc(0.82 * max(108.54cqw, var(--scene-w-fill)));
-  }
 }
 
 .desk-scene {
@@ -162,21 +134,6 @@ button {
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to top, transparent, #000 40px), linear-gradient(to left, transparent, #000 24px);
   mask-composite: intersect;
-}
-
-@media (min-width: 1024px) {
-  .desk-scene {
-    -webkit-mask-image:
-      linear-gradient(to top, transparent, #000 40px),
-      linear-gradient(to bottom, transparent, #000 24px),
-      linear-gradient(to left, transparent, #000 24px),
-      linear-gradient(to right, transparent, #000 24px);
-    mask-image:
-      linear-gradient(to top, transparent, #000 40px),
-      linear-gradient(to bottom, transparent, #000 24px),
-      linear-gradient(to left, transparent, #000 24px),
-      linear-gradient(to right, transparent, #000 24px);
-  }
 }
 
 /* Frame 01 shows floor below and right of the scene; blurred mirrors of the poster continue it. */
@@ -1598,10 +1555,6 @@ button {
     position: fixed;
     inset: 0;
     background: var(--floor) url('/objects/marble-floor.webp') center / cover no-repeat;
-  }
-
-  .desk-backdrop {
-    display: none;
   }
 
   .desk-scene,

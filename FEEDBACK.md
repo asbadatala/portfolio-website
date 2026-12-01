@@ -4,7 +4,7 @@ Ankit's answers and review feedback on the redesign, newest first. Decisions tha
 
 ## 2026-12-01: ultrawide panel should fill; zoom the desk out
 
-On ~2960px the cream band is gone. Drop the 720px measure: header, suggestion chips, and composer use the full panel with the same padding as on a laptop. A single bubble may cap near 70ch. Zoom the desk scene out about 18% so more floor shows around the desk, chair, and person. The video or the floor texture still has to cover the desk at 1024×768, 3840×1080, and 3840×2160.
+On ~2960px the cream band is gone. Drop the 720px measure: header, suggestion chips, and composer use the full panel with the same padding as on a laptop. A single bubble may cap near 70ch. The 0.82 scene zoom is rejected: a second blurred poster at a different size leaves seams, and the frame has no marble outside its crop (the sides are black). Scaling video and floor together still opens a corner on this screen below about 0.978. Leave the blend as it was.
 
 ## 2026-12-01: live site — favicon, desktop band, wider chat
 
