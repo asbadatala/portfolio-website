@@ -108,7 +108,8 @@ def test_chat_prompt_says_coming_soon_and_keeps_memorylane_to_past_work(portfoli
     prompt = render("speaker_prompt.j2", portfolio)
     assert (
         "\"The mobile app project\" means the site's mobile-app card: say it's coming soon, in those words. "
-        "Bring up MemoryLane only when the visitor asks about past or Android work." in prompt
+        "Don't offer to discuss his other or past mobile work; "
+        "bring up MemoryLane only when the visitor asks about past or Android work." in prompt
     )
     assert "never call a card a stand-in, template or example" in prompt
     assert "placeholder" not in prompt.lower()
