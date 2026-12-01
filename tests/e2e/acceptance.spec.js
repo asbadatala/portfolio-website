@@ -33,6 +33,10 @@ async function shellLayout(page) {
     const footer = /** @type {HTMLElement} */ (document.querySelector('.panel-footer')).getBoundingClientRect();
     const scene = /** @type {HTMLElement} */ (document.querySelector('.desk-scene')).getBoundingClientRect();
     const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing')).getBoundingClientRect();
+    const backdropEl = document.querySelector('.desk-backdrop');
+    const backdrop = backdropEl instanceof HTMLElement && getComputedStyle(backdropEl).display !== 'none'
+      ? backdropEl.getBoundingClientRect()
+      : scene;
     return {
       vh,
       scrollH: document.documentElement.scrollHeight,
@@ -41,7 +45,7 @@ async function shellLayout(page) {
       panelGap: vh - panel.bottom,
       composerGap: vh - composer.bottom,
       footerGap: vh - footer.bottom,
-      sceneGap: vh - scene.bottom,
+      sceneGap: vh - Math.max(scene.bottom, backdrop.bottom),
       videoGap: vh - video.bottom,
       panelWidth: panel.width,
     };
@@ -111,40 +115,90 @@ test('on desktop the app shell fills the viewport at laptop and ultrawide sizes'
   expectShellFillsViewport(await shellLayout(page));
 });
 
+test('panel header, chips, and composer span the panel at wide widths', async ({ page }) => {
+  await installMocks(page);
+  for (const width of [1920, 2960, 3840]) {
+    await page.setViewportSize({ width, height: 1080 });
+    await openHome(page);
+    const layout = await page.evaluate(() => {
+      const panel = /** @type {HTMLElement} */ (document.querySelector('#panel')).getBoundingClientRect();
+      const header = /** @type {HTMLElement} */ (document.querySelector('.panel-header')).getBoundingClientRect();
+      const messages = /** @type {HTMLElement} */ (document.querySelector('.messages')).getBoundingClientRect();
+      const composer = /** @type {HTMLElement} */ (document.querySelector('.composer')).getBoundingClientRect();
+      const chip = /** @type {HTMLElement} */ (document.querySelector('.suggestion')).getBoundingClientRect();
+      return {
+        panel: panel.width,
+        header: header.width,
+        messages: messages.width,
+        composer: composer.width,
+        chip: chip.width,
+      };
+    });
+    expect(layout.header, `header @ ${width}`).toBeGreaterThan(layout.panel - 4);
+    expect(layout.messages, `messages @ ${width}`).toBeGreaterThan(layout.panel - 4);
+    expect(layout.composer, `composer @ ${width}`).toBeGreaterThan(layout.panel - 4);
+    expect(layout.chip, `chip @ ${width}`).toBeGreaterThan(layout.messages - 44);
+    expect(layout.chip, `chip @ ${width}`).toBeLessThan(layout.messages - 36);
+  }
+});
+
 test('injected body siblings do not shrink the shell; the desk video spans the desk', async ({ page }) => {
   test.setTimeout(120_000);
   await installMocks(page);
 
-  /** @param {import('@playwright/test').Page} page */
-  async function expectVideoSpansDesk(page) {
+  /**
+   * Scene is ~18% smaller than the cover size; the backdrop still paints every desk edge.
+   * @param {import('@playwright/test').Page} page
+   */
+  async function expectDeskCovered(page) {
     const layout = await page.evaluate(() => {
       const desk = /** @type {HTMLElement} */ (document.querySelector('.desk')).getBoundingClientRect();
       const scene = /** @type {HTMLElement} */ (document.querySelector('.desk-scene')).getBoundingClientRect();
-      const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing')).getBoundingClientRect();
+      const backdrop = /** @type {HTMLElement} */ (document.querySelector('.desk-backdrop')).getBoundingClientRect();
+      const fillW = (0.5 / 0.4373) * 1.3214 * desk.height;
+      const frameW = desk.width * 1.0854;
       return {
-        deskW: desk.width,
         deskL: desk.left,
+        deskT: desk.top,
+        deskR: desk.left + desk.width,
+        deskB: desk.top + desk.height,
+        deskW: desk.width,
+        deskH: desk.height,
         sceneL: scene.left,
+        sceneT: scene.top,
         sceneR: scene.left + scene.width,
-        videoW: video.width,
+        sceneB: scene.top + scene.height,
+        backL: backdrop.left,
+        backT: backdrop.top,
+        backR: backdrop.left + backdrop.width,
+        backB: backdrop.top + backdrop.height,
+        zoom: scene.width / Math.max(frameW, fillW),
       };
     });
-    /** Frame 01 keeps ~12px of floor inside a 960px-wide desk on the right. */
-    const rightFloor = Math.max(12, (layout.deskW * 12) / 960);
-    expect(layout.sceneL).toBeLessThanOrEqual(layout.deskL + 2);
-    expect(layout.sceneR).toBeGreaterThanOrEqual(layout.deskL + layout.deskW - rightFloor - 2);
-    expect(layout.videoW).toBeGreaterThanOrEqual(layout.deskW - rightFloor - 4);
+    expect(layout.backL).toBeLessThanOrEqual(layout.deskL + 1);
+    expect(layout.backT).toBeLessThanOrEqual(layout.deskT + 1);
+    expect(layout.backR).toBeGreaterThanOrEqual(layout.deskR - 1);
+    expect(layout.backB).toBeGreaterThanOrEqual(layout.deskB - 1);
+    expect(layout.zoom).toBeGreaterThan(0.8);
+    expect(layout.zoom).toBeLessThan(0.85);
+    const cx = layout.deskL + layout.deskW / 2;
+    const cy = layout.deskT + layout.deskH / 2;
+    expect(layout.sceneL).toBeLessThan(cx);
+    expect(layout.sceneR).toBeGreaterThan(cx);
+    expect(layout.sceneT).toBeLessThan(cy);
+    expect(layout.sceneB).toBeGreaterThan(cy);
   }
 
   for (const size of [
     { width: 1024, height: 768 },
     { width: 3840, height: 1080 },
+    { width: 3840, height: 2160 },
     { width: 3008, height: 1289 },
   ]) {
     await page.setViewportSize(size);
     await openHome(page);
     await waitForShellSettled(page);
-    await expectVideoSpansDesk(page);
+    await expectDeskCovered(page);
 
     for (const height of [0, 20, 200]) {
       await page.evaluate((h) => {
