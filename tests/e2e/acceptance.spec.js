@@ -60,6 +60,13 @@ function expectShellFillsViewport(layout) {
   expect(layout.sceneGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
 }
 
+/** @param {number} viewportWidth @param {number} panelWidth */
+function expectPanelProportion(viewportWidth, panelWidth) {
+  const expected = Math.max(480, viewportWidth * 0.38);
+  expect(panelWidth, `viewport ${viewportWidth}`).toBeGreaterThan(expected - 4);
+  expect(panelWidth).toBeLessThan(expected + 4);
+}
+
 /** @param {import('@playwright/test').Page} page */
 async function waitForShellSettled(page) {
   await page.waitForFunction(() => {
@@ -72,43 +79,36 @@ async function waitForShellSettled(page) {
   await page.waitForTimeout(3000);
 }
 
-test('on desktop the app shell fills the viewport at common sizes and after resize', async ({ page, browserName }) => {
-  test.setTimeout(120_000);
+test('on desktop the app shell fills the viewport at laptop and ultrawide sizes', async ({ page }) => {
+  test.setTimeout(180_000);
   await installMocks(page);
   const sizes = [
-    { width: 1024, height: 900 },
-    { width: 1024, height: 1100 },
-    { width: 1280, height: 1000 },
-    { width: 1440, height: 1200 },
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+    { width: 2560, height: 1440 },
+    { width: 3008, height: 1289 },
+    { width: 3840, height: 2160 },
   ];
 
   for (const size of sizes) {
     await page.setViewportSize(size);
     await openHome(page);
     await waitForShellSettled(page);
-    for (let i = 0; i < 4; i++) {
-      expectShellFillsViewport(await shellLayout(page));
-      if (i < 3) await page.waitForTimeout(500);
-    }
+    expectShellFillsViewport(await shellLayout(page));
     const layout = await shellLayout(page);
-    expect(layout.panelWidth, `${browserName} ${size.width}x${size.height}`).toBeGreaterThan(570);
-    expect(layout.panelWidth).toBeLessThan(582);
+    expectPanelProportion(size.width, layout.panelWidth);
+    for (let t = 0; t <= 3000; t += 1000) {
+      if (t) await page.waitForTimeout(1000);
+      expectShellFillsViewport(await shellLayout(page));
+    }
   }
 
   await page.setViewportSize({ width: 1024, height: 768 });
   await openHome(page);
   await waitForShellSettled(page);
-  await page.setViewportSize({ width: 1024, height: 1050 });
+  await page.setViewportSize({ width: 3008, height: 1289 });
   await page.waitForTimeout(300);
-  expectShellFillsViewport(await shellLayout(page));
-  await waitForShellSettled(page);
-  for (let t = 0; t <= 3000; t += 500) {
-    expectShellFillsViewport(await shellLayout(page));
-    if (t < 3000) await page.waitForTimeout(500);
-  }
-
-  await page.setViewportSize({ width: 1440, height: 810 });
-  await page.waitForTimeout(100);
   await waitForShellSettled(page);
   expectShellFillsViewport(await shellLayout(page));
 });

@@ -38,12 +38,7 @@ export function createSheet({ panel, grip, composer }) {
   }
 
   // Set on the root so the desk can keep the scene clear of the collapsed sheet.
-  // Below 1024px only; on desktop the var is unused and toggling it is needless work.
   function measure() {
-    if (!mobile.matches) {
-      document.documentElement.style.removeProperty('--sheet-collapsed');
-      return;
-    }
     document.documentElement.style.setProperty('--sheet-collapsed', `${collapsedHeight()}px`);
   }
 
