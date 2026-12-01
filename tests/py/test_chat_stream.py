@@ -421,6 +421,9 @@ def test_voice_route_streams_sse_with_the_voice_model_and_prompt(client, saved):
     request = sent(route)
     assert (request["model"], request["reasoning_effort"]) == (VOICE_MODEL.model, VOICE_MODEL.reasoning_effort)
     assert request["max_completion_tokens"] == VOICE_MODEL.max_completion_tokens
+    system = request["messages"][0]["content"]
+    assert system.startswith("You are Ankit's agent")
+    assert "PAGE TOOLS" in system and "- Open: nothing (the bare desk)" in system
     assert saved["v1"] == [
         {"role": "user", "content": "what does he do?"},
         {"role": "assistant", "content": "Sure. He builds agents."},
