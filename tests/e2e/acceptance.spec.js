@@ -145,7 +145,8 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
   await installMocks(page);
 
   /**
-   * Video and floor mirrors are one crop. No second backdrop at another scale.
+   * Marble floor mirrors track --scene-zoom; the video stack shrinks inside the scene box.
+   * No second backdrop at another scale.
    * @param {import('@playwright/test').Page} page
    */
   async function expectDeskCovered(page) {
@@ -159,22 +160,27 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
       function scale(el) {
         return el.getBoundingClientRect().width / el.offsetWidth;
       }
+      const root = getComputedStyle(document.documentElement);
       const desk = /** @type {HTMLElement} */ (document.querySelector('.desk'));
       const scene = /** @type {HTMLElement} */ (document.querySelector('.desk-scene'));
+      const stack = /** @type {HTMLElement} */ (document.querySelector('.desk-video-stack'));
       const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing'));
       const floorB = /** @type {HTMLElement} */ (document.querySelector('.desk-floor-bottom'));
       const floorR = /** @type {HTMLElement} */ (document.querySelector('.desk-floor-right'));
       const d = desk.getBoundingClientRect();
       const panel = /** @type {HTMLElement} */ (document.querySelector('#panel')).getBoundingClientRect();
       const coverW = Math.max(desk.clientWidth * 1.0854, desk.clientHeight * (0.5 / 0.4373) * 1.3214);
+      const videoShrink = Number.parseFloat(root.getPropertyValue('--desk-video-scale')) || 1;
       return {
         backdrop: document.querySelector('.desk-backdrop') !== null,
         columnGap: Math.abs(d.right - panel.left),
         columnNarrower: window.innerWidth - desk.clientWidth,
         sceneW: scene.offsetWidth,
         coverW,
+        videoShrink,
         zoom: new DOMMatrix(getComputedStyle(/** @type {HTMLElement} */ (document.querySelector('.desk-stage'))).transform).a,
         sceneScale: scale(scene),
+        stackScale: stack ? scale(stack) : scale(video),
         videoScale: scale(video),
         floorScale: scale(floorB),
         mirrorScale: scale(floorR),
@@ -191,10 +197,11 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
     expect(layout.sceneW).toBeLessThan(layout.coverW + 3);
     expect(layout.zoom).toBeGreaterThanOrEqual(0.699);
     expect(layout.zoom).toBeLessThanOrEqual(1);
-    expect(layout.videoScale).toBeCloseTo(layout.zoom, 2);
-    expect(layout.videoScale).toBeCloseTo(layout.sceneScale, 2);
+    expect(layout.stackScale).toBeCloseTo(layout.zoom * layout.videoShrink, 2);
+    expect(layout.videoScale).toBeCloseTo(layout.stackScale, 2);
     expect(layout.floorScale).toBeCloseTo(layout.sceneScale, 2);
     expect(layout.mirrorScale).toBeCloseTo(layout.sceneScale, 2);
+    expect(layout.floorScale).toBeGreaterThan(layout.stackScale + 0.02);
     expect(layout.floorW).toBeCloseTo(layout.sceneW, 0);
     expect(layout.mirrorW).toBeCloseTo(layout.sceneW, 0);
     const { desk, rects } = layout;

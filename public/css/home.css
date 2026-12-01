@@ -36,6 +36,9 @@
   --panel-width: clamp(480px, 38vw, 100vw);
   /* The desk videos are 16:9 with the scene pillarboxed at this aspect ratio. */
   --scene-ar: 1.3214;
+  /* Preview: shrink only the video layer; marble floor stays on --scene-zoom. */
+  --desk-video-scale: 0.725;
+  --desk-video-feather: 15%;
 }
 
 *,
@@ -169,6 +172,26 @@ button {
     --s-corner-x: tan(atan2(100cqw, calc(0.8982 * var(--sw))));
     --scene-zoom: max(0.70, var(--s-left), var(--s-top), min(var(--s-corner-y), var(--s-corner-x)));
     transform: scale(var(--scene-zoom));
+  }
+}
+
+.desk-video-stack {
+  position: absolute;
+  inset: 0;
+}
+
+@media (min-width: 1024px) {
+  .desk-video-stack {
+    transform: scale(var(--desk-video-scale));
+    transform-origin: center;
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 var(--desk-video-feather), #000 calc(100% - var(--desk-video-feather)), transparent),
+      linear-gradient(to bottom, transparent, #000 var(--desk-video-feather), #000 calc(100% - var(--desk-video-feather)), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 var(--desk-video-feather), #000 calc(100% - var(--desk-video-feather)), transparent),
+      linear-gradient(to bottom, transparent, #000 var(--desk-video-feather), #000 calc(100% - var(--desk-video-feather)), transparent);
+    mask-composite: intersect;
   }
 }
 

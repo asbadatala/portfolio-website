@@ -2,6 +2,10 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-01: preview — shrink desk video only, feather into marble
+
+Preview experiment (do not merge without visual sign-off). `--desk-video-scale` (default 0.725) and `--desk-video-feather` (default 15% per side) shrink only `.desk-video-stack` on desktop; marble floor mirrors and poster stay on `--scene-zoom`. Mask-image feather hides pillarbox bars and fades into the unchanged marble. Veins will not line up — judgment call.
+
 ## 2026-12-01: ultrawide panel should fill; zoom the desk out
 
 On ~2960px the cream band is gone. Drop the 720px measure: header, suggestion chips, and composer use the full panel with the same padding as on a laptop. A single bubble may cap near 70ch. Zoom the desk by scaling the video and its floor together, against the desk column only. Laptops may go down to 0.70 where the frame still covers; 1440×900 stops near 0.78 and 1920×1080 near 0.81. This screen stays near 0.978. No second blurred poster.
