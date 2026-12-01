@@ -1,16 +1,56 @@
 """
-Chat flow - handles text-based conversation logic.
-Orchestrates retrieval, the LLM call with page tools, and session history for chat.
+Chat flow - one conversation turn for text chat and for voice.
+Orchestrates retrieval, the LLM call with page tools, and session history.
 """
 import json
 import asyncio
-from typing import Optional
+from dataclasses import dataclass
+from typing import Literal, Optional
 
-from config import logger, jinja_env, CHAT_MODEL
+from config import logger, jinja_env, CHAT_MODEL, VOICE_MODEL, ModelConfig
 from services.llm import LLMError, stream_completion
 from services.retrieval import retrieve_context
 from services.session import get_session_history, save_session_messages, format_chat_history
-from services.tools import MAX_TOOL_ROUNDS, describe_call, describe_event, tool_schemas, validate_call
+from services.tools import (
+    MAX_TOOL_ROUNDS, TEXT_TOOLS, VOICE_TOOLS, describe_call, describe_event, tool_schemas, validate_call,
+)
+
+# Text-to-speech reads a voice error aloud, so it is one short sentence a person would say.
+VOICE_FALLBACK = "Sorry, I lost my train of thought there. Could you ask me that again?"
+
+
+@dataclass(frozen=True)
+class Mode:
+    template: str
+    model: ModelConfig
+    tools: tuple[str, ...]
+    # Calls that end the turn in the browser, so no continuation follows them.
+    terminal_tools: tuple[str, ...]
+    unavailable: str
+    failed: str
+    empty: str
+
+
+MODES = {
+    "text": Mode(
+        template="speaker_prompt.j2",
+        model=CHAT_MODEL,
+        tools=TEXT_TOOLS,
+        terminal_tools=(),
+        unavailable="The model is unavailable right now.",
+        failed="The reply failed part-way.",
+        empty="The model sent an empty reply.",
+    ),
+    "voice": Mode(
+        template="voice_prompt.j2",
+        model=VOICE_MODEL,
+        tools=VOICE_TOOLS,
+        terminal_tools=("end_voice",),
+        unavailable=VOICE_FALLBACK,
+        failed=VOICE_FALLBACK,
+        empty=VOICE_FALLBACK,
+    ),
+}
 
 
 def sse(payload) -> str:
@@ -19,13 +59,14 @@ def sse(payload) -> str:
 
 class ChatFlow:
     """
-    One visitor turn, over one or more requests.
+    One visitor turn, over one or more requests, typed (`text`) or spoken (`voice`).
 
     The first request carries the visitor's message, the desk state and any quiet events.
     When the model calls a page tool, the stream emits a `tool_call` event and ends; the
     browser runs the action and sends a continuation with the same message plus every
     call and result so far (`tool_results`). The server never sends a tool result itself,
-    so the agent can only describe an action the browser reports as done.
+    so the agent can only describe an action the browser reports as done. A terminal
+    call (voice's `end_voice`) hangs up, so it ends the turn with no continuation.
     """
 
     def __init__(
@@ -35,12 +76,14 @@ class ChatFlow:
         ui_state: dict,
         events: list[dict],
         tool_results: list[dict],
+        mode: Literal["text", "voice"] = "text",
     ):
         self.session_id = session_id
         self.portfolio = portfolio
         self.ui_state = ui_state
         self.events = events
         self.tool_results = tool_results
+        self.mode = MODES[mode]
 
     async def _history(self, message: str) -> list:
         history = await get_session_history(self.session_id) if self.session_id else []
@@ -74,7 +117,7 @@ class ChatFlow:
             args = json.loads(call.arguments or "{}")
         except json.JSONDecodeError:
             args = None
-        error = validate_call(call.name, args, self.portfolio) if self.portfolio else "no site content"
+        error = validate_call(call.name, args, self.portfolio, self.mode.tools) if self.portfolio else "no site content"
         if error or not call.id:
             logger.warning(f"Dropped invalid tool call {call.name}({call.arguments}): {error}")
             return None
@@ -97,7 +140,7 @@ class ChatFlow:
         history = await history_task
         context, _ = await context_task
         tools_left = self.portfolio is not None and len(self.tool_results) < MAX_TOOL_ROUNDS
-        system = jinja_env.get_template("speaker_prompt.j2").render(
+        system = jinja_env.get_template(self.mode.template).render(
             context=context,
             chat_history=format_chat_history(history + event_entries),
             portfolio=self.portfolio,
@@ -109,9 +152,9 @@ class ChatFlow:
         tool_call = None
         try:
             async for kind, value in stream_completion(
-                CHAT_MODEL,
+                self.mode.model,
                 self._messages(system, message),
-                tool_schemas(self.portfolio) if tools_left else None,
+                tool_schemas(self.portfolio, self.mode.tools) if tools_left else None,
             ):
                 if kind == "content":
                     reply += value
@@ -121,25 +164,28 @@ class ChatFlow:
                     if tool_call:
                         yield sse({"tool_call": tool_call})
         except LLMError:
-            yield sse({"error": "The model is unavailable right now."})
+            yield sse({"error": self.mode.unavailable})
             yield sse("[DONE]")
             return
         except Exception as e:
             logger.error(f"Chat stream failed: {e}", exc_info=True)
-            yield sse({"error": "The reply failed part-way."})
+            yield sse({"error": self.mode.failed})
             yield sse("[DONE]")
             return
 
         if not reply and not tool_call:
-            yield sse({"error": "The model sent an empty reply."})
+            yield sse({"error": self.mode.empty})
         yield sse("[DONE]")
 
-        # A turn ends when no tool call is pending; only then is it saved, actions first.
-        if self.session_id and not tool_call:
+        # A turn ends when no continuation will follow; only then is it saved, actions first.
+        terminal = tool_call is not None and tool_call["name"] in self.mode.terminal_tools
+        if self.session_id and (not tool_call or terminal):
             entries = [
                 {"role": "tool", "content": f"{describe_call(r['name'], r['arguments'])} → {r['status']}"}
                 for r in self.tool_results
             ]
             if reply:
                 entries.append({"role": "assistant", "content": reply})
+            if terminal:
+                entries.append({"role": "tool", "content": f"{describe_call(tool_call['name'], tool_call['arguments'])} → requested"})
             asyncio.create_task(save_session_messages(self.session_id, entries))
