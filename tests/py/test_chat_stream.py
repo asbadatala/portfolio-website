@@ -165,7 +165,7 @@ def test_chat_route_streams_sse_with_the_chat_model(client, saved):
     assert response.headers["content-type"].startswith("text/event-stream")
     assert sse_events(response.text) == [{"content": "Hi, "}, {"content": "I'm Ankit's agent."}, "[DONE]"]
     request = sent(route)
-    assert request["model"] == CHAT_MODEL.model
+    assert (request["model"], request["reasoning_effort"]) == (CHAT_MODEL.model, CHAT_MODEL.reasoning_effort)
     assert request["messages"][-1] == {"role": "user", "content": "who are you?"}
     assert saved["s1"] == [
         {"role": "user", "content": "who are you?"},
@@ -388,7 +388,7 @@ def test_voice_route_streams_plain_text_with_the_voice_model(client, saved):
     assert response.headers["content-type"].startswith("text/plain")
     assert response.text == "Sure. He builds agents."
     request = sent(route)
-    assert request["model"] == VOICE_MODEL.model
+    assert (request["model"], request["reasoning_effort"]) == (VOICE_MODEL.model, VOICE_MODEL.reasoning_effort)
     assert "tools" not in request
     assert saved["v1"] == [
         {"role": "user", "content": "what does he do?"},

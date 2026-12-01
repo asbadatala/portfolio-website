@@ -83,8 +83,9 @@ class ModelConfig:
     reasoning_effort: str | None = None
 
 
-CHAT_MODEL = ModelConfig(model="gpt-4.1", max_completion_tokens=575)
-VOICE_MODEL = ModelConfig(model="gpt-4o-mini", max_completion_tokens=150)
+# Chat Completions only accepts function tools from this model with reasoning off.
+CHAT_MODEL = ModelConfig(model="gpt-5.6-terra", max_completion_tokens=575, reasoning_effort="none")
+VOICE_MODEL = ModelConfig(model="gpt-5.6-terra", max_completion_tokens=150, reasoning_effort="none")
 
 # Input limits (characters)
 MAX_CHAT_MESSAGE_CHARS = 1000
