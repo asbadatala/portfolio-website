@@ -107,8 +107,9 @@ def test_voice_prompt_reads_the_mobile_app_project_as_the_card(portfolio):
 def test_chat_prompt_says_coming_soon_and_keeps_memorylane_to_past_work(portfolio):
     prompt = render("speaker_prompt.j2", portfolio)
     assert (
-        "\"The mobile app project\" means the site's mobile-app card: say it's coming soon, in those words. "
-        "Don't offer to discuss his other or past mobile work; "
+        "\"The mobile app project\" means the site's mobile-app card. Answer in one or two sentences, "
+        "with no bullets and no follow-up offer: it's coming soon, in those words, and no details are public yet. "
+        "Don't mention any other project, even if CONTEXT has one; "
         "bring up MemoryLane only when the visitor asks about past or Android work." in prompt
     )
     assert "never call a card a stand-in, template or example" in prompt
