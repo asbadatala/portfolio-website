@@ -189,7 +189,7 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
     expect(layout.columnNarrower).toBeGreaterThan(100);
     expect(layout.sceneW).toBeGreaterThan(layout.coverW - 3);
     expect(layout.sceneW).toBeLessThan(layout.coverW + 3);
-    expect(layout.zoom).toBeGreaterThanOrEqual(0.819);
+    expect(layout.zoom).toBeGreaterThanOrEqual(0.699);
     expect(layout.zoom).toBeLessThanOrEqual(1);
     expect(layout.videoScale).toBeCloseTo(layout.zoom, 2);
     expect(layout.videoScale).toBeCloseTo(layout.sceneScale, 2);
@@ -213,8 +213,21 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
     }
   }
 
+  /** @type {Record<string, number>} */
+  const zoomAt = {
+    '1024x768': 0.777,
+    '1366x768': 0.813,
+    '1440x900': 0.777,
+    '1920x1080': 0.812,
+    '2960x1289': 0.978,
+    '3440x1440': 0.94,
+    '3840x1080': 0.836,
+    '3840x2160': 0.812,
+  };
+
   for (const size of [
     { width: 1024, height: 768 },
+    { width: 1366, height: 768 },
     { width: 1440, height: 900 },
     { width: 1920, height: 1080 },
     { width: 2960, height: 1289 },
@@ -226,6 +239,26 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
     await openHome(page);
     await waitForShellSettled(page);
     await expectDeskCovered(page);
+    const zoom = await page.evaluate(
+      () => new DOMMatrix(getComputedStyle(/** @type {HTMLElement} */ (document.querySelector('.desk-stage'))).transform).a,
+    );
+    expect(zoom, `${size.width}x${size.height}`).toBeCloseTo(zoomAt[`${size.width}x${size.height}`], 2);
+
+    if (size.width === 1024) {
+      await page.goto('/?view=resume');
+      await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
+      const sheet = await boxOf(page.locator('.resume-sheet'));
+      const desk = await boxOf(page.locator('#desk'));
+      expect(sheet.x).toBeGreaterThanOrEqual(desk.x - 1);
+      expect(sheet.y).toBeGreaterThanOrEqual(desk.y - 1);
+      expect(sheet.x + sheet.width).toBeLessThanOrEqual(desk.x + desk.width + 1);
+      expect(sheet.y + sheet.height).toBeLessThanOrEqual(desk.y + desk.height + 1);
+      await page.goto('/?view=projects');
+      await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+      const board = await boxOf(page.locator('.projects-board'));
+      expect(board.x).toBeGreaterThanOrEqual(desk.x - 1);
+      expect(board.x + board.width).toBeLessThanOrEqual(desk.x + desk.width + 2);
+    }
 
     for (const height of [0, 20, 200]) {
       await page.evaluate((h) => {

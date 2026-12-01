@@ -153,9 +153,9 @@ button {
 }
 
 /* The stage is the desk column (cqw/cqh), not the viewport. One scale moves the
-   video, poster, mask, and mirrors together. 0.82 is the furthest zoom that
-   still covers a tall desk; wider desks stop sooner so the left edge and the
-   bottom-right corner stay inside the frame. .desk clips anything past the column. */
+   video, poster, mask, and mirrors together. 0.70 is the furthest zoom allowed;
+   the other terms stop sooner wherever the frame would leave the column.
+   .desk clips anything past the column. */
 @media (min-width: 1024px) {
   .desk-stage {
     position: absolute;
@@ -167,7 +167,7 @@ button {
     --s-top: tan(atan2(100cqh, calc(1.1254 * var(--sh))));
     --s-corner-y: tan(atan2(100cqh, calc(0.8746 * var(--sh))));
     --s-corner-x: tan(atan2(100cqw, calc(0.8982 * var(--sw))));
-    --scene-zoom: max(0.82, var(--s-left), var(--s-top), min(var(--s-corner-y), var(--s-corner-x)));
+    --scene-zoom: max(0.70, var(--s-left), var(--s-top), min(var(--s-corner-y), var(--s-corner-x)));
     transform: scale(var(--scene-zoom));
   }
 }
