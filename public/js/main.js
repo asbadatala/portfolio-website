@@ -350,6 +350,25 @@ byId('end-call-btn').addEventListener('click', () => runAction('end_voice', {}, 
 byId('type-instead').addEventListener('click', () => runAction('end_voice', {}, { source: 'click' }));
 byId('all-commands').addEventListener('click', () => slash.openAll());
 
+// The desk nav runs the same registry actions as /resume, /work and the link
+// commands, so the next chat request reports each click as a quiet event.
+const NAV_ARG_KEYS = /** @type {Record<string, string>} */ ({ open_document: 'id', show_projects: 'layout' });
+/** @type {HTMLElement} */ (byId('desk-nav')).addEventListener('click', (e) => {
+  const target = /** @type {HTMLElement} */ (e.target);
+  const link = /** @type {HTMLAnchorElement | null} */ (target.closest('a[data-target]'));
+  if (link) {
+    // Modified clicks keep the browser's own behaviour (new window, background tab).
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    runAction('open_link', { target: link.dataset.target ?? '' }, { source: 'click' });
+    return;
+  }
+  const button = /** @type {HTMLButtonElement | null} */ (target.closest('button[data-nav-action]'));
+  const action = button?.dataset.navAction;
+  if (!action) return;
+  runAction(action, { [NAV_ARG_KEYS[action]]: button.dataset.navArg ?? '' }, { source: 'click' });
+});
+
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented || store.getState().overlay.kind === 'none') return;
   e.preventDefault();

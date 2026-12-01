@@ -52,6 +52,7 @@ export function coverPoint(box, point) {
 /** @param {HTMLElement} desk */
 export function createDesk(desk) {
   const scene = /** @type {HTMLElement} */ (desk.querySelector('.desk-scene'));
+  const videoStack = /** @type {HTMLElement} */ (desk.querySelector('.desk-video-stack') ?? scene);
   const typing = /** @type {HTMLVideoElement} */ (desk.querySelector('#desk-typing'));
   const answer = /** @type {HTMLVideoElement} */ (desk.querySelector('#call-answer-vid'));
   const call = /** @type {HTMLVideoElement} */ (desk.querySelector('#desk-call'));
@@ -78,7 +79,7 @@ export function createDesk(desk) {
   function placeRings() {
     const video = answer.videoWidth ? answer : call;
     if (!video.videoWidth) return;
-    const box = scene.getBoundingClientRect();
+    const box = videoStack.getBoundingClientRect();
     const point = coverPoint(
       { width: box.width, height: box.height },
       phoneInFrame(video.videoWidth, video.videoHeight),
@@ -88,7 +89,7 @@ export function createDesk(desk) {
     rings.style.setProperty('--ring-scale', String(point.scale));
   }
 
-  new ResizeObserver(placeRings).observe(scene);
+  new ResizeObserver(placeRings).observe(videoStack);
 
   function reset() {
     token += 1;
