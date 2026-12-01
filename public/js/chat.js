@@ -402,6 +402,11 @@ export function createChat({
           }
           streamedText += text;
           streamingBubble.innerHTML = markdownToHtml(streamedText);
+          // A link in a reply must not navigate the visitor away from the conversation.
+          for (const a of streamingBubble.querySelectorAll('a[href]')) {
+            a.setAttribute('target', '_blank');
+            a.setAttribute('rel', 'noopener');
+          }
           scrollToEnd();
         },
         onToolResult(call, result) {
@@ -476,5 +481,5 @@ export function createChat({
     send(message);
   });
 
-  return { addMessage, addToolStep, ask };
+  return { addMessage, addToolStep, ask, offerLinkIfBlocked: showLinkIfBlocked };
 }

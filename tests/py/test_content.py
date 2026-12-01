@@ -124,6 +124,31 @@ def test_voice_prompt_reads_the_mobile_app_project_as_the_card(portfolio):
     )
 
 
+def test_chat_prompt_gives_each_live_project_its_link(portfolio):
+    prompt = render("speaker_prompt.j2", portfolio)
+    assert (
+        "LIVE LINKS (each project's live site, as a ready-to-paste markdown link):\n"
+        "- AI-Powered Portfolio Website: [ankitsdesk.vercel.app](https://ankitsdesk.vercel.app)\n"
+        "- How Close: [howclose.vercel.app](https://howclose.vercel.app)\n" in prompt
+    )
+    assert "- Building a Mobile App:" not in prompt
+    assert (
+        "When the answer is about a project listed under LIVE LINKS, end with one line giving its live link "
+        "exactly as written there" in prompt
+    )
+
+
+def test_live_links_follow_the_content_file(portfolio):
+    portfolio["projects"][2]["links"]["visit"] = "https://example.com/app/"
+    assert "- Building a Mobile App: [example.com/app](https://example.com/app/)" in render(
+        "speaker_prompt.j2", portfolio
+    )
+
+
+def test_voice_prompt_reads_no_markdown_links(portfolio):
+    assert "](https://" not in render("voice_prompt.j2", portfolio)
+
+
 def test_chat_prompt_says_coming_soon_and_keeps_memorylane_to_past_work(portfolio):
     prompt = render("speaker_prompt.j2", portfolio)
     assert (

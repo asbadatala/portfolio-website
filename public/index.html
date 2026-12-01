@@ -103,6 +103,17 @@
     <div class="sr-only" id="chat-live" aria-live="polite"></div>
 
     <div class="composer" id="composer">
+      <div class="slash-menu" id="slash-menu" hidden>
+        <div class="slash-list" id="slash-list" role="listbox" aria-label="Commands"></div>
+        <p class="slash-empty" id="slash-empty" role="status" hidden>No command matches. Enter sends it as a message.</p>
+        <p class="slash-hint" id="slash-hint">
+          <span aria-hidden="true">↑↓ move</span>
+          <span aria-hidden="true">↵ open</span>
+          <span aria-hidden="true">esc close</span>
+          <span class="sr-only">Up and down arrows move, Enter runs the command, Escape closes the list.</span>
+        </p>
+      </div>
+
       <div class="notice" id="notice" role="status" hidden>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
