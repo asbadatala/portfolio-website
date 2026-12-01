@@ -10,11 +10,13 @@
     "lint": "eslint .",
     "typecheck": "tsc -p jsconfig.json",
     "test": "node --test \"tests/js/**/*.test.js\"",
+    "test:e2e": "playwright test",
     "check:site": "node scripts/check-site.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run check:site"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^22.20.7",
     "eslint": "^9.39.5",
     "globals": "^16.5.0",

@@ -12,5 +12,5 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["public/js/**/*.js", "scripts/**/*.mjs", "tests/js/**/*.js"]
+  "include": ["public/js/**/*.js", "scripts/**/*.mjs", "tests/js/**/*.js", "tests/e2e/**/*.js"]
 }

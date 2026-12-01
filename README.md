@@ -178,11 +178,12 @@ CI (`.github/workflows/ci.yml`) runs these on every pull request; run them local
 
 | Command | What it checks |
 |---|---|
-| `npm run lint` | eslint over `public/js/`, `scripts/` and `tests/js/` |
+| `npm run lint` | eslint over `public/js/`, `scripts/` and `tests/` |
 | `npm run typecheck` | `tsc --checkJs` against the JSDoc types |
-| `npm test` | `node --test` over `tests/js/**/*.test.js`, including the browser's tool-call turn loop against scripted SSE responses, each suggestion's fallback through the real registry, and slash-command parsing, filtering and Enter resolution |
-| `npm run check:site` | every local `src`, `href`, CSS `url()` and module import under `public/` resolves, every JSON file there parses, and `public/content/portfolio.json` passes `scripts/content-rules.mjs` with every site path it names resolving |
+| `npm test` | `node --test` over `tests/js/**/*.test.js`, including the browser's tool-call turn loop against scripted SSE responses, each suggestion's fallback through the real registry, slash-command parsing, token contrast, and which paths `check-site` treats as files |
+| `npm run check:site` | every local `src`, `href` and CSS `url()` under `public/` resolves, including relative HTML and CSS paths, JS `/…` and `./…` imports resolve, every JSON file there parses, and `public/content/portfolio.json` passes `scripts/content-rules.mjs` with every site path it names resolving |
 | `npm run check` | all four above |
+| `npm run test:e2e` | Playwright against `public/` with `/api` and the Deepgram sockets mocked: the acceptance checklist, contrast of the rendered text, reduced motion and 44px hit areas. Install the browser once with `npx playwright install chromium` |
 | `ruff check .` | Python lint |
 | `pytest` | `tests/py/`: an `api.index` import smoke test and respx-mocked tests of the chat and voice streams (including `tool_call` events and continuations), the tool validators, the content loader and prompt rendering, and the `/projects.html` redirect; no network or secrets needed |
 
