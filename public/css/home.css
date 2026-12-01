@@ -13,6 +13,8 @@
   --border-soft: #e9e1d1;
   --border-input: #d8cdb7;
   --chip: #f1ebde;
+  --paper: #fffdf8;
+  --check: #3f8a34;
   --end-call: #b8432f;
   --floor: #e9e0ca;
 
@@ -150,6 +152,225 @@ button {
 
 .desk-video-overlay.active {
   opacity: 1;
+}
+
+/* ---------- Overlays ---------- */
+
+/* The cream wash is frame 02's desk fade: scene pixels sit 48% of the way to it. */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: 24px;
+  background: rgba(240, 234, 212, 0.48);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms ease, visibility 0s linear 180ms;
+}
+
+.overlay[data-open] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 180ms ease;
+}
+
+.overlay-close {
+  display: none;
+}
+
+/* ---------- Résumé sheet (frame 02, measured at 1440x810) ---------- */
+
+.resume-sheet {
+  --sheet-pad: 34px;
+  position: relative;
+  top: 5px;
+  display: flex;
+  flex-direction: column;
+  width: min(470px, 100%);
+  height: min(680px, 100%);
+  padding: var(--sheet-pad) var(--sheet-pad) 32px;
+  background: var(--paper);
+  box-shadow: 0 28px 60px rgba(43, 38, 31, 0.2), 0 6px 16px rgba(43, 38, 31, 0.08);
+  transform: rotate(-1.5deg) translateY(10px);
+  transition: transform 180ms ease;
+}
+
+.overlay[data-open] .resume-sheet {
+  transform: rotate(-1.5deg);
+}
+
+/* Focus lands on the sheet itself when it opens; its controls keep their rings. */
+.resume-sheet:focus {
+  outline: none;
+}
+
+.resume-head {
+  flex: none;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.resume-name {
+  margin: 0;
+  font: 400 38px/38px var(--font-display);
+  letter-spacing: -0.005em;
+}
+
+.resume-title {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.resume-links {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font: 400 11px/14px var(--font-mono);
+}
+
+.resume-links a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.resume-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* The PDF's full text is longer than the frame's sheet, so only the body scrolls. */
+.resume-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 calc(var(--sheet-pad) * -1);
+  padding: 0 var(--sheet-pad) 20px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+
+.resume-body:focus-visible {
+  outline-offset: -2px;
+}
+
+.resume-section {
+  margin-top: 13px;
+}
+
+.resume-label {
+  margin: 0 0 9px;
+  color: var(--text-muted);
+  font: 500 10px/14px var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.resume-entry + .resume-entry {
+  margin-top: 14px;
+}
+
+.resume-entry-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.resume-role {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 17px;
+}
+
+.resume-dates {
+  flex: none;
+  color: var(--text-secondary);
+  font: 400 10.5px/14px var(--font-mono);
+}
+
+.resume-team {
+  margin: 1px 0 4px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.resume-bullets {
+  margin: 0;
+  padding-left: 14px;
+  font-size: 11.5px;
+  line-height: 16.5px;
+}
+
+.resume-bullets .resume-bullets {
+  margin-top: 1px;
+  color: var(--text-secondary);
+  list-style-type: circle;
+}
+
+.resume-bullets li + li {
+  margin-top: 1px;
+}
+
+.resume-line {
+  margin: 0 0 3px;
+  font-size: 11.5px;
+  line-height: 16.5px;
+}
+
+.resume-line + .resume-bullets {
+  margin-bottom: 4px;
+}
+
+.resume-line strong {
+  font-weight: 700;
+}
+
+.resume-actions {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.sheet-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color var(--motion), border-color var(--motion), transform var(--motion);
+}
+
+.sheet-btn:active {
+  transform: scale(0.97);
+}
+
+.sheet-btn-ink {
+  border: 0;
+  background: var(--ink);
+  color: #fff;
+}
+
+.sheet-btn-ink:hover {
+  background: #3d362c;
+}
+
+.sheet-btn-outline {
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.sheet-btn-outline:hover {
+  border-color: var(--taupe);
+  background: var(--card-warm);
 }
 
 /* ---------- Panel ---------- */
@@ -462,6 +683,24 @@ button {
 
 .suggestion:active {
   background: var(--chip);
+}
+
+.tool-step {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 30px;
+  padding: 0 14px 0 11px;
+  border-radius: 8px;
+  background: var(--chip);
+  color: var(--text-secondary);
+  font: 400 12px/16px var(--font-mono);
+}
+
+.tool-step svg {
+  flex: none;
+  color: var(--check);
 }
 
 .typing {
@@ -841,6 +1080,48 @@ button {
 
   .panel[data-sheet='collapsed'] .composer {
     border-top: 0;
+  }
+
+  /* Overlays cover the whole screen, chat sheet included, and gain a close button. */
+  .desk:not([data-overlay='none']) {
+    z-index: 20;
+  }
+
+  .overlay {
+    padding: 0;
+  }
+
+  .resume-sheet,
+  .overlay[data-open] .resume-sheet {
+    --sheet-pad: 24px;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    padding: calc(28px + env(safe-area-inset-top)) var(--sheet-pad) calc(16px + env(safe-area-inset-bottom));
+    box-shadow: none;
+    transform: none;
+  }
+
+  .resume-head {
+    padding-right: 40px;
+  }
+
+  .overlay-close {
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top));
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--text-secondary);
+  }
+
+  .overlay-close:hover {
+    background: var(--chip);
   }
 }
 

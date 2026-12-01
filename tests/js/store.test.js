@@ -1,0 +1,54 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { createStore, initialState, MAX_PENDING_EVENTS, reducer } from '../../public/js/store.js';
+
+/** @type {import('../../public/js/store.js').Overlay} */
+const resume = { kind: 'document', id: 'resume' };
+
+test('opening and closing an overlay', () => {
+  const open = reducer(initialState, { type: 'overlay/open', overlay: resume });
+  assert.deepEqual(open.overlay, resume);
+  assert.deepEqual(reducer(open, { type: 'overlay/close' }).overlay, { kind: 'none' });
+});
+
+test('actions that change nothing return the same state', () => {
+  const open = reducer(initialState, { type: 'overlay/open', overlay: resume });
+  assert.equal(reducer(open, { type: 'overlay/open', overlay: { kind: 'document', id: 'resume' } }), open);
+  assert.equal(reducer(initialState, { type: 'overlay/close' }), initialState);
+  assert.equal(reducer(initialState, { type: 'mode/set', mode: 'text' }), initialState);
+});
+
+test('mode switches between text and voice', () => {
+  assert.equal(reducer(initialState, { type: 'mode/set', mode: 'voice' }).mode, 'voice');
+});
+
+test('quiet events keep only the newest ten', () => {
+  let state = initialState;
+  for (let i = 0; i < MAX_PENDING_EVENTS + 3; i += 1) {
+    state = reducer(state, {
+      type: 'events/push',
+      event: { source: 'click', action: 'close_overlay', args: {}, label: `click ${i}` },
+    });
+  }
+  assert.equal(state.pendingEvents.length, MAX_PENDING_EVENTS);
+  assert.equal(state.pendingEvents[0].label, 'click 3');
+  assert.equal(state.pendingEvents.at(-1)?.label, 'click 12');
+  assert.deepEqual(initialState.pendingEvents, [], 'the initial state is not mutated');
+});
+
+test('the store notifies listeners only when the state changes', () => {
+  const store = createStore(reducer);
+  /** @type {[string, string][]} */
+  const seen = [];
+  const unsubscribe = store.subscribe((state, previous) => seen.push([previous.overlay.kind, state.overlay.kind]));
+
+  store.dispatch({ type: 'overlay/close' });
+  store.dispatch({ type: 'overlay/open', overlay: resume });
+  store.dispatch({ type: 'overlay/open', overlay: resume });
+  unsubscribe();
+  store.dispatch({ type: 'overlay/close' });
+
+  assert.deepEqual(seen, [['none', 'document']]);
+  assert.equal(store.getState().overlay.kind, 'none');
+});

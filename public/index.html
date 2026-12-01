@@ -12,11 +12,12 @@
   <link rel="preload" href="/objects/videos/marble-typing-astra.mp4" as="video" type="video/mp4" media="(min-width: 769px)" />
   <link rel="preload" href="/objects/videos/marble-typing-astra-mobile.mp4" as="video" type="video/mp4" media="(max-width: 768px)" />
   <link rel="modulepreload" href="/js/main.js" />
+  <link rel="preload" href="/content/portfolio.json" as="fetch" crossorigin />
 </head>
 <body>
   <h1 class="sr-only">Ankit Badatala, senior AI engineer</h1>
 
-  <main class="desk" id="desk" aria-label="Ankit's desk">
+  <main class="desk" id="desk" aria-label="Ankit's desk" data-overlay="none">
     <div class="desk-floor desk-floor-bottom" aria-hidden="true"></div>
     <div class="desk-floor desk-floor-right" aria-hidden="true"></div>
     <div class="desk-scene">
@@ -31,6 +32,26 @@
       <video class="desk-video desk-video-overlay" id="call-end-vid" muted playsinline aria-hidden="true">
         <source src="/objects/videos/call-end.mp4" type="video/mp4" />
       </video>
+    </div>
+
+    <div class="overlay resume-overlay" id="resume-overlay" role="dialog" aria-labelledby="resume-name" inert>
+      <article class="resume-sheet" tabindex="-1">
+        <button class="overlay-close" type="button" data-action="close" aria-label="Put the résumé back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+        <header class="resume-head">
+          <h2 class="resume-name" id="resume-name"></h2>
+          <p class="resume-title"></p>
+          <p class="resume-links"></p>
+        </header>
+        <div class="resume-body" role="region" aria-label="Résumé text" tabindex="0"></div>
+        <div class="resume-actions">
+          <button class="sheet-btn sheet-btn-ink" type="button" data-action="download">Download PDF</button>
+          <button class="sheet-btn sheet-btn-outline" type="button" data-action="close">Put it back</button>
+        </div>
+      </article>
     </div>
   </main>
 

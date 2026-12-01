@@ -1,0 +1,233 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+import {
+  chipText,
+  createActions,
+  describeCall,
+  linkTargets,
+  registry,
+  resolveLink,
+  validateArgs,
+} from '../../public/js/actions.js';
+import { createStore, reducer } from '../../public/js/store.js';
+
+/** @typedef {import('../../public/js/actions.js').Content} Content */
+/** @typedef {import('../../public/js/actions.js').ActionResult} ActionResult */
+
+/** @type {Content} */
+const content = JSON.parse(
+  readFileSync(new URL('../../public/content/portfolio.json', import.meta.url), 'utf8'),
+);
+
+/**
+ * A registry wired to fakes that record what the actions did.
+ * @param {{content?: Content | null, openUrl?: boolean, voiceStarts?: boolean, settleMs?: number}} [options]
+ */
+function setup({ content: loaded = content, openUrl = true, voiceStarts = true, settleMs = 140 } = {}) {
+  const store = createStore(reducer);
+  let clock = 1000;
+  const log = {
+    /** @type {string[]} */ chips: [],
+    /** @type {string[]} */ settled: [],
+    /** @type {string[]} */ opened: [],
+    /** @type {string[]} */ downloads: [],
+    voiceStarts: 0,
+    voiceEnds: 0,
+  };
+  const { runAction } = createActions({
+    store,
+    getContent: () => loaded,
+    now: () => clock,
+    async settle(kind) {
+      clock += settleMs;
+      log.settled.push(kind);
+    },
+    openUrl(url) {
+      log.opened.push(url);
+      return openUrl;
+    },
+    downloadFile: (url) => log.downloads.push(url),
+    async startVoice() {
+      log.voiceStarts += 1;
+      if (voiceStarts) store.dispatch({ type: 'mode/set', mode: 'voice' });
+      return voiceStarts;
+    },
+    endVoice() {
+      log.voiceEnds += 1;
+      store.dispatch({ type: 'mode/set', mode: 'text' });
+    },
+    showChip: (text) => log.chips.push(text),
+  });
+  return { store, runAction, log };
+}
+
+test('the registry holds the actions this PR wires up', () => {
+  assert.deepEqual(Object.keys(registry).sort(), [
+    'close_overlay',
+    'download',
+    'end_voice',
+    'open_document',
+    'open_link',
+    'start_voice',
+  ]);
+});
+
+test('enums come from the content file', () => {
+  assert.deepEqual(registry.open_document.params(content), { id: ['resume'] });
+  assert.deepEqual(registry.download.params(content), { id: ['resume'] });
+  assert.deepEqual(linkTargets(content), [
+    'github',
+    'linkedin',
+    'spotify',
+    'portfolio.visit',
+    'portfolio.blog',
+    'portfolio.code',
+    'how-close.visit',
+  ]);
+  assert.equal(resolveLink(content, 'how-close.visit'), 'https://howclose.vercel.app');
+  assert.equal(resolveLink(content, 'linkedin'), content.profile.links.linkedin);
+});
+
+test('calls are described the way the chip shows them', () => {
+  assert.equal(describeCall('open_document', { id: 'resume' }), 'open_document("resume")');
+  assert.equal(registry.close_overlay.describe({}), 'close_overlay()');
+  assert.equal(chipText('open_document', { id: 'resume' }, 139.6), 'open_document("resume") · 140ms');
+});
+
+test('arguments are checked against the enums', () => {
+  const params = { id: ['resume'] };
+  assert.equal(validateArgs(params, { id: 'resume' }), null);
+  assert.match(String(validateArgs(params, { id: 'cv' })), /"id" must be one of: resume/);
+  assert.match(String(validateArgs(params, {})), /"id" must be one of/);
+  assert.match(String(validateArgs(params, { id: 'resume', extra: 'x' })), /unexpected argument "extra"/);
+  assert.match(String(validateArgs(params, ['resume'])), /must be an object/);
+  assert.match(String(validateArgs(params, null)), /must be an object/);
+  assert.match(String(validateArgs({ id: [] }, { id: 'resume' })), /content not loaded/);
+});
+
+test('an invalid call fails without acting, a chip or an event', async () => {
+  const { store, runAction, log } = setup();
+  const before = store.getState();
+  /** @type {[string, unknown][]} */
+  const calls = [
+    ['open_document', { id: 'projects' }],
+    ['open_link', { target: 'twitter' }],
+    ['download', {}],
+    ['close_overlay', { now: 'please' }],
+    ['delete_everything', {}],
+    ['toString', {}],
+  ];
+  for (const [name, args] of calls) {
+    const result = await runAction(name, args, { source: 'llm' });
+    assert.equal(result.ok, false, name);
+  }
+  assert.equal(store.getState(), before);
+  assert.deepEqual(log, { chips: [], settled: [], opened: [], downloads: [], voiceStarts: 0, voiceEnds: 0 });
+});
+
+test('actions that need content fail until it has loaded', async () => {
+  const { runAction, log } = setup({ content: null });
+  const result = await runAction('open_document', { id: 'resume' }, { source: 'deeplink' });
+  assert.equal(result.ok, false);
+  assert.deepEqual(log.settled, []);
+  assert.equal((await runAction('close_overlay', {}, { source: 'click' })).ok, true);
+});
+
+test('open_document opens the résumé and waits for it to settle before reporting', async () => {
+  const { store, runAction, log } = setup();
+  const result = await runAction('open_document', { id: 'resume' }, { source: 'llm' });
+  assert.deepEqual(result, { ok: true, status: 'opened', latencyMs: 140 });
+  assert.deepEqual(store.getState().overlay, { kind: 'document', id: 'resume' });
+  assert.deepEqual(log.settled, ['document']);
+  assert.deepEqual(log.chips, ['open_document("resume") · 140ms']);
+  assert.deepEqual(store.getState().pendingEvents, [], 'the LLM already knows about its own call');
+});
+
+test('opening what is already open reports it without waiting', async () => {
+  const { runAction, log } = setup();
+  await runAction('open_document', { id: 'resume' }, { source: 'deeplink' });
+  const again = await runAction('open_document', { id: 'resume' }, { source: 'llm' });
+  assert.equal(again.ok && again.status, 'already_open');
+  assert.equal(again.ok && again.latencyMs, 0);
+  assert.deepEqual(log.settled, ['document']);
+});
+
+test('close_overlay settles the overlay that was open', async () => {
+  const { store, runAction, log } = setup();
+  const idle = await runAction('close_overlay', {}, { source: 'llm' });
+  assert.equal(idle.ok && idle.status, 'already_closed');
+  await runAction('open_document', { id: 'resume' }, { source: 'deeplink' });
+  const closed = await runAction('close_overlay', {}, { source: 'llm' });
+  assert.equal(closed.ok && closed.status, 'closed');
+  assert.equal(store.getState().overlay.kind, 'none');
+  assert.deepEqual(log.settled, ['document', 'document']);
+});
+
+test('each source gets the chip and quiet event the plan gives it', async () => {
+  /** @type {[import('../../public/js/store.js').Source, boolean, boolean][]} */
+  const expected = [
+    ['llm', true, false],
+    ['slash', true, true],
+    ['fallback', true, true],
+    ['click', false, true],
+    ['deeplink', false, false],
+  ];
+  for (const [source, chip, event] of expected) {
+    const { store, runAction, log } = setup();
+    await runAction('open_document', { id: 'resume' }, { source, label: 'Open your résumé' });
+    assert.equal(log.chips.length, chip ? 1 : 0, `${source} chip`);
+    assert.equal(store.getState().pendingEvents.length, event ? 1 : 0, `${source} event`);
+  }
+});
+
+test('quiet events are structured, with the control the visitor used', async () => {
+  const { store, runAction } = setup();
+  await runAction('open_document', { id: 'resume' }, { source: 'deeplink' });
+  await runAction('close_overlay', {}, { source: 'click', label: 'Put it back' });
+  await runAction('download', { id: 'resume' }, { source: 'slash' });
+  assert.deepEqual(store.getState().pendingEvents, [
+    { source: 'click', action: 'close_overlay', args: {}, label: 'Put it back' },
+    { source: 'slash', action: 'download', args: { id: 'resume' }, label: 'download("resume")' },
+  ]);
+});
+
+test('open_link opens the resolved URL', async () => {
+  const { runAction, log } = setup();
+  const result = await runAction('open_link', { target: 'portfolio.code' }, { source: 'click' });
+  assert.equal(result.ok && result.status, 'opened');
+  assert.deepEqual(log.opened, ['https://github.com/asbadatala/portfolio-website']);
+});
+
+test('a blocked tab reports needs_click with the URL to offer', async () => {
+  const { runAction, log } = setup({ openUrl: false });
+  const result = await runAction('open_link', { target: 'linkedin' }, { source: 'llm' });
+  assert.deepEqual(result, { ok: true, status: 'needs_click', url: content.profile.links.linkedin, latencyMs: 0 });
+  assert.deepEqual(log.chips, ['open_link("linkedin") · 0ms']);
+});
+
+test('download fetches the résumé PDF', async () => {
+  const { runAction, log } = setup();
+  const result = await runAction('download', { id: 'resume' }, { source: 'click', label: 'Download PDF' });
+  assert.equal(result.ok && result.status, 'started');
+  assert.deepEqual(log.downloads, ['/objects/Ankits_Badatala_Resume.pdf']);
+});
+
+test('voice starts and ends once, and a failed start is a failed action', async () => {
+  const { runAction, log } = setup();
+  assert.equal((await runAction('start_voice', {}, { source: 'click' })).ok, true);
+  const again = await runAction('start_voice', {}, { source: 'llm' });
+  assert.equal(again.ok && again.status, 'already_on');
+  assert.equal((await runAction('end_voice', {}, { source: 'llm' })).ok, true);
+  const off = await runAction('end_voice', {}, { source: 'llm' });
+  assert.equal(off.ok && off.status, 'already_off');
+  assert.deepEqual([log.voiceStarts, log.voiceEnds], [1, 1]);
+
+  const failing = setup({ voiceStarts: false });
+  /** @type {ActionResult} */
+  const result = await failing.runAction('start_voice', {}, { source: 'slash' });
+  assert.deepEqual(result, { ok: false, error: 'the call did not start' });
+  assert.deepEqual(failing.log.chips, []);
+  assert.deepEqual(failing.store.getState().pendingEvents, []);
+});

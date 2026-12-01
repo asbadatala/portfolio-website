@@ -11,10 +11,10 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 | 0 | CI, tests and docs | Done (PR 1) |
 | 1 | Layout: desk left, 480px panel right, bottom sheet below 1024px | Done (PR 2) |
 | 2 | Visual tokens and fonts | Done (PR 2) |
-| 3 | Chat panel anatomy | Done (PR 3); tool-step chips land with the registry in PR 5 |
-| 4 | One action registry and UI store | Not started |
-| 5 | Overlays: résumé sheet and projects grid | Not started |
-| 5a | Content as data (`public/content/portfolio.json`) | Done (PR 4); the overlays read it from PR 5 and 6 |
+| 3 | Chat panel anatomy | Done (PR 3); the tool-step chip exists since PR 5 and first shows for LLM tool calls (PR 7) and slash commands (PR 9) |
+| 4 | One action registry and UI store | Done (PR 5): `open_document`, `close_overlay`, `open_link`, `download`, `start_voice`, `end_voice`; `show_projects` and `focus_project` join with the grid in PR 6 |
+| 5 | Overlays: résumé sheet and projects grid | Résumé done (PR 5); projects grid in PR 6 |
+| 5a | Content as data (`public/content/portfolio.json`) | Done (PR 4); the browser reads it from PR 5 |
 | 6 | State-aware suggestions | Not started |
 | 7 | Slash commands | Not started |
 | 8 | Voice mode in the same thread | Not started |
@@ -28,7 +28,8 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 - **Voice:** the browser talks to Deepgram Flux (speech-to-text) and Aura (text-to-speech) directly, using 60-second keys from `GET /api/deepgram-token`. `POST /api/voice/chat` streams plain text from gpt-4o-mini.
 - **Sessions:** Upstash Redis keeps the last 10 messages per session for 1 hour, shared by chat and voice.
 - **Rate limits:** per IP, Redis-backed. Chat and voice 20/min, token 5/min.
-- **Content (since PR 4):** `public/content/portfolio.json` holds the profile links, the résumé text (transcribed from the PDF) and the three project cards. `services/content.py` loads and validates it, and both system prompts list its projects, documents and links. The browser doesn't read it yet; the overlays do from PR 5.
+- **Content (since PR 4):** `public/content/portfolio.json` holds the profile links, the résumé text (transcribed from the PDF) and the three project cards. `services/content.py` loads and validates it, and both system prompts list its projects, documents and links. Since PR 5 the browser fetches it too, for the résumé sheet and the registry's enums.
+- **Résumé (since PR 5):** `/?view=resume` opens frame 02's paper sheet over a faded desk, with the PDF's full text in a scrolling body, the LinkedIn and GitHub links, Download PDF and Put it back. Opening it moves focus into it; Esc, Put it back (or × below 1024px) closes it and returns focus. Nothing in the panel opens it yet without the LLM: LLM tool calls arrive in PR 7, suggestion fallbacks in PR 8 and `/resume` in PR 9. The "Talk to the agent" pill, the mic and End call now run `start_voice` / `end_voice` through the registry.
 - **Other pages:** `projects.html` (3D carousel), `blogs.html` and two blog posts.
 
 ## Target behaviour

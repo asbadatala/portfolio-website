@@ -50,6 +50,9 @@ function markdownToHtml(text) {
 const RETRY_ICON =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
 
+const CHECK_ICON =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>';
+
 /**
  * @typedef {object} ChatOptions
  * @property {HTMLElement} messages
@@ -139,6 +142,18 @@ export function createChat({ messages, tryAsking, live, form, input, sendBtn, ge
       bubble.appendChild(btn);
     }
     announce(text);
+    scrollToEnd();
+  }
+
+  /** @param {string} text  e.g. `open_document("resume") · 140ms` */
+  function addToolStep(text) {
+    const chip = document.createElement('div');
+    chip.className = 'tool-step';
+    chip.innerHTML = CHECK_ICON;
+    const label = document.createElement('span');
+    label.textContent = text;
+    chip.appendChild(label);
+    messages.insertBefore(chip, tryAsking);
     scrollToEnd();
   }
 
@@ -273,5 +288,5 @@ export function createChat({ messages, tryAsking, live, form, input, sendBtn, ge
     }
   });
 
-  return { addMessage };
+  return { addMessage, addToolStep };
 }
