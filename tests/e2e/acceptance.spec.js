@@ -118,9 +118,9 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
   /** @param {import('@playwright/test').Page} page */
   async function expectVideoSpansDesk(page) {
     const layout = await page.evaluate(() => {
-      const desk = document.querySelector('.desk').getBoundingClientRect();
-      const scene = document.querySelector('.desk-scene').getBoundingClientRect();
-      const video = document.querySelector('#desk-typing').getBoundingClientRect();
+      const desk = /** @type {HTMLElement} */ (document.querySelector('.desk')).getBoundingClientRect();
+      const scene = /** @type {HTMLElement} */ (document.querySelector('.desk-scene')).getBoundingClientRect();
+      const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing')).getBoundingClientRect();
       return {
         deskW: desk.width,
         deskL: desk.left,
