@@ -141,7 +141,7 @@ test('panel header, chips, and composer span the panel at wide widths', async ({
 });
 
 test('injected body siblings do not shrink the shell; the desk video spans the desk', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await installMocks(page);
 
   /**
@@ -165,13 +165,19 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
       const floorB = /** @type {HTMLElement} */ (document.querySelector('.desk-floor-bottom'));
       const floorR = /** @type {HTMLElement} */ (document.querySelector('.desk-floor-right'));
       const d = desk.getBoundingClientRect();
+      const panel = /** @type {HTMLElement} */ (document.querySelector('#panel')).getBoundingClientRect();
+      const coverW = Math.max(desk.clientWidth * 1.0854, desk.clientHeight * (0.5 / 0.4373) * 1.3214);
       return {
         backdrop: document.querySelector('.desk-backdrop') !== null,
+        columnGap: Math.abs(d.right - panel.left),
+        columnNarrower: window.innerWidth - desk.clientWidth,
+        sceneW: scene.offsetWidth,
+        coverW,
+        zoom: new DOMMatrix(getComputedStyle(/** @type {HTMLElement} */ (document.querySelector('.desk-stage'))).transform).a,
         sceneScale: scale(scene),
         videoScale: scale(video),
         floorScale: scale(floorB),
         mirrorScale: scale(floorR),
-        sceneW: scene.offsetWidth,
         floorW: floorB.offsetWidth,
         mirrorW: floorR.offsetWidth,
         desk: { left: d.left, top: d.top, right: d.right, bottom: d.bottom, width: d.width, height: d.height },
@@ -179,6 +185,13 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
       };
     });
     expect(layout.backdrop).toBe(false);
+    expect(layout.columnGap).toBeLessThanOrEqual(1);
+    expect(layout.columnNarrower).toBeGreaterThan(100);
+    expect(layout.sceneW).toBeGreaterThan(layout.coverW - 3);
+    expect(layout.sceneW).toBeLessThan(layout.coverW + 3);
+    expect(layout.zoom).toBeGreaterThanOrEqual(0.819);
+    expect(layout.zoom).toBeLessThanOrEqual(1);
+    expect(layout.videoScale).toBeCloseTo(layout.zoom, 2);
     expect(layout.videoScale).toBeCloseTo(layout.sceneScale, 2);
     expect(layout.floorScale).toBeCloseTo(layout.sceneScale, 2);
     expect(layout.mirrorScale).toBeCloseTo(layout.sceneScale, 2);
@@ -202,9 +215,12 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
 
   for (const size of [
     { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+    { width: 2960, height: 1289 },
+    { width: 3440, height: 1440 },
     { width: 3840, height: 1080 },
     { width: 3840, height: 2160 },
-    { width: 3008, height: 1289 },
   ]) {
     await page.setViewportSize(size);
     await openHome(page);
