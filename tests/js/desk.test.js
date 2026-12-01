@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PHONE_HOLD, PHONE_IN_VIDEO, coverPoint } from '../../public/js/desk.js';
+import { PHONE_HOLD, PHONE_IN_VIDEO, coverPoint, phoneInFrame } from '../../public/js/desk.js';
 
 test('the center of a cover-fitted video stays at the center of its box', () => {
   const video = { x: 1920, y: 1080, videoWidth: 3840, videoHeight: 2160 };
@@ -29,4 +29,13 @@ test('the phone point sits inside the call video, in the hold that keeps it at h
   assert.ok(PHONE_IN_VIDEO.y > 500 && PHONE_IN_VIDEO.y < 1200);
   assert.ok(PHONE_HOLD.end - PHONE_HOLD.start < 1);
   assert.ok(PHONE_HOLD.start > 4 && PHONE_HOLD.end < 6);
+});
+
+test('the phone anchor scales from the measured plate onto the pickup frame', () => {
+  const full = phoneInFrame(3840, 2160);
+  assert.equal(full.x, PHONE_IN_VIDEO.x);
+  assert.equal(full.y, PHONE_IN_VIDEO.y);
+  const pickup = phoneInFrame(1920, 1080);
+  assert.equal(pickup.x, PHONE_IN_VIDEO.x / 2);
+  assert.equal(pickup.y, PHONE_IN_VIDEO.y / 2);
 });

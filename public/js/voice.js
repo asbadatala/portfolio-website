@@ -6,6 +6,48 @@
 export const VOICE_HELLO =
   'You’re on voice now. Ask me anything — I can still open things on the desk while we talk.';
 
+export const VOICE_GREETING_DELAY_MS = 1000;
+
+/**
+ * Arms a one-shot greeting after the pickup animation; cancel or bump invalidates the wait.
+ * @param {{
+ *   delayMs?: number,
+ *   schedule?: (handler: () => void, timeout: number) => ReturnType<typeof setTimeout>,
+ *   clear?: typeof clearTimeout,
+ * }} [options]
+ */
+export function createDelayedGreeting({ delayMs = VOICE_GREETING_DELAY_MS, schedule = setTimeout, clear = clearTimeout } = {}) {
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let timer = null;
+  let generation = 0;
+  return {
+    /** @param {number} gen @param {() => void} run */
+    arm(gen, run) {
+      this.cancel();
+      generation = gen;
+      timer = schedule(() => {
+        timer = null;
+        if (generation !== gen) return;
+        run();
+      }, delayMs);
+    },
+    cancel() {
+      if (timer !== null) clear(timer);
+      timer = null;
+    },
+    /** @returns {boolean} whether a greeting was scheduled but had not fired */
+    cancelPending() {
+      const pending = timer !== null;
+      this.cancel();
+      return pending;
+    },
+    bump() {
+      generation += 1;
+      this.cancel();
+    },
+  };
+}
+
 /**
  * Spoken when a voice turn fails. The same sentence /api/voice/chat streams as its
  * error event, so text-to-speech never reads a bracketed error token.
