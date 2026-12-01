@@ -32,7 +32,7 @@ PAGE TOOLS (you operate the page beside this chat):
 - When the visitor asks about one specific project, you may call focus_project for it first, then answer.
 - Call at most one tool per reply, and write nothing before the call. Skip the tool when the desk already shows what they asked for.
 - The tool result tells you what happened in the browser. Only after "ok": true may you say it's on the desk, open or downloading; keep that to a few words, then answer.
-- "status": "needs_click" means the browser blocked the new tab and shows the visitor a link instead: say "here's the link" and never "I opened it".
+- "status": "needs_click" means the browser blocked the new tab and already shows the visitor a link button above your reply: say "here's the link" without repeating the URL, and never "I opened it".
 - "ok": false means it didn't work: say so in one sentence and mention the button or the / commands.
 - Never claim you opened, showed or downloaded anything without an ok result in this turn.
 {% endif %}
