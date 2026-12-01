@@ -46,13 +46,23 @@ test('quiet events keep only the newest ten', () => {
   for (let i = 0; i < MAX_PENDING_EVENTS + 3; i += 1) {
     state = reducer(state, {
       type: 'events/push',
-      event: { source: 'click', action: 'close_overlay', args: {}, label: `click ${i}` },
+      event: { source: 'click', action: 'focus_project', args: { id: `p${i}` } },
     });
   }
   assert.equal(state.pendingEvents.length, MAX_PENDING_EVENTS);
-  assert.equal(state.pendingEvents[0].label, 'click 3');
-  assert.equal(state.pendingEvents.at(-1)?.label, 'click 12');
+  assert.equal(state.pendingEvents[0].args.id, 'p3');
+  assert.equal(state.pendingEvents.at(-1)?.args.id, 'p12');
   assert.deepEqual(initialState.pendingEvents, [], 'the initial state is not mutated');
+});
+
+test('sent events leave the queue; ones queued meanwhile stay', () => {
+  let state = initialState;
+  for (const id of ['a', 'b', 'c']) {
+    state = reducer(state, { type: 'events/push', event: { source: 'click', action: 'focus_project', args: { id } } });
+  }
+  state = reducer(state, { type: 'events/sent', count: 2 });
+  assert.deepEqual(state.pendingEvents.map((event) => event.args.id), ['c']);
+  assert.equal(reducer(state, { type: 'events/sent', count: 0 }), state, 'nothing sent, nothing changes');
 });
 
 test('the store notifies listeners only when the state changes', () => {

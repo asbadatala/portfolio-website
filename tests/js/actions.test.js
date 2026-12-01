@@ -6,6 +6,7 @@ import {
   chipText,
   createActions,
   describeCall,
+  linkName,
   linkTargets,
   registry,
   resolveLink,
@@ -96,8 +97,7 @@ test('enums come from the content file', () => {
 
 test('calls are described the way the chip shows them', () => {
   assert.equal(describeCall('open_document', { id: 'resume' }), 'open_document("resume")');
-  assert.equal(registry.close_overlay.describe({}), 'close_overlay()');
-  assert.equal(registry.show_projects.describe({ layout: 'grid' }), 'show_projects("grid")');
+  assert.equal(describeCall('close_overlay', {}), 'close_overlay()');
   assert.equal(chipText('open_document', { id: 'resume' }, 139.6), 'open_document("resume") · 140ms');
 });
 
@@ -191,13 +191,13 @@ test('focus_project opens the grid when needed and outlines the card', async () 
   ]);
 });
 
-test('a pill click is a quiet event naming the pill and the project', async () => {
+test('a pill click is a quiet event naming the link it opened', async () => {
   const { store, runAction, log } = setup();
   await runAction('show_projects', { layout: 'grid' }, { source: 'deeplink' });
-  await runAction('open_link', { target: 'portfolio.blog' }, { source: 'click', label: 'Blog on project "portfolio"' });
+  await runAction('open_link', { target: 'portfolio.blog' }, { source: 'click' });
   assert.deepEqual(log.opened, ['/blog/streaming-voice-ai-pipeline.html']);
   assert.deepEqual(store.getState().pendingEvents, [
-    { source: 'click', action: 'open_link', args: { target: 'portfolio.blog' }, label: 'Blog on project "portfolio"' },
+    { source: 'click', action: 'open_link', args: { target: 'portfolio.blog' } },
   ]);
 });
 
@@ -223,20 +223,20 @@ test('each source gets the chip and quiet event the plan gives it', async () => 
   ];
   for (const [source, chip, event] of expected) {
     const { store, runAction, log } = setup();
-    await runAction('open_document', { id: 'resume' }, { source, label: 'Open your résumé' });
+    await runAction('open_document', { id: 'resume' }, { source });
     assert.equal(log.chips.length, chip ? 1 : 0, `${source} chip`);
     assert.equal(store.getState().pendingEvents.length, event ? 1 : 0, `${source} event`);
   }
 });
 
-test('quiet events are structured, with the control the visitor used', async () => {
+test('quiet events are structured, with no free text', async () => {
   const { store, runAction } = setup();
   await runAction('open_document', { id: 'resume' }, { source: 'deeplink' });
-  await runAction('close_overlay', {}, { source: 'click', label: 'Put it back' });
+  await runAction('close_overlay', {}, { source: 'click' });
   await runAction('download', { id: 'resume' }, { source: 'slash' });
   assert.deepEqual(store.getState().pendingEvents, [
-    { source: 'click', action: 'close_overlay', args: {}, label: 'Put it back' },
-    { source: 'slash', action: 'download', args: { id: 'resume' }, label: 'download("resume")' },
+    { source: 'click', action: 'close_overlay', args: {} },
+    { source: 'slash', action: 'download', args: { id: 'resume' } },
   ]);
 });
 
@@ -256,7 +256,7 @@ test('a blocked tab reports needs_click with the URL to offer', async () => {
 
 test('download fetches the résumé PDF', async () => {
   const { runAction, log } = setup();
-  const result = await runAction('download', { id: 'resume' }, { source: 'click', label: 'Download PDF' });
+  const result = await runAction('download', { id: 'resume' }, { source: 'click' });
   assert.equal(result.ok && result.status, 'started');
   assert.deepEqual(log.downloads, ['/objects/Ankits_Badatala_Resume.pdf']);
 });
@@ -277,4 +277,10 @@ test('voice starts and ends once, and a failed start is a failed action', async 
   assert.deepEqual(result, { ok: false, error: 'the call did not start' });
   assert.deepEqual(failing.log.chips, []);
   assert.deepEqual(failing.store.getState().pendingEvents, []);
+});
+
+test('blocked links are named for the visitor', () => {
+  assert.equal(linkName(content, 'linkedin'), 'LinkedIn');
+  assert.equal(linkName(content, 'how-close.visit'), 'the site for How Close');
+  assert.equal(linkName(content, 'portfolio.blog'), 'the blog post for AI-Powered Portfolio Website');
 });

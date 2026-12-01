@@ -829,6 +829,17 @@ button {
   border-color: var(--taupe);
 }
 
+.bubble-link {
+  padding-block: 0;
+}
+
+.bubble-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+
 /* ---------- Try asking ---------- */
 
 .try-asking {

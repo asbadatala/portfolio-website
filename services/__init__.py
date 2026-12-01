@@ -1,14 +1,14 @@
 """
 Services module - contains core business logic.
 """
-from .session import get_session_history, save_session_message, format_chat_history
+from .session import get_session_history, save_session_messages, format_chat_history
 from .retrieval import retrieve_context
-from .llm import stream_unified_agent
+from .llm import stream_completion
 
 __all__ = [
     "get_session_history",
-    "save_session_message", 
+    "save_session_messages",
     "format_chat_history",
     "retrieve_context",
-    "stream_unified_agent",
+    "stream_completion",
 ]

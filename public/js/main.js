@@ -1,4 +1,4 @@
-import { createActions } from './actions.js';
+import { createActions, linkName } from './actions.js';
 import { createChat } from './chat.js';
 import { createDesk } from './desk.js';
 import { createNotice } from './notice.js';
@@ -58,6 +58,11 @@ const chat = createChat({
   input,
   sendBtn: /** @type {HTMLButtonElement} */ (byId('chat-send-btn')),
   getSessionId,
+  getState: store.getState,
+  eventsSent: (count) => store.dispatch({ type: 'events/sent', count }),
+  runTool: (call) => runAction(call.name, call.arguments, { source: 'llm' }),
+  describeLink: (target) => (content ? linkName(content, target) : target),
+  openLink: (target) => runAction('open_link', { target }, { source: 'click' }),
   notify: notice.show,
   onSend: sheet.expand,
 });
@@ -162,23 +167,22 @@ store.subscribe((state, previous) => {
   if (state.overlay !== previous.overlay || state.focusedProject !== previous.focusedProject) syncViewParams(state);
 });
 
-/** @param {string} label */
-function startVoiceFrom(label) {
+function startVoice() {
   if (store.getState().mode === 'voice') return;
-  runAction('start_voice', {}, { source: 'click', label });
+  runAction('start_voice', {}, { source: 'click' });
 }
 
-talkBtn.addEventListener('click', () => startVoiceFrom('Talk to the agent'));
-micBtn.addEventListener('click', () => startVoiceFrom('Microphone'));
-byId('end-call-btn').addEventListener('click', () => runAction('end_voice', {}, { source: 'click', label: 'End call' }));
+talkBtn.addEventListener('click', startVoice);
+micBtn.addEventListener('click', startVoice);
+byId('end-call-btn').addEventListener('click', () => runAction('end_voice', {}, { source: 'click' }));
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented || store.getState().overlay.kind === 'none') return;
   e.preventDefault();
-  runAction('close_overlay', {}, { source: 'click', label: 'Esc' });
+  runAction('close_overlay', {}, { source: 'click' });
 });
 
-// Must match the preload's crossorigin="anonymous", or the browser fetches the file twice.
+// 'same-origin' is fetch()'s default; it is spelled out to stay in step with the preload's crossorigin="anonymous".
 fetch('/content/portfolio.json', { credentials: 'same-origin' })
   .then((response) => {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);

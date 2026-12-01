@@ -11,7 +11,7 @@
  * @typedef {object} Content
  * @property {{links: Record<string, string>}} profile
  * @property {Record<string, {pdf: string}>} documents
- * @property {{id: string, links: Record<string, string>}[]} projects
+ * @property {{id: string, title: string, links: Record<string, string>}[]} projects
  */
 
 /**
@@ -34,7 +34,6 @@
  * @typedef {object} ActionEntry
  * @property {(content: Content | null) => Record<string, string[]>} params  Allowed values per argument
  * @property {(args: Args, env: ActionEnv) => Promise<RunOutcome>} run
- * @property {(args: Args) => string} describe  The call as the tool-step chip shows it
  */
 /**
  * @typedef {{ok: true, status: string, latencyMs: number, url?: string}
@@ -66,6 +65,27 @@ export function resolveLink(content, target) {
   return content.projects.find((project) => project.id === projectId)?.links[kind];
 }
 
+const LINK_NAMES = /** @type {Record<string, string>} */ ({
+  github: 'GitHub',
+  linkedin: 'LinkedIn',
+  spotify: 'Spotify',
+  visit: 'the site',
+  demo: 'the demo',
+  blog: 'the blog post',
+  code: 'the code',
+});
+
+/**
+ * What a link target opens, for the link offered when the browser blocks a new tab.
+ * @param {Content} content @param {string} target  e.g. `linkedin` or `how-close.visit`
+ */
+export function linkName(content, target) {
+  const [projectId, kind] = target.split('.');
+  if (kind === undefined) return LINK_NAMES[target] ?? target;
+  const title = content.projects.find((project) => project.id === projectId)?.title ?? projectId;
+  return `${LINK_NAMES[kind] ?? kind} for ${title}`;
+}
+
 /** @param {string} name @param {Args} args */
 export function describeCall(name, args) {
   return `${name}(${Object.values(args)
@@ -78,20 +98,11 @@ export function chipText(name, args, latencyMs) {
   return `${describeCall(name, args)} · ${Math.round(latencyMs)}ms`;
 }
 
-/**
- * @param {string} name
- * @param {Omit<ActionEntry, 'describe'>} entry
- * @returns {ActionEntry}
- */
-function define(name, entry) {
-  return { ...entry, describe: (args) => describeCall(name, args) };
-}
-
 const noParams = () => ({});
 
 /** @type {Record<string, ActionEntry>} */
 export const registry = {
-  open_document: define('open_document', {
+  open_document: {
     params: (content) => ({ id: content ? Object.keys(content.documents) : [] }),
     async run({ id }, { store, settle }) {
       const before = store.getState();
@@ -100,9 +111,9 @@ export const registry = {
       await settle('document');
       return { status: 'opened' };
     },
-  }),
+  },
 
-  show_projects: define('show_projects', {
+  show_projects: {
     params: () => ({ layout: ['grid'] }),
     async run(_args, { store, settle }) {
       const before = store.getState();
@@ -111,9 +122,9 @@ export const registry = {
       await settle('projects');
       return { status: 'opened' };
     },
-  }),
+  },
 
-  focus_project: define('focus_project', {
+  focus_project: {
     params: (content) => ({ id: content ? content.projects.map((project) => project.id) : [] }),
     async run({ id }, { store, settle }) {
       const before = store.getState();
@@ -122,9 +133,9 @@ export const registry = {
       if (before.overlay.kind !== 'projects') await settle('projects');
       return { status: 'focused' };
     },
-  }),
+  },
 
-  close_overlay: define('close_overlay', {
+  close_overlay: {
     params: noParams,
     async run(_args, { store, settle }) {
       const { kind } = store.getState().overlay;
@@ -133,42 +144,42 @@ export const registry = {
       await settle(kind);
       return { status: 'closed' };
     },
-  }),
+  },
 
-  open_link: define('open_link', {
+  open_link: {
     params: (content) => ({ target: linkTargets(content) }),
     async run({ target }, { getContent, openUrl }) {
       const url = /** @type {string} */ (resolveLink(/** @type {Content} */ (getContent()), target));
       // Outside a click the browser may block the tab; the caller then offers the link to click.
       return { status: openUrl(url) ? 'opened' : 'needs_click', url };
     },
-  }),
+  },
 
-  download: define('download', {
+  download: {
     params: (content) => ({ id: content ? Object.keys(content.documents) : [] }),
     async run({ id }, { getContent, downloadFile }) {
       downloadFile(/** @type {Content} */ (getContent()).documents[id].pdf);
       return { status: 'started' };
     },
-  }),
+  },
 
-  start_voice: define('start_voice', {
+  start_voice: {
     params: noParams,
     async run(_args, { store, startVoice }) {
       if (store.getState().mode === 'voice') return { status: 'already_on' };
       if (!(await startVoice())) throw new Error('the call did not start');
       return { status: 'started' };
     },
-  }),
+  },
 
-  end_voice: define('end_voice', {
+  end_voice: {
     params: noParams,
     async run(_args, { store, endVoice }) {
       if (store.getState().mode === 'text') return { status: 'already_off' };
       endVoice();
       return { status: 'ended' };
     },
-  }),
+  },
 };
 
 /**
@@ -201,10 +212,10 @@ export function createActions(env) {
    * successful run, with the latency measured here.
    * @param {string} name
    * @param {unknown} args
-   * @param {{source: Source, label?: string}} options  `label` names what the visitor used, e.g. "Put it back"
+   * @param {{source: Source}} options
    * @returns {Promise<ActionResult>}
    */
-  async function runAction(name, args, { source, label }) {
+  async function runAction(name, args, { source }) {
     const t0 = now();
     const entry = Object.hasOwn(registry, name) ? registry[name] : undefined;
     if (!entry) return { ok: false, error: `unknown action "${name}"` };
@@ -225,7 +236,7 @@ export function createActions(env) {
     if (EVENT_SOURCES.has(source)) {
       env.store.dispatch({
         type: 'events/push',
-        event: { source, action: name, args: valid, label: label ?? entry.describe(valid) },
+        event: { source, action: name, args: valid },
       });
     }
     return { ok: true, latencyMs, ...outcome };

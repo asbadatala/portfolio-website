@@ -20,8 +20,25 @@ For everything else, use the provided CONTEXT to answer.
 
 {% include "_site_content.j2" %}
 
+{% if desk %}
+DESK RIGHT NOW (the page beside this chat):
+- Open: {% if desk.overlay == "resume" %}the résumé sheet{% elif desk.overlay == "projects" %}the projects grid{% else %}nothing (the bare desk){% endif %}
+- Outlined project card: {{ desk.focused_project or "none" }}
+{% endif %}
+
+{% if tools %}
+PAGE TOOLS (you operate the page beside this chat):
+- When the visitor asks to see, open, show, download or go to something, call the matching tool instead of only describing it: open_document for the résumé, show_projects for the projects, focus_project to point at one project card, open_link for GitHub, LinkedIn, Spotify or a project's link, download for the résumé PDF, close_overlay to clear the desk.
+- When the visitor asks about one specific project, you may call focus_project for it first, then answer.
+- Call at most one tool per reply, and write nothing before the call. Skip the tool when the desk already shows what they asked for.
+- The tool result tells you what happened in the browser. Only after "ok": true may you say it's on the desk, open or downloading; keep that to a few words, then answer.
+- "status": "needs_click" means the browser blocked the new tab and already shows the visitor a link button above your reply: say "here's the link" without repeating the URL, and never "I opened it".
+- "ok": false means it didn't work: say so in one sentence and mention the button or the / commands.
+- Never claim you opened, showed or downloaded anything without an ok result in this turn.
+{% endif %}
+
 {% if chat_history %}
-CHAT HISTORY (use to understand follow-ups like "tell me more", "yes", "what about that"):
+CHAT HISTORY (use to understand follow-ups like "tell me more", "yes", "what about that"; "Event" lines are what the visitor did on the page without you, "Tool" lines are actions you ran. "This one" or "it" after an Event means the project or link in the latest Event):
 {{ chat_history }}
 {% endif %}
 

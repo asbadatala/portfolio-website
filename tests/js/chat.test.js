@@ -1,7 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { friendlyError } from '../../public/js/chat.js';
+import { friendlyError, MAX_TOOL_ROUNDS, runTurn, toolResult, uiStateForServer } from '../../public/js/chat.js';
+import { initialState } from '../../public/js/store.js';
+
+/** @typedef {import('../../public/js/store.js').UiState} UiState */
+/** @typedef {import('../../public/js/chat.js').ToolCall} ToolCall */
+/** @typedef {import('../../public/js/actions.js').ActionResult} ActionResult */
 
 test('every transient failure offers a retry; an over-long message does not', () => {
   for (const kind of /** @type {const} */ (['server', 'offline', 'timeout', 'rate-limit'])) {
@@ -16,4 +21,152 @@ test('error copy is friendly and never leaks a raw error', () => {
     assert.ok(text.length > 20, kind);
     assert.doesNotMatch(text, /error|exception|\d{3}/i, kind);
   }
+});
+
+/**
+ * A streamed response whose body arrives in the given pieces, so lines can split across reads.
+ * @param {string[]} pieces
+ */
+function sseResponse(pieces) {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream({
+    start(controller) {
+      for (const piece of pieces) controller.enqueue(encoder.encode(piece));
+      controller.close();
+    },
+  });
+  return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } });
+}
+
+/** @param {...object} payloads */
+const sse = (...payloads) => [...payloads.map((p) => `data: ${JSON.stringify(p)}\n\n`), 'data: [DONE]\n\n'];
+
+const OPEN_RESUME = { id: 'call_1', name: 'open_document', arguments: { id: 'resume' } };
+
+/**
+ * Runs a turn against scripted responses and records what the browser did.
+ * @param {Response[]} responses
+ * @param {{state?: UiState, result?: (call: ToolCall) => ActionResult}} [options]
+ */
+async function turn(responses, { state = initialState, result } = {}) {
+  /** @type {any[]} */ const bodies = [];
+  /** @type {ToolCall[]} */ const ran = [];
+  /** @type {string[]} */ const content = [];
+  /** @type {number[]} */ const sent = [];
+  let current = state;
+  const outcome = await runTurn({
+    message: 'open your résumé',
+    sessionId: 's1',
+    async post(body) {
+      bodies.push(body);
+      return /** @type {Response} */ (responses.shift());
+    },
+    getState: () => current,
+    eventsSent: (count) => sent.push(count),
+    async runTool(call) {
+      ran.push(call);
+      current = { ...current, overlay: { kind: 'document', id: 'resume' } };
+      return result ? result(call) : { ok: true, status: 'opened', latencyMs: 140 };
+    },
+    onContent: (text) => content.push(text),
+    onToolResult() {},
+    onChunk() {},
+    onRound() {},
+  });
+  return { outcome, bodies, ran, content, sent };
+}
+
+test('a plain answer streams content and sends the desk and quiet events once', async () => {
+  const state = {
+    ...initialState,
+    overlay: /** @type {const} */ ({ kind: 'projects', layout: 'grid' }),
+    focusedProject: 'portfolio',
+    pendingEvents: [{ source: /** @type {const} */ ('click'), action: 'open_link', args: { target: 'portfolio.blog' } }],
+  };
+  const { outcome, bodies, content, sent, ran } = await turn([sseResponse(sse({ content: 'It’s ' }, { content: 'this site.' }))], { state });
+
+  assert.deepEqual(outcome, { kind: 'done' });
+  assert.deepEqual(content, ['It’s ', 'this site.']);
+  assert.deepEqual(ran, []);
+  assert.deepEqual(sent, [1]);
+  assert.deepEqual(bodies, [
+    {
+      message: 'open your résumé',
+      session_id: 's1',
+      ui_state: { overlay: 'projects', focused_project: 'portfolio', mode: 'text' },
+      events: [{ source: 'click', action: 'open_link', args: { target: 'portfolio.blog' } }],
+    },
+  ]);
+});
+
+test('a tool_call runs in the browser, then a continuation carries the result back', async () => {
+  const { outcome, bodies, ran, content } = await turn([
+    sseResponse(sse({ tool_call: OPEN_RESUME })),
+    sseResponse(sse({ content: 'It’s on the desk.' })),
+  ]);
+
+  assert.deepEqual(outcome, { kind: 'done' });
+  assert.deepEqual(ran, [OPEN_RESUME]);
+  assert.deepEqual(content, ['It’s on the desk.']);
+  assert.equal(bodies.length, 2);
+  assert.equal('tool_results' in bodies[0], false);
+  assert.deepEqual(bodies[1], {
+    message: 'open your résumé',
+    session_id: 's1',
+    ui_state: { overlay: 'resume', focused_project: null, mode: 'text' },
+    events: [],
+    tool_results: [{ ...OPEN_RESUME, ok: true, status: 'opened' }],
+  });
+});
+
+test('a tool_call split across network reads still arrives whole', async () => {
+  const line = `data: ${JSON.stringify({ tool_call: OPEN_RESUME })}\n\n`;
+  const { ran } = await turn([
+    sseResponse([line.slice(0, 20), line.slice(20), 'data: [DONE]\n\n']),
+    sseResponse(sse({ content: 'Done.' })),
+  ]);
+  assert.deepEqual(ran, [OPEN_RESUME]);
+});
+
+test('blocked tabs and failed actions go back as needs_click and failed', async () => {
+  const link = { id: 'call_1', name: 'open_link', arguments: { target: 'linkedin' } };
+  const blocked = await turn([sseResponse(sse({ tool_call: link })), sseResponse(sse({ content: 'Here’s the link.' }))], {
+    result: () => ({ ok: true, status: 'needs_click', latencyMs: 3, url: 'https://www.linkedin.com/in/ankit-badatala/' }),
+  });
+  assert.deepEqual(blocked.bodies[1].tool_results, [{ ...link, ok: true, status: 'needs_click' }]);
+
+  const failed = await turn([sseResponse(sse({ tool_call: OPEN_RESUME })), sseResponse(sse({ content: 'Sorry.' }))], {
+    result: () => ({ ok: false, error: '"id" must be one of: (none yet, content not loaded)' }),
+  });
+  assert.deepEqual(failed.bodies[1].tool_results, [{ ...OPEN_RESUME, ok: false, status: 'failed' }]);
+});
+
+test(`the browser runs at most ${MAX_TOOL_ROUNDS} tool calls per turn`, async () => {
+  const again = () => sseResponse(sse({ tool_call: OPEN_RESUME }));
+  const { ran, bodies, outcome } = await turn([again(), again(), again()]);
+  assert.equal(ran.length, MAX_TOOL_ROUNDS);
+  assert.equal(bodies.length, MAX_TOOL_ROUNDS + 1);
+  assert.equal(bodies.at(-1).tool_results.length, MAX_TOOL_ROUNDS);
+  assert.deepEqual(outcome, { kind: 'done' });
+});
+
+test('an SSE error or a refused request ends the turn without running anything', async () => {
+  const errored = await turn([sseResponse(sse({ error: 'The model is unavailable right now.' }))]);
+  assert.deepEqual(errored.outcome, { kind: 'stream-error' });
+
+  const limited = await turn([new Response('slow down', { status: 429 })], {
+    state: { ...initialState, pendingEvents: [{ source: 'click', action: 'close_overlay', args: {} }] },
+  });
+  assert.deepEqual(limited.outcome, { kind: 'http', status: 429 });
+  assert.deepEqual(limited.sent, [], 'events stay queued for the next request');
+  assert.deepEqual(limited.ran, []);
+});
+
+test('the desk and results are reported in the server’s shape', () => {
+  assert.deepEqual(uiStateForServer(initialState), { overlay: 'none', focused_project: null, mode: 'text' });
+  assert.deepEqual(toolResult(OPEN_RESUME, { ok: true, status: 'already_open', latencyMs: 0 }), {
+    ...OPEN_RESUME,
+    ok: true,
+    status: 'already_open',
+  });
 });

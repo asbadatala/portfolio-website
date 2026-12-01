@@ -8,7 +8,9 @@ from fastapi.responses import StreamingResponse
 
 from config import logger, MAX_CHAT_MESSAGE_CHARS
 from flows.chat import ChatFlow
+from services.content import portfolio_for_prompt
 from services.rate_limit import RateLimiter
+from services.tools import parse_events, parse_tool_results, parse_ui_state
 
 router = APIRouter(tags=["chat"])
 
@@ -33,9 +35,13 @@ async def chat(
     MAX_CHAT_MESSAGE_CHARS characters.
     
     Request body:
-        - message: str - The user's message
+        - message: str - The user's message (repeated on a continuation)
         - session_id: str (optional) - Session ID for history
-        
+        - ui_state: {overlay, focused_project, mode} (optional) - The desk right now
+        - events: list (optional) - Quiet events since the last request: {source, action, args}
+        - tool_results: list (optional) - Continuation only: this turn's calls with the
+          browser's results, {id, name, arguments, ok, status}
+
     Returns:
         StreamingResponse with SSE-formatted data
     """
@@ -59,11 +65,22 @@ async def chat(
     if session_id is not None and (not isinstance(session_id, str) or len(session_id) > 64):
         raise HTTPException(status_code=400, detail="Invalid session_id")
     
-    # Use single-agent flow
-    flow = ChatFlow(session_id=session_id)
-    
+    portfolio = portfolio_for_prompt()
+    if portfolio is None:
+        # Without the content file nothing can be validated, so the turn runs without tools.
+        ui_state, events, tool_results = parse_ui_state(None, {}), [], []
+    else:
+        try:
+            ui_state = parse_ui_state(body.get("ui_state"), portfolio)
+            events = parse_events(body.get("events"), portfolio)
+            tool_results = parse_tool_results(body.get("tool_results"), portfolio)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+
+    flow = ChatFlow(session_id, portfolio, ui_state, events, tool_results)
+
     return StreamingResponse(
-        flow.process_message(message),
+        flow.process_turn(message),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

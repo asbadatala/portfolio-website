@@ -12,7 +12,7 @@ Demo (2/6/2026):
 | Layer | Technology |
 |---|---|
 | Backend | FastAPI, deployed as Vercel serverless functions |
-| LLM | OpenAI GPT-4o-mini (streaming completions) |
+| LLM | OpenAI `gpt-5.6-terra` for chat and voice (streaming chat completions; chat calls page tools) |
 | Embeddings | OpenAI `text-embedding-3-small` (1536 dims) |
 | Vector DB | Upstash Vector via LangChain |
 | Sessions | Upstash Redis (shared between chat and voice) |
@@ -28,7 +28,7 @@ Browser                          Vercel (Serverless)              External APIs
 │                  │   POST      │                  │   Embed +   │                 │
 │  Chat UI ────────┼────────────>│  /api/chat       │───Query────>│  Upstash Vector │
 │  (SSE stream)    │<────────────│  (RAG + LLM)     │             │                 │
-│                  │   SSE       │                  │   Stream    │  OpenAI GPT-4o  │
+│                  │   SSE       │                  │   Stream    │  OpenAI GPT-5.6 │
 │                  │             │                  │────────────>│  (completions)  │
 ├──────────────────┤             ├──────────────────┤             ├─────────────────┤
 │                  │   GET       │                  │   Mint key  │                 │
@@ -40,7 +40,7 @@ Browser                          Vercel (Serverless)              External APIs
 │       │          │<────────────┼──────────────────┼─────────────│  (STT)          │
 │       └──────────┤  transcript │                  │             ├─────────────────┤
 │       ┌──────────┤   POST      │                  │             │                 │
-│       │ Speaker──┼─────────────┤  /api/voice/chat │────────────>│  OpenAI GPT-4o  │
+│       │ Speaker──┼─────────────┤  /api/voice/chat │────────────>│  OpenAI GPT-5.6 │
 │       │          │<────────────┤  (RAG + LLM)     │   Stream    │  (completions)  │
 │       └──────────┤   WSS       │                  │             ├─────────────────┤
 │       ┌──────────┼─────────────┼──────────────────┼────────────>│  Deepgram Aura  │
@@ -57,6 +57,10 @@ Browser                          Vercel (Serverless)              External APIs
 ## Engineering Decisions
 
 The full decision log, including options considered and deferred (such as a fast classifier for routing or checking tool calls), is in [DECISIONS.md](DECISIONS.md#chat-and-streaming).
+
+### Agent: Tool Calls Run in the Browser
+
+The chat model operates the page through six tools (open the résumé, show or outline projects, open a link, download, clear the desk). `/api/chat` streams a validated `tool_call` and stops; the browser runs it through the same action registry the buttons use, shows a chip with the latency it measured, and sends the result back in a continuation request. The server never reports an action itself, so the agent can only say something is open after the browser confirms it. Each request also carries the desk state and the clicks made since the last message, worded server-side from validated actions.
 
 ### RAG: Chunking for Accuracy
 
@@ -87,7 +91,7 @@ All endpoints are rate-limited per IP via Upstash Redis.
 | Endpoint | Method | Description | Rate Limit |
 |---|---|---|---|
 | `/api/session` | POST | Create a new chat session | -- |
-| `/api/chat` | POST | Stream a RAG-augmented LLM response (SSE) | 20/min |
+| `/api/chat` | POST | Stream a RAG-augmented LLM response (SSE: `content`, `tool_call`, `error`, `[DONE]`); continuations carry `tool_results` | 20/min |
 | `/api/deepgram-token` | GET | Mint a short-lived Deepgram key (60s TTL) | 5/min |
 | `/api/voice/chat` | POST | Stream LLM response for voice (plain text) | 20/min |
 | `/api/health` | GET | Health check | -- |
@@ -98,19 +102,20 @@ All endpoints are rate-limited per IP via Upstash Redis.
 website/
 ├── api/index.py                 # Vercel serverless entry point
 ├── server.py                    # Local dev server (static files + API)
-├── config.py                    # Environment, clients, shared state
+├── config.py                    # Environment, clients, one model config per route
 ├── routes/
 │   ├── chat.py                  # POST /api/chat — streaming RAG chat
 │   ├── voice_chat.py            # POST /api/voice/chat — voice LLM
 │   └── token.py                 # GET /api/deepgram-token — ephemeral keys
 ├── flows/
-│   └── chat.py                  # Chat orchestration (retrieval + LLM + session)
+│   └── chat.py                  # Chat turns: retrieval, tools, continuations, session history
 ├── services/
 │   ├── retrieval.py             # Upstash Vector similarity search
 │   ├── session.py               # Redis session read/write
 │   ├── rate_limit.py            # Per-IP rate limiter (Redis-backed)
 │   ├── content.py               # Loads and validates public/content/portfolio.json
-│   └── llm.py                   # OpenAI streaming wrapper
+│   ├── tools.py                 # Page-tool schemas; validates desk state, quiet events and tool results
+│   └── llm.py                   # stream_completion(): one streaming OpenAI call for both routes
 ├── prompts/
 │   ├── speaker_prompt.j2        # Chat system prompt (Jinja2)
 │   ├── voice_prompt.j2          # Voice system prompt (concise, first-person)
@@ -128,7 +133,7 @@ website/
 │   │   ├── overlays/projects.js # Projects grid on the desk
 │   │   ├── overlays/modality.js # aria-modal and chat inert below 1024px
 │   │   ├── overlays/settle.js   # Waits for an overlay's transition
-│   │   ├── chat.js              # Text chat over /api/chat, Try asking, error bubbles
+│   │   ├── chat.js              # Text chat, tool-call turns and continuations, Try asking, error bubbles
 │   │   ├── sse.js               # SSE line parser
 │   │   ├── voice.js             # Deepgram voice engine
 │   │   ├── desk.js              # Desk videos (typing, call answer/end)
@@ -169,11 +174,11 @@ CI (`.github/workflows/ci.yml`) runs these on every pull request; run them local
 |---|---|
 | `npm run lint` | eslint over `public/js/`, `scripts/` and `tests/js/` |
 | `npm run typecheck` | `tsc --checkJs` against the JSDoc types |
-| `npm test` | `node --test` over `tests/js/**/*.test.js` |
+| `npm test` | `node --test` over `tests/js/**/*.test.js`, including the browser's tool-call turn loop against scripted SSE responses |
 | `npm run check:site` | every local `src`, `href`, CSS `url()` and module import under `public/` resolves, every JSON file there parses, and `public/content/portfolio.json` passes `scripts/content-rules.mjs` with every site path it names resolving |
 | `npm run check` | all four above |
 | `ruff check .` | Python lint |
-| `pytest` | `tests/py/`: an `api.index` import smoke test and respx-mocked tests of the chat and voice streams, the content loader and prompt rendering, and the `/projects.html` redirect; no network or secrets needed |
+| `pytest` | `tests/py/`: an `api.index` import smoke test and respx-mocked tests of the chat and voice streams (including `tool_call` events and continuations), the tool validators, the content loader and prompt rendering, and the `/projects.html` redirect; no network or secrets needed |
 
 Product behaviour is specified in [SPEC.md](SPEC.md), design decisions are in [DECISIONS.md](DECISIONS.md), and review feedback is in [FEEDBACK.md](FEEDBACK.md).
 

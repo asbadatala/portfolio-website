@@ -64,15 +64,6 @@ export function projectPills(project) {
 }
 
 /**
- * How a pill click reads in the conversation, e.g. `Demo on project "portfolio"`.
- * @param {string} label
- * @param {string} projectId
- */
-export function clickLabel(label, projectId) {
-  return `${label} on project "${projectId}"`;
-}
-
-/**
  * @template {keyof HTMLElementTagNameMap} K
  * @param {K} tag
  * @param {string} [className]
@@ -147,7 +138,6 @@ function card(project) {
       a.target = '_blank';
       a.rel = 'noopener';
       a.dataset.target = pill.target;
-      a.dataset.label = clickLabel(pill.label, project.id);
       a.append(icon(pill.kind, 16, 1.75), el('span', undefined, pill.label));
       const li = el('li');
       li.append(a);
@@ -178,11 +168,11 @@ export function createProjectsOverlay({ root, content, store, runAction }) {
       // Modified clicks keep the browser's own behaviour (new window, background tab).
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      runAction('open_link', { target: link.dataset.target }, { source: 'click', label: link.dataset.label });
+      runAction('open_link', { target: link.dataset.target }, { source: 'click' });
       return;
     }
     const button = /** @type {HTMLButtonElement | null} */ (target.closest('button[data-action="close"]'));
-    if (button) runAction('close_overlay', {}, { source: 'click', label: button.textContent?.trim() ?? '' });
+    if (button) runAction('close_overlay', {}, { source: 'click' });
   });
 
   /** @type {HTMLElement | null} */
