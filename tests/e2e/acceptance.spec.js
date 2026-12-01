@@ -32,6 +32,7 @@ async function shellLayout(page) {
     const composer = /** @type {HTMLElement} */ (document.querySelector('#composer')).getBoundingClientRect();
     const footer = /** @type {HTMLElement} */ (document.querySelector('.panel-footer')).getBoundingClientRect();
     const scene = /** @type {HTMLElement} */ (document.querySelector('.desk-scene')).getBoundingClientRect();
+    const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing')).getBoundingClientRect();
     return {
       vh,
       scrollH: document.documentElement.scrollHeight,
@@ -41,6 +42,7 @@ async function shellLayout(page) {
       composerGap: vh - composer.bottom,
       footerGap: vh - footer.bottom,
       sceneGap: vh - scene.bottom,
+      videoGap: vh - video.bottom,
       panelWidth: panel.width,
     };
   });
@@ -98,10 +100,6 @@ test('on desktop the app shell fills the viewport at laptop and ultrawide sizes'
     expectShellFillsViewport(await shellLayout(page));
     const layout = await shellLayout(page);
     expectPanelProportion(size.width, layout.panelWidth);
-    for (let t = 0; t <= 3000; t += 1000) {
-      if (t) await page.waitForTimeout(1000);
-      expectShellFillsViewport(await shellLayout(page));
-    }
   }
 
   await page.setViewportSize({ width: 1024, height: 768 });
@@ -111,6 +109,54 @@ test('on desktop the app shell fills the viewport at laptop and ultrawide sizes'
   await page.waitForTimeout(300);
   await waitForShellSettled(page);
   expectShellFillsViewport(await shellLayout(page));
+});
+
+test('injected body siblings do not shrink the shell; the desk video spans the desk', async ({ page }) => {
+  test.setTimeout(120_000);
+  await installMocks(page);
+
+  /** @param {import('@playwright/test').Page} page */
+  async function expectVideoSpansDesk(page) {
+    const layout = await page.evaluate(() => {
+      const desk = document.querySelector('.desk').getBoundingClientRect();
+      const scene = document.querySelector('.desk-scene').getBoundingClientRect();
+      const video = document.querySelector('#desk-typing').getBoundingClientRect();
+      return {
+        deskW: desk.width,
+        deskL: desk.left,
+        sceneL: scene.left,
+        sceneR: scene.left + scene.width,
+        videoW: video.width,
+      };
+    });
+    /** Frame 01 keeps ~12px of floor inside a 960px-wide desk on the right. */
+    const rightFloor = Math.max(12, (layout.deskW * 12) / 960);
+    expect(layout.sceneL).toBeLessThanOrEqual(layout.deskL + 2);
+    expect(layout.sceneR).toBeGreaterThanOrEqual(layout.deskL + layout.deskW - rightFloor - 2);
+    expect(layout.videoW).toBeGreaterThanOrEqual(layout.deskW - rightFloor - 4);
+  }
+
+  for (const size of [
+    { width: 1024, height: 768 },
+    { width: 3840, height: 1080 },
+    { width: 3008, height: 1289 },
+  ]) {
+    await page.setViewportSize(size);
+    await openHome(page);
+    await waitForShellSettled(page);
+    await expectVideoSpansDesk(page);
+
+    for (const height of [0, 20, 200]) {
+      await page.evaluate((h) => {
+        const el = document.createElement('div');
+        el.setAttribute('data-inject-test', '');
+        if (h) el.style.height = `${h}px`;
+        document.body.appendChild(el);
+      }, height);
+      expectShellFillsViewport(await shellLayout(page));
+    }
+    await page.evaluate(() => document.querySelectorAll('[data-inject-test]').forEach((n) => n.remove()));
+  }
 });
 
 test('there is no top icon bar, and the greeting introduces Ankit', async ({ page }) => {

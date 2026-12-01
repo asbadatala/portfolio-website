@@ -54,6 +54,7 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--panel-width);
   grid-template-rows: minmax(0, 1fr);
+  grid-auto-rows: 0;
   align-items: stretch;
   min-height: 100vh;
   min-height: 100dvh;
@@ -63,6 +64,13 @@ body {
   color: var(--ink);
   font: 500 13px/1.55 var(--font-ui);
   -webkit-font-smoothing: antialiased;
+}
+
+body > :not(.desk):not(.panel) {
+  grid-column: 1 / -1;
+  min-height: 0;
+  max-height: 0;
+  overflow: hidden;
 }
 
 button,
@@ -95,6 +103,8 @@ button {
 /* ---------- Desk ---------- */
 
 .desk {
+  grid-row: 1;
+  grid-column: 1;
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -108,10 +118,9 @@ button {
    The box keeps the scene's aspect ratio, so the videos' black bars stay cropped. */
 .desk-scene,
 .desk-floor {
-  /* Scene bottom is at 50cqh + scene-h * 0.4373; widen until that reaches 100cqh (no cream band).
-     On ultrawide desks, cap 108.54cqw at that width so scene height does not track desk width. */
+  /* Scene bottom is at 50cqh + scene-h * 0.4373; fill is the width for that bottom to reach 100cqh. */
   --scene-w-fill: calc(50cqh / 0.4373 * var(--scene-ar));
-  --scene-w: max(128.64cqh, var(--scene-w-fill), min(108.54cqw, var(--scene-w-fill)));
+  --scene-w: max(108.54cqw, var(--scene-w-fill));
   --scene-h: calc(var(--scene-w) / var(--scene-ar));
   position: absolute;
   left: calc(50cqw - var(--scene-w) * 0.5509);
@@ -624,12 +633,24 @@ button {
 /* ---------- Panel ---------- */
 
 .panel {
+  grid-row: 1;
+  grid-column: 2;
   display: flex;
   flex-direction: column;
   min-height: 0;
   height: 100%;
   background: var(--panel);
   border-left: 1px solid var(--border);
+}
+
+@media (min-width: 1024px) {
+  .panel-header,
+  .messages,
+  .composer {
+    width: 100%;
+    max-width: 720px;
+    align-self: flex-start;
+  }
 }
 
 .sheet-grip {
