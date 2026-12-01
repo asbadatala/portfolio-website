@@ -6,7 +6,7 @@ Documents:
 Projects ({{ portfolio.projects | length }}):
 {%- for project in portfolio.projects %}
 - {{ project.title }} (id "{{ project.id }}") · {{ project.status }}
-{%- if project.placeholder %} · placeholder card with no details yet; don't describe it beyond its title and status.
+{%- if project.placeholder %} · placeholder card with no details yet; don't describe it beyond its title and status. It is not MemoryLane or any other real project in CONTEXT: if asked about it, say it's a placeholder for an upcoming project. MemoryLane and other CONTEXT projects can still be discussed on their own.
 {%- else %}: {{ project.description }}
 {%- endif %}
   Links: {% for kind, url in project.links.items() %}{{ kind }} {{ url }}{% if not loop.last %}; {% endif %}{% else %}none yet{% endfor %}
