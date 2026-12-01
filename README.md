@@ -62,6 +62,10 @@ The full decision log, including options considered and deferred (such as a fast
 
 The chat model operates the page through six tools (open the résumé, show or outline projects, open a link, download, clear the desk). `/api/chat` streams a validated `tool_call` and stops; the browser runs it through the same action registry the buttons use, shows a chip with the latency it measured, and sends the result back in a continuation request. The server never reports an action itself, so the agent can only say something is open after the browser confirms it. Each request also carries the desk state and the clicks made since the last message, worded server-side from validated actions.
 
+### Slash Commands: No LLM Round Trip
+
+Typing `/` in the chat input opens a command list (`/resume`, `/work`, `/github`, `/linkedin`, `/spotify`, `/call`, `/download`, `/reset`). A command runs straight through the action registry with source `slash`: it shows the same tool-step chip an LLM call would, and the next chat request reports it as a quiet event. No model is involved, so the commands keep working when the LLM is slow or down. The list is an ARIA combobox and listbox: focus stays in the input, ↑/↓ move, Enter runs and Esc closes.
+
 ### RAG: Chunking for Accuracy
 
 Documents are split at `#` and `##` header boundaries only (not `###`), keeping entire project descriptions in single chunks. This prevents the LLM from conflating details across projects — e.g., attributing one project's team size to another.
@@ -135,6 +139,7 @@ website/
 │   │   ├── overlays/settle.js   # Waits for an overlay's transition
 │   │   ├── chat.js              # Text chat, tool-call turns and continuations, error bubbles
 │   │   ├── suggestions.js       # Try asking: suggestions per desk state, with fallback actions
+│   │   ├── slash.js             # Slash commands: table, parser and the listbox above the input
 │   │   ├── sse.js               # SSE line parser
 │   │   ├── voice.js             # Deepgram voice engine
 │   │   ├── desk.js              # Desk videos (typing, call answer/end)
@@ -175,7 +180,7 @@ CI (`.github/workflows/ci.yml`) runs these on every pull request; run them local
 |---|---|
 | `npm run lint` | eslint over `public/js/`, `scripts/` and `tests/js/` |
 | `npm run typecheck` | `tsc --checkJs` against the JSDoc types |
-| `npm test` | `node --test` over `tests/js/**/*.test.js`, including the browser's tool-call turn loop against scripted SSE responses and each suggestion's fallback through the real registry |
+| `npm test` | `node --test` over `tests/js/**/*.test.js`, including the browser's tool-call turn loop against scripted SSE responses, each suggestion's fallback through the real registry, and slash-command parsing, filtering and Enter resolution |
 | `npm run check:site` | every local `src`, `href`, CSS `url()` and module import under `public/` resolves, every JSON file there parses, and `public/content/portfolio.json` passes `scripts/content-rules.mjs` with every site path it names resolving |
 | `npm run check` | all four above |
 | `ruff check .` | Python lint |
