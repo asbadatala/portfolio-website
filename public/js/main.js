@@ -68,6 +68,7 @@ const chat = createChat({
   openLink: (target) => runAction('open_link', { target }, { source: 'click' }),
   notify: notice.show,
   onSend: sheet.expand,
+  getPortfolio: () => content,
 });
 
 input.addEventListener('focus', sheet.expand);
