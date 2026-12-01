@@ -18,6 +18,8 @@ PROJECT_LINK_KEYS = ("visit", "demo", "blog", "code")
 PROJECT_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 TEMPLATE_TEXT = re.compile(r"^\s*\[.*\]\s*$")
+# Browsers read "//host" and "/\host" as another origin, not a path on this site.
+SITE_PATH = re.compile(r"^/(?![/\\])")
 
 
 class ContentError(ValueError):
@@ -28,8 +30,12 @@ def _text(value) -> bool:
     return isinstance(value, str) and value.strip() != ""
 
 
+def _site_path(value) -> bool:
+    return _text(value) and SITE_PATH.match(value) is not None
+
+
 def _url(value) -> bool:
-    return _text(value) and (value.startswith("https://") or value.startswith("/"))
+    return _site_path(value) or (_text(value) and value.startswith("https://"))
 
 
 def validate_portfolio(data) -> list[str]:
@@ -71,7 +77,7 @@ def validate_portfolio(data) -> list[str]:
         errors.append("documents.resume must be an object")
     else:
         need_text(resume, "title", "documents.resume")
-        if not (_text(resume.get("pdf")) and resume["pdf"].startswith("/")):
+        if not _site_path(resume.get("pdf")):
             errors.append("documents.resume.pdf must be a site path")
         for i, job in enumerate(check_list(resume, "experience", "documents.resume")):
             where = f"documents.resume.experience[{i}]"
@@ -121,7 +127,7 @@ def validate_portfolio(data) -> list[str]:
         image = project.get("image")
         placeholder = image.get("placeholder") if isinstance(image, dict) else None
         if isinstance(image, dict) and "src" in image:
-            if not (_text(image["src"]) and image["src"].startswith("/")):
+            if not _site_path(image["src"]):
                 errors.append(f"{where}.image.src must be a site path")
             need_text(image, "alt", f"{where}.image")
         elif isinstance(placeholder, dict):

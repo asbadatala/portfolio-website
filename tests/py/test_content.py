@@ -57,6 +57,20 @@ def test_reports_missing_fields(portfolio):
     ]
 
 
+@pytest.mark.parametrize("path", ["//evil.example/x.pdf", "/\\evil.example/x.pdf"])
+def test_rejects_protocol_relative_site_paths(portfolio, path):
+    portfolio["documents"]["resume"]["pdf"] = path
+    portfolio["projects"][0]["image"]["src"] = path
+    portfolio["projects"][0]["links"]["blog"] = path
+    portfolio["profile"]["links"]["site"] = path
+    assert validate_portfolio(portfolio) == [
+        "profile.links.site must be an https:// URL or a site path",
+        "documents.resume.pdf must be a site path",
+        "projects[0].image.src must be a site path",
+        "projects[0].links.blog must be an https:// URL or a site path",
+    ]
+
+
 def test_missing_file_raises_and_prompts_fall_back(tmp_path, monkeypatch):
     import services.content
 
