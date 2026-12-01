@@ -122,10 +122,12 @@ class ChatFlow:
                         yield sse({"tool_call": tool_call})
         except LLMError:
             yield sse({"error": "The model is unavailable right now."})
+            yield sse("[DONE]")
             return
         except Exception as e:
             logger.error(f"Chat stream failed: {e}", exc_info=True)
             yield sse({"error": "The reply failed part-way."})
+            yield sse("[DONE]")
             return
 
         if not reply and not tool_call:

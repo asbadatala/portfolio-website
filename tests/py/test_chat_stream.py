@@ -229,8 +229,36 @@ def test_chat_route_reports_upstream_errors_as_an_sse_error(client):
 
     events = sse_events(client.post("/api/chat", json={"message": "hi"}).text)
 
-    assert len(events) == 1 and "error" in events[0]
+    assert len(events) == 2 and "error" in events[0]
+    assert events[1] == "[DONE]"
     assert "upstream down" not in events[0]["error"]
+
+
+def test_chat_route_ends_a_stream_that_fails_part_way_with_done(client, monkeypatch):
+    import flows.chat
+
+    async def failing_stream(*args, **kwargs):
+        yield "content", "Half an "
+        raise RuntimeError("connection reset")
+
+    monkeypatch.setattr(flows.chat, "stream_completion", failing_stream)
+
+    events = sse_events(client.post("/api/chat", json={"message": "hi"}).text)
+
+    assert events[0] == {"content": "Half an "}
+    assert "error" in events[1] and "connection reset" not in events[1]["error"]
+    assert events[2:] == ["[DONE]"]
+
+
+@respx.mock
+def test_voice_route_ends_an_upstream_error_without_an_sse_marker(client):
+    """Voice streams plain text into text-to-speech until PR 10 moves it to SSE, so a `[DONE]` here would be spoken."""
+    respx.post(OPENAI_URL).mock(return_value=httpx.Response(500, text="upstream down"))
+
+    response = client.post("/api/voice/chat", json={"message": "hi"})
+
+    assert response.status_code == 200
+    assert "[DONE]" not in response.text and "upstream down" not in response.text
 
 
 @respx.mock
