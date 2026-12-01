@@ -114,11 +114,20 @@ website/
 │   ├── speaker_prompt.j2        # Chat system prompt (Jinja2)
 │   └── voice_prompt.j2          # Voice system prompt (concise, first-person)
 ├── public/                      # Static frontend
-│   ├── index.html               # Main page (chat + voice UI)
+│   ├── index.html               # Homepage shell: desk scene + chat panel
+│   ├── css/home.css             # Homepage tokens, layout and bottom sheet
+│   ├── js/                      # Homepage ES modules (no build step)
+│   │   ├── main.js              # Boot and wiring
+│   │   ├── chat.js              # Text chat over /api/chat
+│   │   ├── sse.js               # SSE line parser
+│   │   ├── voice.js             # Deepgram voice engine
+│   │   ├── desk.js              # Desk videos (typing, call answer/end)
+│   │   ├── sheet.js             # Bottom sheet below 1024px
+│   │   └── notice.js            # In-panel status line
 │   ├── projects.html            # Projects showcase
 │   ├── blogs.html               # Blog listing
 │   ├── blog/                    # Blog posts
-│   ├── styles.css               # Global styles
+│   ├── styles.css               # Blog and projects page styles
 │   └── components/              # Reusable JS (social links, back button)
 ├── data_ingestion/
 │   ├── build_embeddings_upstash.py  # Markdown chunking + embedding pipeline
