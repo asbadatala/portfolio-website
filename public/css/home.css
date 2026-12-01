@@ -1246,6 +1246,7 @@ button {
 }
 
 .send-btn {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
@@ -1256,6 +1257,13 @@ button {
   background: var(--ink);
   color: #fff;
   transition: transform var(--motion), background-color var(--motion);
+}
+
+/* 40px as drawn. The 54px field has room for a 44px hit area. */
+.send-btn::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
 }
 
 .send-btn:hover {

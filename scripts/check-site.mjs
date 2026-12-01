@@ -28,17 +28,41 @@ function walk(dir) {
 }
 
 /**
- * A reference is a path only when it is a site path (`/…`) or a relative module
- * specifier (`./…`). Quoted prose such as `from "All commands"` is not one.
+ * JS import specifiers include quoted prose (`from "All commands"`), so a JS
+ * reference is a path only when it is a site path (`/…`) or a relative module
+ * specifier (`./…`). HTML and CSS references are paths as written, including
+ * `img/a.png` and `../x.html`.
  * @param {string} ref
+ * @param {string} ext
  */
-function isPathRef(ref) {
-  return ref.startsWith('/') || ref.startsWith('./');
+export function isPathRef(ref, ext) {
+  if (ext === 'js') return ref.startsWith('/') || ref.startsWith('./');
+  return ref.length > 0;
 }
 
-/** @param {string} ref */
-function isLocal(ref) {
-  return isPathRef(ref) && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(ref) && !ref.includes('${');
+/** @param {string} ref @param {string} ext */
+export function isLocal(ref, ext) {
+  return isPathRef(ref, ext) && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(ref) && !ref.includes('${');
+}
+
+/**
+ * Local paths referenced in one file's text.
+ * @param {string} text
+ * @param {string} ext
+ * @returns {string[]}
+ */
+export function localRefs(text, ext) {
+  const patterns = PATTERNS[/** @type {keyof typeof PATTERNS} */ (ext)];
+  if (!patterns) return [];
+  /** @type {string[]} */
+  const refs = [];
+  for (const pattern of patterns) {
+    for (const match of text.matchAll(pattern)) {
+      const ref = match[1];
+      if (ref && isLocal(ref, ext)) refs.push(ref);
+    }
+  }
+  return refs;
 }
 
 /** @param {string} ref @param {string} fromFile @returns {string} */
@@ -53,6 +77,9 @@ function exists(target) {
   return !statSync(target).isDirectory() || existsSync(join(target, 'index.html'));
 }
 
+const invokedDirectly = process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (invokedDirectly) {
 const errors = [];
 const files = walk(PUBLIC);
 let refCount = 0;
@@ -70,19 +97,15 @@ for (const file of files) {
     continue;
   }
 
-  const patterns = PATTERNS[/** @type {keyof typeof PATTERNS} */ (ext)];
-  if (!patterns) continue;
+  if (!(ext in PATTERNS)) continue;
   const text = readFileSync(file, 'utf8');
 
-  for (const pattern of patterns) {
-    for (const [, ref] of text.matchAll(pattern)) {
-      if (!isLocal(ref) || ref === '') continue;
-      refCount += 1;
-      const target = resolveRef(ref, file);
-      const sitePath = '/' + relative(PUBLIC, target).split('\\').join('/');
-      if (!exists(target)) {
-        errors.push(`${where}: "${ref}" does not resolve (${sitePath})`);
-      }
+  for (const ref of localRefs(text, ext)) {
+    refCount += 1;
+    const target = resolveRef(ref, file);
+    const sitePath = '/' + relative(PUBLIC, target).split('\\').join('/');
+    if (!exists(target)) {
+      errors.push(`${where}: "${ref}" does not resolve (${sitePath})`);
     }
   }
 }
@@ -110,3 +133,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 console.log(`check-site: ${refCount} local references across ${files.length} files resolve`);
+}

@@ -11,7 +11,11 @@ export default [
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['scripts/**/*.mjs', 'tests/**/*.js', 'eslint.config.js'],
+    files: ['scripts/**/*.mjs', 'tests/**/*.js', 'eslint.config.js', 'playwright.config.js'],
     languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['tests/e2e/**/*.js'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 ];

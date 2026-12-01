@@ -1,0 +1,99 @@
+import { expect } from '@playwright/test';
+
+/**
+ * @typedef {object} ChatBody
+ * @property {string} message
+ * @property {{source: string, action: string, args: Record<string, string>}[]} [events]
+ * @property {{name: string}[]} [tool_results]
+ * @property {{overlay: string, focused_project: string | null, mode: string}} [ui_state]
+ */
+
+/**
+ * @typedef {object} ApiMock
+ * @property {ChatBody[]} chats
+ * @property {ChatBody[]} voice
+ * @property {import('@playwright/test').WebSocketRoute | null} stt
+ */
+
+/** @param {object[]} payloads */
+function sse(payloads) {
+  return `${payloads.map((payload) => `data: ${JSON.stringify(payload)}\n\n`).join('')}data: [DONE]\n\n`;
+}
+
+/**
+ * @param {ChatBody} body
+ * @returns {object[]}
+ */
+function chatEvents(body) {
+  if (body.tool_results?.length) return [{ content: 'The résumé is on the desk.' }];
+  if (/open (your |the )?r[eé]sum[eé]/i.test(body.message)) {
+    return [{ tool_call: { id: 'call_resume', name: 'open_document', arguments: { id: 'resume' } } }];
+  }
+  if (body.message === 'tell me more about this one') {
+    const click = body.events?.find((event) => event.source === 'click' && event.action === 'open_link');
+    return [{ content: `This one is ${click?.args.target ?? 'nothing'}.` }];
+  }
+  return [{ content: `Noted: ${body.message}` }];
+}
+
+/**
+ * Serves the homepage's API from the test, including the Deepgram sockets a call opens.
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<ApiMock>}
+ */
+export async function installMocks(page) {
+  /** @type {ApiMock} */
+  const api = { chats: [], voice: [], stt: null };
+
+  await page.route('**/api/deepgram-token', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ key: 'test-key' }) }),
+  );
+
+  await page.route('**/api/chat', async (route) => {
+    const body = /** @type {ChatBody} */ (route.request().postDataJSON());
+    api.chats.push(body);
+    await route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse(chatEvents(body)) });
+  });
+
+  await page.route('**/api/voice/chat', async (route) => {
+    const body = /** @type {ChatBody} */ (route.request().postDataJSON());
+    api.voice.push(body);
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/event-stream',
+      body: sse([{ content: `Heard: ${body.message}` }]),
+    });
+  });
+
+  await page.routeWebSocket(/api\.deepgram\.com/, (socket) => {
+    if (socket.url().includes('/v2/listen')) {
+      api.stt = socket;
+      socket.onMessage(() => {});
+      return;
+    }
+    socket.onMessage((message) => {
+      const text = typeof message === 'string' ? message : '';
+      if (text.includes('"Flush"')) socket.send(JSON.stringify({ type: 'Flushed' }));
+    });
+  });
+
+  return api;
+}
+
+/** @param {import('@playwright/test').Page} page */
+export async function openHome(page) {
+  await page.goto('/');
+  await expect(page.locator('#resume-name')).toHaveText('Ankit Badatala');
+  await expect(page.locator('#suggestions button')).toHaveCount(4);
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {string} text
+ */
+export async function ask(page, text) {
+  await page.locator('#chat-input').fill(text);
+  await page.locator('#chat-send-btn').click();
+  await expect(page.locator('.bubble-visitor', { hasText: text })).toBeVisible();
+  await expect(page.locator('.bubble-agent', { hasText: `Noted: ${text}` })).toBeVisible();
+}
