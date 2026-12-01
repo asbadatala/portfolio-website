@@ -115,7 +115,8 @@ test('voice keeps the thread, shows the divider, and transcribes into bubbles', 
 
   await page.getByRole('button', { name: 'Talk to the agent', exact: true }).click();
   await expect(page.locator('.voice-divider-label')).toContainText('Voice mode on');
-  await expect(page.locator('.bubble-agent', { hasText: 'You’re on voice now' })).toBeVisible();
+  await expect(page.locator('.bubble-agent', { hasText: 'You’re on voice now' })).toHaveCount(0);
+  await expect(page.locator('.bubble-agent', { hasText: 'You’re on voice now' })).toBeVisible({ timeout: 3000 });
   await expect(page.locator('.bubble-visitor', { hasText: 'What has Ankit shipped?' })).toBeVisible();
   await expect(page.locator('.bubble-visitor', { hasText: 'And what is he doing now?' })).toBeVisible();
   await expect.poll(() => api.stt !== null).toBe(true);

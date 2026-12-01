@@ -11,7 +11,13 @@ import { createSlashMenu } from './slash.js';
 import { createStore, reducer } from './store.js';
 import { createQuoteSuggestions, createSuggestions, suggestionsFor } from './suggestions.js';
 import { deepLinkCalls, viewParams } from './views.js';
-import { SPOKEN_FALLBACK, VOICE_HELLO, createVoice, formatCallTime } from './voice.js';
+import {
+  SPOKEN_FALLBACK,
+  VOICE_HELLO,
+  createDelayedGreeting,
+  createVoice,
+  formatCallTime,
+} from './voice.js';
 
 /** @template {HTMLElement} T @param {string} id @returns {T} */
 function byId(id) {
@@ -110,6 +116,9 @@ function stopCallTimer() {
 let handleUtterance = async () => ({ failed: false, acted: false });
 
 const SPOKEN_RATE_LIMIT = 'You’re sending messages a little fast. Give it a moment, then ask me again.';
+const voiceGreeting = createDelayedGreeting();
+let voiceGreetingShown = false;
+let callGeneration = 0;
 
 const voice = createVoice({
   waveform: byId('voice-waveform'),
@@ -122,10 +131,16 @@ const voice = createVoice({
     rateLimitBadge.hidden = !limited;
   },
   onHangUp: (reason) => {
+    const greetingPending = voiceGreeting.cancelPending();
+    voiceGreeting.bump();
     stopCallTimer();
     chat.showInterim('');
     chat.endSpoken();
-    if (store.getState().mode === 'voice') chat.addDivider('off');
+    if (store.getState().mode === 'voice') {
+      if (greetingPending || !voiceGreetingShown) chat.removeLastVoiceDividerIfOn();
+      else chat.addDivider('off');
+    }
+    voiceGreetingShown = false;
     store.dispatch({ type: 'mode/set', mode: 'text' });
     if (reason) notice.show(reason, 6000);
     desk.callEnded();
@@ -136,19 +151,29 @@ const voice = createVoice({
 /** @returns {Promise<boolean>} whether the call started */
 async function startCall() {
   if (voice.inCall) return true;
+  const generation = ++callGeneration;
+  voiceGreetingShown = false;
+  voiceGreeting.bump();
   store.dispatch({ type: 'mode/set', mode: 'voice' });
   desk.callStarted();
   sheet.expand();
   try {
     await voice.start();
+    if (!voice.inCall || generation !== callGeneration) return false;
     chat.addDivider('on');
-    chat.appendSpoken(VOICE_HELLO);
-    chat.endSpoken();
     startCallTimer();
-    void voice.say(VOICE_HELLO);
+    voiceGreeting.arm(generation, () => {
+      if (!voice.inCall || generation !== callGeneration) return;
+      voiceGreetingShown = true;
+      chat.appendSpoken(VOICE_HELLO);
+      chat.endSpoken();
+      void voice.say(VOICE_HELLO);
+    });
     byId('mute-btn').focus();
     return true;
   } catch (error) {
+    voiceGreeting.bump();
+    voiceGreetingShown = false;
     store.dispatch({ type: 'mode/set', mode: 'text' });
     desk.reset();
     const userFacing = /** @type {{userFacing?: boolean}} */ (error).userFacing;

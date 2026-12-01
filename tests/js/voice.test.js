@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 
 import {
   SPOKEN_FALLBACK,
+  VOICE_GREETING_DELAY_MS,
   VOICE_HELLO,
+  createDelayedGreeting,
   downsample,
   float32ToInt16,
   formatCallTime,
@@ -70,6 +72,31 @@ test('the greeting is the brief’s first line, and a failure is a short spoken 
   assert.equal(SPOKEN_FALLBACK.includes('['), false);
   assert.ok(SPOKEN_FALLBACK.split(/\s+/).length <= 15);
   assert.ok(SPOKEN_FALLBACK.endsWith('?'));
+});
+
+test('the voice greeting waits about one second and cancels on a quick hang-up', () => {
+  assert.equal(VOICE_GREETING_DELAY_MS, 1000);
+  const scheduled = [];
+  const greeting = createDelayedGreeting({
+    delayMs: 25,
+    schedule: (fn, ms) => {
+      scheduled.push({ fn, ms });
+      return setTimeout(fn, ms);
+    },
+    clear: clearTimeout,
+  });
+  let fired = false;
+  greeting.arm(1, () => {
+    fired = true;
+  });
+  assert.equal(scheduled.at(-1)?.ms, 25);
+  assert.equal(greeting.cancelPending(), true);
+  assert.equal(fired, false);
+  greeting.arm(2, () => {
+    fired = true;
+  });
+  greeting.bump();
+  assert.equal(fired, false);
 });
 
 test('downsamples 48kHz to 16kHz without reading past the end', () => {

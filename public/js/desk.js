@@ -1,16 +1,32 @@
 // The desk scene. The typing video loops until a call: call-answer plays once,
-// then the on-the-phone frame of marble-call-full-astra.mp4 holds with a pulsing
-// ring, and call-end plays on hang-up. The call clips stay unloaded until a call
-// starts (preload=none).
+// then marble-call-full-astra.mp4 plays through the phone-at-ear hold and pauses
+// on that frame, and call-end plays on hang-up. The call clips stay unloaded until
+// a call starts (preload=none).
 
 /** Where the phone rests against his ear in marble-call-full-astra.mp4, measured on the 3840×2160 frame. */
 export const PHONE_IN_VIDEO = { x: 1941, y: 765 };
 
 /**
  * The clip only holds the phone to his ear between these timestamps; outside them
- * he is typing or putting it down, so the call scene loops just this stretch.
+ * he is typing or putting it down.
  */
 export const PHONE_HOLD = { start: 4.75, end: 5.12 };
+
+/**
+ * What the on-call video should do on each `timeupdate` while the rings are visible.
+ * @param {{ frozen: boolean }} state
+ * @param {number} time
+ * @returns {{ frozen: boolean, seek?: number, pause?: boolean }}
+ */
+export function nextCallHoldAction(state, time) {
+  if (state.frozen) {
+    if (time > PHONE_HOLD.end + 0.02) return { frozen: true, seek: PHONE_HOLD.end, pause: true };
+    return { frozen: true };
+  }
+  if (time < PHONE_HOLD.start - 0.05) return { frozen: false, seek: PHONE_HOLD.start };
+  if (time >= PHONE_HOLD.end) return { frozen: true, seek: PHONE_HOLD.end, pause: true };
+  return { frozen: false };
+}
 
 /**
  * Where a point in a video's own pixels lands in the box that shows it with
@@ -53,6 +69,8 @@ export function createDesk(desk) {
 
   /** Bumped on every start and end, so a clip that finishes late can't reopen the call scene. */
   let token = 0;
+  /** Once the hold segment reaches `PHONE_HOLD.end`, stay on that frame until hang-up. */
+  let callHold = { frozen: false };
 
   function placeRings() {
     if (!call.videoWidth) return;
@@ -70,15 +88,15 @@ export function createDesk(desk) {
 
   call.addEventListener('timeupdate', () => {
     if (rings.hidden || reducedMotion.matches || call.seeking) return;
-    const time = call.currentTime;
-    // Loop the short window where the phone stays at his ear. Also recover if
-    // playback started on the typing frames. `seeking` stops this from
-    // restarting a seek that has not landed yet.
-    if (time < PHONE_HOLD.start - 0.05 || time >= PHONE_HOLD.end) call.currentTime = PHONE_HOLD.start;
+    const action = nextCallHoldAction(callHold, call.currentTime);
+    callHold = { frozen: action.frozen };
+    if (action.seek !== undefined) call.currentTime = action.seek;
+    if (action.pause) call.pause();
   });
 
   function reset() {
     token += 1;
+    callHold = { frozen: false };
     for (const video of [answer, call, end]) {
       video.classList.remove('active');
       video.pause();
@@ -96,6 +114,8 @@ export function createDesk(desk) {
       if (current !== token) return;
       if (reducedMotion.matches) {
         call.pause();
+        call.currentTime = PHONE_HOLD.end;
+        callHold = { frozen: true };
         return;
       }
       call.play().catch(() => {});
@@ -120,6 +140,7 @@ export function createDesk(desk) {
 
   function callStarted() {
     const current = ++token;
+    callHold = { frozen: false };
     end.classList.remove('active');
     end.pause();
     // Buffer the later clips during the answer, without fetching them before a call.

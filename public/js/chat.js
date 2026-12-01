@@ -417,6 +417,17 @@ export function createChat({
     scrollToEnd();
   }
 
+  /** Drops the latest "Voice mode on" row when a call ends before the greeting. */
+  function removeLastVoiceDividerIfOn() {
+    const dividers = messages.querySelectorAll('.voice-divider');
+    const last = dividers[dividers.length - 1];
+    if (!last) return false;
+    const text = last.querySelector('.voice-divider-label span:last-child');
+    if (text?.textContent !== 'Voice mode on') return false;
+    last.remove();
+    return true;
+  }
+
   /** @type {HTMLElement | null} */
   let interimBubble = null;
 
@@ -637,6 +648,7 @@ export function createChat({
     addMessage,
     addToolStep,
     addDivider,
+    removeLastVoiceDividerIfOn,
     showInterim,
     appendSpoken,
     endSpoken,
