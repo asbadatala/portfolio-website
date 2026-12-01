@@ -128,3 +128,16 @@ def test_voice_route_streams_plain_text(client):
     assert response.headers["content-type"].startswith("text/plain")
     assert response.text == "Sure. He builds agents."
     assert json.loads(route.calls.last.request.content)["model"] == "gpt-4o-mini"
+
+
+@respx.mock
+@pytest.mark.parametrize("path", ["/api/chat", "/api/voice/chat"])
+def test_both_routes_send_the_site_content(client, path):
+    route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Ok.")))
+
+    assert client.post(path, json={"message": "what projects are on the site?"}).status_code == 200
+
+    system = json.loads(route.calls.last.request.content)["messages"][0]["content"]
+    assert "SITE CONTENT (" in system
+    assert "nearest of 3,415 data center sites" in system
+    assert "visit https://howclose.vercel.app" in system

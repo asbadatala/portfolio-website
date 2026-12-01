@@ -14,7 +14,7 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 | 3 | Chat panel anatomy | Done (PR 3); tool-step chips land with the registry in PR 5 |
 | 4 | One action registry and UI store | Not started |
 | 5 | Overlays: résumé sheet and projects grid | Not started |
-| 5a | Content as data (`public/content/portfolio.json`) | Not started |
+| 5a | Content as data (`public/content/portfolio.json`) | Done (PR 4); the overlays read it from PR 5 and 6 |
 | 6 | State-aware suggestions | Not started |
 | 7 | Slash commands | Not started |
 | 8 | Voice mode in the same thread | Not started |
@@ -28,6 +28,7 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 - **Voice:** the browser talks to Deepgram Flux (speech-to-text) and Aura (text-to-speech) directly, using 60-second keys from `GET /api/deepgram-token`. `POST /api/voice/chat` streams plain text from gpt-4o-mini.
 - **Sessions:** Upstash Redis keeps the last 10 messages per session for 1 hour, shared by chat and voice.
 - **Rate limits:** per IP, Redis-backed. Chat and voice 20/min, token 5/min.
+- **Content (since PR 4):** `public/content/portfolio.json` holds the profile links, the résumé text (transcribed from the PDF) and the three project cards. `services/content.py` loads and validates it, and both system prompts list its projects, documents and links. The browser doesn't read it yet; the overlays do from PR 5.
 - **Other pages:** `projects.html` (3D carousel), `blogs.html` and two blog posts.
 
 ## Target behaviour

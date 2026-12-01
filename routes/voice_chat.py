@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 import httpx
 
 from config import logger, jinja_env, OPENAI_API_KEY, MAX_VOICE_MESSAGE_CHARS
+from services.content import portfolio_for_prompt
 from services.retrieval import retrieve_context
 from services.session import get_session_history, save_session_message, format_chat_history
 from services.rate_limit import RateLimiter
@@ -79,7 +80,9 @@ async def voice_chat(
     
     # Render voice-optimized prompt
     template = jinja_env.get_template("voice_prompt.j2")
-    system_content = template.render(context=context, chat_history=chat_history)
+    system_content = template.render(
+        context=context, chat_history=chat_history, portfolio=portfolio_for_prompt()
+    )
     
     async def generate():
         """Stream LLM response as plain text."""
