@@ -102,6 +102,28 @@ export const registry = {
     },
   }),
 
+  show_projects: define('show_projects', {
+    params: () => ({ layout: ['grid'] }),
+    async run(_args, { store, settle }) {
+      const before = store.getState();
+      store.dispatch({ type: 'overlay/open', overlay: { kind: 'projects', layout: 'grid' } });
+      if (store.getState() === before) return { status: 'already_open' };
+      await settle('projects');
+      return { status: 'opened' };
+    },
+  }),
+
+  focus_project: define('focus_project', {
+    params: (content) => ({ id: content ? content.projects.map((project) => project.id) : [] }),
+    async run({ id }, { store, settle }) {
+      const before = store.getState();
+      store.dispatch({ type: 'project/focus', id });
+      if (store.getState() === before) return { status: 'already_focused' };
+      if (before.overlay.kind !== 'projects') await settle('projects');
+      return { status: 'focused' };
+    },
+  }),
+
   close_overlay: define('close_overlay', {
     params: noParams,
     async run(_args, { store, settle }) {
