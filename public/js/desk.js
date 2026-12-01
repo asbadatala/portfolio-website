@@ -69,8 +69,12 @@ export function createDesk(desk) {
   new ResizeObserver(placeRings).observe(scene);
 
   call.addEventListener('timeupdate', () => {
-    if (rings.hidden || reducedMotion.matches) return;
-    if (call.currentTime >= PHONE_HOLD.end) call.currentTime = PHONE_HOLD.start;
+    if (rings.hidden || reducedMotion.matches || call.seeking) return;
+    const time = call.currentTime;
+    // Loop the short window where the phone stays at his ear. Also recover if
+    // playback started on the typing frames. `seeking` stops this from
+    // restarting a seek that has not landed yet.
+    if (time < PHONE_HOLD.start - 0.05 || time >= PHONE_HOLD.end) call.currentTime = PHONE_HOLD.start;
   });
 
   function reset() {
@@ -97,13 +101,18 @@ export function createDesk(desk) {
       call.play().catch(() => {});
     };
     const seek = () => {
-      // Seeking fires 'seeked'; a paused clip paints that frame once it lands.
-      call.addEventListener('seeked', () => {
+      // load() also fires 'seeked' (back to 0). Only the seek that lands in the
+      // hold window counts, or the call plays the typing frames under the rings.
+      const onSeeked = () => {
+        if (Math.abs(call.currentTime - PHONE_HOLD.start) > 0.35) return;
+        call.removeEventListener('seeked', onSeeked);
         answer.classList.remove('active');
         answer.pause();
         play();
-      }, { once: true });
-      call.currentTime = PHONE_HOLD.start;
+      };
+      call.addEventListener('seeked', onSeeked);
+      if (Math.abs(call.currentTime - PHONE_HOLD.start) <= 0.05) onSeeked();
+      else call.currentTime = PHONE_HOLD.start;
     };
     if (call.readyState >= 1) seek();
     else call.addEventListener('loadedmetadata', seek, { once: true });
