@@ -13,6 +13,8 @@
   --border-soft: #e9e1d1;
   --border-input: #d8cdb7;
   --chip: #f1ebde;
+  --pill: #efe9df;
+  --pill-hover: #e6ddcd;
   --paper: #fffdf8;
   --check: #3f8a34;
   --end-call: #b8432f;
@@ -371,6 +373,204 @@ button {
 .sheet-btn-outline:hover {
   border-color: var(--taupe);
   background: var(--card-warm);
+}
+
+/* ---------- Projects grid (frame 05, measured at 1440x810) ---------- */
+
+.projects-overlay {
+  display: block;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(242, 238, 229, 0.72);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+
+.projects-board {
+  --board-top: 32px;
+  --board-x: 48px;
+  padding: var(--board-top) var(--board-x) 48px;
+  transform: translateY(8px);
+  transition: transform 180ms ease;
+}
+
+.overlay[data-open] .projects-board {
+  transform: none;
+}
+
+.projects-board:focus {
+  outline: none;
+}
+
+.projects-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.projects-title {
+  margin: 0;
+  font: 400 32px/44px var(--font-display);
+  letter-spacing: -0.005em;
+}
+
+.projects-count {
+  margin-left: 4px;
+  color: var(--text-muted);
+  font: 400 13px/1 var(--font-mono);
+  vertical-align: 6.5px;
+}
+
+.back-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 18px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(43, 38, 31, 0.06);
+  transition: border-color var(--motion), background-color var(--motion), transform var(--motion);
+}
+
+.back-btn:hover {
+  border-color: var(--taupe);
+  background: var(--card);
+}
+
+.back-btn:active {
+  transform: scale(0.97);
+}
+
+.projects-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container desk (min-width: 560px) {
+  .projects-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container desk (min-width: 900px) {
+  .projects-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container desk (max-width: 559px) {
+  .projects-board {
+    --board-top: calc(12px + env(safe-area-inset-top));
+    --board-x: 20px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .projects-title {
+    font-size: 30px;
+  }
+}
+
+.project-card {
+  padding: 16px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-card);
+  background: var(--card-warm);
+  box-shadow: 0 18px 40px rgba(43, 38, 31, 0.12), 0 2px 6px rgba(43, 38, 31, 0.05);
+}
+
+.project-card[data-focused] {
+  outline: 2px solid var(--taupe);
+  outline-offset: 2px;
+}
+
+.project-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 243 / 170;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.project-art-icon {
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: color-mix(in oklab, var(--tint), #000 42%);
+}
+
+.project-status {
+  margin: 14px 0 0;
+  color: var(--text-muted);
+  font: 500 11px/14px var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.project-title {
+  margin: 10px 0 0;
+  font: 400 23px/28px var(--font-display);
+  letter-spacing: -0.005em;
+}
+
+.project-description {
+  margin: 12px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 21px;
+}
+
+/* 36px pills on a 44px row pitch; ::after takes each hit area to 44px without overlapping. */
+.project-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 17px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px 0 11px;
+  border-radius: var(--radius-pill);
+  background: var(--pill);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color var(--motion), transform var(--motion);
+}
+
+.pill::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.pill:hover {
+  background: var(--pill-hover);
+}
+
+.pill:active {
+  transform: scale(0.97);
 }
 
 /* ---------- Panel ---------- */
@@ -1122,6 +1322,35 @@ button {
 
   .overlay-close:hover {
     background: var(--chip);
+  }
+
+  /* Back to desk is the grid's close button, so it stays on screen while the cards scroll. */
+  .projects-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: calc(var(--board-top) * -1) calc(var(--board-x) * -1) 16px;
+    padding: var(--board-top) var(--board-x) 12px;
+    background: rgba(240, 235, 221, 0.8);
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
+  }
+
+  /* At rest the header sits on the plain scrim; it fills in once cards scroll under it. */
+  @supports (animation-timeline: scroll()) {
+    .projects-head {
+      animation: projects-head-fill linear both;
+      animation-timeline: scroll(nearest);
+      animation-range: 0 24px;
+    }
+  }
+
+  @keyframes projects-head-fill {
+    from {
+      background-color: transparent;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 }
 

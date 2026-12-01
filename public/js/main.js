@@ -2,13 +2,13 @@ import { createActions } from './actions.js';
 import { createChat } from './chat.js';
 import { createDesk } from './desk.js';
 import { createNotice } from './notice.js';
+import { createProjectsOverlay } from './overlays/projects.js';
 import { createResumeOverlay } from './overlays/resume.js';
 import { afterTransition } from './overlays/settle.js';
 import { createSheet, SHEET_QUERY } from './sheet.js';
 import { createStore, reducer } from './store.js';
+import { deepLinkCalls, viewParams } from './views.js';
 import { createVoice } from './voice.js';
-
-/** @typedef {import('./store.js').Overlay} Overlay */
 
 /** @template {HTMLElement} T @param {string} id @returns {T} */
 function byId(id) {
@@ -39,6 +39,8 @@ let content = null;
 
 const deskEl = byId('desk');
 const resumeRoot = byId('resume-overlay');
+const projectsRoot = byId('projects-overlay');
+const overlayRoots = { document: resumeRoot, projects: projectsRoot };
 const desk = createDesk(deskEl);
 const notice = createNotice(byId('notice'));
 const sheet = createSheet({
@@ -100,8 +102,7 @@ async function startCall() {
 const { runAction } = createActions({
   store,
   getContent: () => content,
-  // The résumé is the only overlay until the projects grid lands.
-  settle: () => afterTransition(resumeRoot),
+  settle: (kind) => afterTransition(overlayRoots[kind]),
   openUrl(url) {
     const tab = window.open(url, '_blank');
     if (!tab) return false;
@@ -121,23 +122,16 @@ const { runAction } = createActions({
   showChip: chat.addToolStep,
 });
 
-/** @type {Record<string, [string, Record<string, string>]>} */
-const VIEWS = { resume: ['open_document', { id: 'resume' }] };
-
-/** @param {Overlay} overlay */
-function viewOf(overlay) {
-  return overlay.kind === 'document' ? overlay.id : null;
-}
-
 /**
- * Keeps `?view=` in step with the open overlay, so the address can be shared.
- * @param {Overlay} overlay
+ * Keeps `?view=` and `&project=` in step with the desk, so the address can be shared.
+ * @param {import('./store.js').UiState} state
  */
-function syncViewParam(overlay) {
+function syncViewParams(state) {
   const url = new URL(location.href);
-  const view = viewOf(overlay);
-  if (view) url.searchParams.set('view', view);
-  else url.searchParams.delete('view');
+  for (const [key, value] of Object.entries(viewParams(state))) {
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  }
   if (url.href !== location.href) history.replaceState(history.state, '', url);
 }
 
@@ -157,9 +151,9 @@ store.subscribe((state, previous) => {
   }
   if (state.overlay !== previous.overlay) {
     deskEl.dataset.overlay = state.overlay.kind;
-    syncViewParam(state.overlay);
     syncPanelInert();
   }
+  if (state.overlay !== previous.overlay || state.focusedProject !== previous.focusedProject) syncViewParams(state);
 });
 
 /** @param {string} label */
@@ -184,13 +178,12 @@ fetch('/content/portfolio.json', { credentials: 'same-origin' })
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response.json();
   })
-  .then((data) => {
+  .then(async (data) => {
     content = data;
     createResumeOverlay({ root: resumeRoot, content: data, store, runAction });
-    const view = new URLSearchParams(location.search).get('view');
-    if (view && Object.hasOwn(VIEWS, view)) {
-      const [name, args] = VIEWS[view];
-      runAction(name, args, { source: 'deeplink' });
+    createProjectsOverlay({ root: projectsRoot, content: data, store, runAction });
+    for (const [name, args] of deepLinkCalls(new URLSearchParams(location.search))) {
+      if ((await runAction(name, args, { source: 'deeplink' })).ok) break;
     }
   })
   // Chat and voice don't need the content file; only the overlays wait for it.

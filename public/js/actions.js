@@ -19,7 +19,7 @@
  * @typedef {object} ActionEnv
  * @property {Store} store
  * @property {() => Content | null} getContent  null until the content file has loaded
- * @property {(overlay: Overlay['kind']) => Promise<void>} settle  Resolves once that overlay has finished animating
+ * @property {(overlay: Exclude<Overlay['kind'], 'none'>) => Promise<void>} settle  Resolves once that overlay has finished animating
  * @property {(url: string) => boolean} openUrl  false when the browser blocked the new tab
  * @property {(url: string) => void} downloadFile
  * @property {() => Promise<boolean>} startVoice  false when the call didn't start
