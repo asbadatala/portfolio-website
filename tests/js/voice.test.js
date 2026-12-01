@@ -76,13 +76,16 @@ test('the greeting is the brief’s first line, and a failure is a short spoken 
 
 test('the voice greeting waits about one second and cancels on a quick hang-up', () => {
   assert.equal(VOICE_GREETING_DELAY_MS, 1000);
+  /** @type {Array<{ fn: () => void, ms: number }>} */
   const scheduled = [];
+  /** @type {(handler: () => void, timeout: number) => ReturnType<typeof setTimeout>} */
+  const schedule = (fn, ms) => {
+    scheduled.push({ fn, ms });
+    return setTimeout(fn, ms);
+  };
   const greeting = createDelayedGreeting({
     delayMs: 25,
-    schedule: (fn, ms) => {
-      scheduled.push({ fn, ms });
-      return setTimeout(fn, ms);
-    },
+    schedule,
     clear: clearTimeout,
   });
   let fired = false;

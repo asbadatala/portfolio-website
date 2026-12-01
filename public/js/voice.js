@@ -10,7 +10,11 @@ export const VOICE_GREETING_DELAY_MS = 1000;
 
 /**
  * Arms a one-shot greeting after the pickup animation; cancel or bump invalidates the wait.
- * @param {{ delayMs?: number, schedule?: typeof setTimeout, clear?: typeof clearTimeout }} [options]
+ * @param {{
+ *   delayMs?: number,
+ *   schedule?: (handler: () => void, timeout: number) => ReturnType<typeof setTimeout>,
+ *   clear?: typeof clearTimeout,
+ * }} [options]
  */
 export function createDelayedGreeting({ delayMs = VOICE_GREETING_DELAY_MS, schedule = setTimeout, clear = clearTimeout } = {}) {
   /** @type {ReturnType<typeof setTimeout> | null} */
