@@ -32,7 +32,7 @@
   --radius-pill: 999px;
   --motion: 150ms ease;
 
-  --panel-width: 480px;
+  --panel-width: 576px;
   /* The desk videos are 16:9 with the scene pillarboxed at this aspect ratio. */
   --scene-ar: 1.3214;
 }
@@ -102,7 +102,8 @@ button {
    The box keeps the scene's aspect ratio, so the videos' black bars stay cropped. */
 .desk-scene,
 .desk-floor {
-  --scene-w: max(108.54cqw, 128.64cqh);
+  /* Scene bottom is at 50cqh + scene-h * 0.4373; widen until that reaches 100cqh (no cream band). */
+  --scene-w: max(108.54cqw, 128.64cqh, calc(50cqh / 0.4373 * var(--scene-ar)));
   --scene-h: calc(var(--scene-w) / var(--scene-ar));
   position: absolute;
   left: calc(50cqw - var(--scene-w) * 0.5509);

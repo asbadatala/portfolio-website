@@ -2,6 +2,10 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-01: live site — favicon, desktop band, wider chat
+
+On production (~1024px desktop): the favicon was missing (port from open PR #4); a blank cream band showed below the desk scene and chat because the scene was shorter than the viewport; the chat panel should be 20% wider on desktop (576px, not 480px). Mobile sheet width unchanged. Acceptance tests should cover viewport fill and favicon links.
+
 ## 2026-12-01: HTML and CSS relative paths must still be checked
 
 CTO, after verifying voice mode on production. `scripts/check-site.mjs` treated only `/…` and `./…` as paths. That is right for JS, where quoted prose such as `from "All commands"` is not a file, but it also skipped HTML and CSS references like `img/a.png` and `../x.html`. The narrow rule stays on the JS patterns. HTML and CSS relative paths are checked again.

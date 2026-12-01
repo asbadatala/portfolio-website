@@ -11,6 +11,44 @@ async function boxOf(locator) {
   return box;
 }
 
+test('every page links a favicon that resolves', async ({ page }) => {
+  for (const path of ['/', '/blogs.html', '/blog/streaming-voice-ai-pipeline.html', '/blog/productivity-tools-2026.html']) {
+    await page.goto(path);
+    const icon = page.locator('head link[rel="icon"]').first();
+    await expect(icon).toHaveAttribute('href', /.+/);
+    const href = await icon.getAttribute('href');
+    const res = await page.request.get(href ?? '');
+    expect(res.ok()).toBe(true);
+  }
+});
+
+test('on desktop the desk scene and chat panel fill the viewport with no bottom gap', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await installMocks(page);
+  await openHome(page);
+
+  const layout = await page.evaluate(() => {
+    const scene = document.querySelector('.desk-scene');
+    const panel = document.querySelector('#panel');
+    if (!scene || !panel) throw new Error('missing layout nodes');
+    const sceneBox = scene.getBoundingClientRect();
+    const panelBox = panel.getBoundingClientRect();
+    const vh = window.innerHeight;
+    return {
+      scrollH: document.documentElement.scrollHeight,
+      sceneGap: vh - sceneBox.bottom,
+      panelGap: vh - panelBox.bottom,
+      panelWidth: panelBox.width,
+    };
+  });
+
+  expect(layout.scrollH).toBeLessThanOrEqual(720 + 1);
+  expect(layout.sceneGap).toBeLessThanOrEqual(1);
+  expect(layout.panelGap).toBeLessThanOrEqual(1);
+  expect(layout.panelWidth).toBeGreaterThan(570);
+  expect(layout.panelWidth).toBeLessThan(582);
+});
+
 test('there is no top icon bar, and the greeting introduces Ankit', async ({ page }) => {
   await installMocks(page);
   await openHome(page);
