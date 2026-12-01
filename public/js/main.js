@@ -37,6 +37,8 @@ const sheet = createSheet({
 
 createChat({
   messages: byId('chat-messages'),
+  tryAsking: byId('try-asking'),
+  live: byId('chat-live'),
   form: /** @type {HTMLFormElement} */ (byId('chat-form')),
   input,
   sendBtn: /** @type {HTMLButtonElement} */ (byId('chat-send-btn')),
