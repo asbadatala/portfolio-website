@@ -120,7 +120,11 @@ website/
 │   ├── content/portfolio.json   # Projects, résumé text and profile links (browser and API)
 │   ├── css/home.css             # Homepage tokens, layout and bottom sheet
 │   ├── js/                      # Homepage ES modules (no build step)
-│   │   ├── main.js              # Boot and wiring
+│   │   ├── main.js              # Boot, wiring and ?view= deep links
+│   │   ├── store.js             # UI state and its one reducer
+│   │   ├── actions.js           # Action registry and runAction()
+│   │   ├── overlays/resume.js   # Résumé sheet on the desk
+│   │   ├── overlays/settle.js   # Waits for an overlay's transition
 │   │   ├── chat.js              # Text chat over /api/chat, Try asking, error bubbles
 │   │   ├── sse.js               # SSE line parser
 │   │   ├── voice.js             # Deepgram voice engine
