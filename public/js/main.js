@@ -178,7 +178,7 @@ document.addEventListener('keydown', (e) => {
   runAction('close_overlay', {}, { source: 'click', label: 'Esc' });
 });
 
-// Must match the preload's crossorigin="anonymous", or the browser fetches the file twice.
+// 'same-origin' is fetch()'s default; it is spelled out to stay in step with the preload's crossorigin="anonymous".
 fetch('/content/portfolio.json', { credentials: 'same-origin' })
   .then((response) => {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
