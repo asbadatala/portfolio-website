@@ -133,7 +133,8 @@ website/
 │   │   ├── overlays/projects.js # Projects grid on the desk
 │   │   ├── overlays/modality.js # aria-modal and chat inert below 1024px
 │   │   ├── overlays/settle.js   # Waits for an overlay's transition
-│   │   ├── chat.js              # Text chat, tool-call turns and continuations, Try asking, error bubbles
+│   │   ├── chat.js              # Text chat, tool-call turns and continuations, error bubbles
+│   │   ├── suggestions.js       # Try asking: suggestions per desk state, with fallback actions
 │   │   ├── sse.js               # SSE line parser
 │   │   ├── voice.js             # Deepgram voice engine
 │   │   ├── desk.js              # Desk videos (typing, call answer/end)
@@ -174,7 +175,7 @@ CI (`.github/workflows/ci.yml`) runs these on every pull request; run them local
 |---|---|
 | `npm run lint` | eslint over `public/js/`, `scripts/` and `tests/js/` |
 | `npm run typecheck` | `tsc --checkJs` against the JSDoc types |
-| `npm test` | `node --test` over `tests/js/**/*.test.js`, including the browser's tool-call turn loop against scripted SSE responses |
+| `npm test` | `node --test` over `tests/js/**/*.test.js`, including the browser's tool-call turn loop against scripted SSE responses and each suggestion's fallback through the real registry |
 | `npm run check:site` | every local `src`, `href`, CSS `url()` and module import under `public/` resolves, every JSON file there parses, and `public/content/portfolio.json` passes `scripts/content-rules.mjs` with every site path it names resolving |
 | `npm run check` | all four above |
 | `ruff check .` | Python lint |

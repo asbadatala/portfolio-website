@@ -8,6 +8,7 @@ import { createResumeOverlay } from './overlays/resume.js';
 import { afterTransition } from './overlays/settle.js';
 import { createSheet, SHEET_QUERY } from './sheet.js';
 import { createStore, reducer } from './store.js';
+import { createSuggestions, suggestionsFor } from './suggestions.js';
 import { deepLinkCalls, viewParams } from './views.js';
 import { createVoice } from './voice.js';
 
@@ -61,6 +62,7 @@ const chat = createChat({
   getState: store.getState,
   eventsSent: (count) => store.dispatch({ type: 'events/sent', count }),
   runTool: (call) => runAction(call.name, call.arguments, { source: 'llm' }),
+  runFallback: ({ action, args }) => runAction(action, args, { source: 'fallback' }),
   describeLink: (target) => (content ? linkName(content, target) : target),
   openLink: (target) => runAction('open_link', { target }, { source: 'click' }),
   notify: notice.show,
@@ -68,6 +70,12 @@ const chat = createChat({
 });
 
 input.addEventListener('focus', sheet.expand);
+
+const suggestions = createSuggestions({
+  list: byId('suggestions'),
+  onPick: ({ text, fallback }) => chat.ask(text, fallback),
+});
+suggestions.show(suggestionsFor(store.getState()));
 
 const voice = createVoice({
   waveform: byId('voice-waveform'),
@@ -162,6 +170,7 @@ store.subscribe((state, previous) => {
   }
   if (state.overlay !== previous.overlay) {
     deskEl.dataset.overlay = state.overlay.kind;
+    suggestions.show(suggestionsFor(state));
     syncOverlayModality();
   }
   if (state.overlay !== previous.overlay || state.focusedProject !== previous.focusedProject) syncViewParams(state);

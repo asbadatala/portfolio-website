@@ -3,6 +3,7 @@ import { parseSse, SSE_DONE } from './sse.js';
 /** @typedef {import('./store.js').UiState} UiState */
 /** @typedef {import('./store.js').QuietEvent} QuietEvent */
 /** @typedef {import('./actions.js').ActionResult} ActionResult */
+/** @typedef {import('./suggestions.js').Fallback} Fallback */
 /** @typedef {{id: string, name: string, arguments: Record<string, string>}} ToolCall */
 /**
  * A call and the browser's result, as a continuation sends it back.
@@ -105,6 +106,20 @@ export async function runTurn({ message, sessionId, post, getState, eventsSent, 
   }
 }
 
+/**
+ * The suggestion fallback a finished turn should run: only when the turn failed
+ * (not when the visitor stopped it) and no action already ran during it.
+ * @param {Fallback | null} fallback
+ * @param {{failed: boolean, acted: boolean}} turn
+ * @returns {Fallback | null}
+ */
+export function fallbackToRun(fallback, { failed, acted }) {
+  return fallback && failed && !acted ? fallback : null;
+}
+
+/** Live-region entries kept; older ones have been read and only add clutter. */
+const LIVE_ENTRIES = 3;
+
 /** @typedef {'server' | 'offline' | 'timeout' | 'rate-limit' | 'too-long'} ChatErrorKind */
 
 /** @type {Record<ChatErrorKind, {text: string, retry: boolean}>} */
@@ -165,6 +180,7 @@ const CHECK_ICON =
  * @property {() => UiState} getState
  * @property {(count: number) => void} eventsSent
  * @property {(call: ToolCall) => Promise<ActionResult>} runTool  Runs an LLM tool call through the registry
+ * @property {(fallback: Fallback) => Promise<ActionResult>} runFallback  Runs a suggestion's fallback through the registry
  * @property {(target: string) => string} describeLink  e.g. "LinkedIn" for `linkedin`
  * @property {(target: string) => void} openLink  Runs `open_link` as the visitor's own click
  * @property {(message: string, durationMs?: number) => void} notify
@@ -183,6 +199,7 @@ export function createChat({
   getState,
   eventsSent,
   runTool,
+  runFallback,
   describeLink,
   openLink,
   notify,
@@ -198,13 +215,16 @@ export function createChat({
     messages.scrollTop = messages.scrollHeight;
   }
 
-  /** @param {string} text */
+  /**
+   * Each announcement is a new node, so screen readers read identical replies again
+   * and an error followed by a tool step reads both, in order.
+   * @param {string} text
+   */
   function announce(text) {
-    live.textContent = '';
-    // A fresh text node after clearing makes screen readers re-read identical replies.
-    requestAnimationFrame(() => {
-      live.textContent = text;
-    });
+    const entry = document.createElement('p');
+    entry.textContent = text;
+    live.appendChild(entry);
+    while (live.childElementCount > LIVE_ENTRIES) live.firstElementChild?.remove();
   }
 
   /** @param {boolean} streaming */
@@ -241,8 +261,11 @@ export function createChat({
   /**
    * @param {ChatErrorKind} kind
    * @param {string} failedMessage
+   * @param {Fallback | null} fallback  Carried into the retry
+   * @returns {() => void}  Drops the fallback from the retry, once it has run
    */
-  function addError(kind, failedMessage) {
+  function addError(kind, failedMessage, fallback) {
+    let retryFallback = fallback;
     const { text, retry } = friendlyError(kind);
     const bubble = createBubble(false);
     bubble.classList.add('bubble-error');
@@ -257,12 +280,15 @@ export function createChat({
       btn.addEventListener('click', () => {
         if (isStreaming) return;
         bubble.remove();
-        send(failedMessage, { echo: false });
+        send(failedMessage, { echo: false, fallback: retryFallback });
       });
       bubble.appendChild(btn);
     }
     announce(text);
     scrollToEnd();
+    return () => {
+      retryFallback = null;
+    };
   }
 
   /**
@@ -297,6 +323,7 @@ export function createChat({
     label.textContent = text;
     chip.appendChild(label);
     messages.insertBefore(chip, tryAsking);
+    announce(`Done: ${text}`);
     scrollToEnd();
   }
 
@@ -316,9 +343,10 @@ export function createChat({
 
   /**
    * @param {string} message
-   * @param {{echo?: boolean}} [options]  `echo: false` resends without a new visitor bubble
+   * @param {{echo?: boolean, fallback?: Fallback | null}} [options]  `echo: false` resends without a
+   *   new visitor bubble; `fallback` runs through the registry if the turn fails
    */
-  async function send(message, { echo = true } = {}) {
+  async function send(message, { echo = true, fallback = null } = {}) {
     setStreamingMode(true);
     const requestController = new AbortController();
     abortController = requestController;
@@ -342,6 +370,13 @@ export function createChat({
       }, CHAT_STALL_TIMEOUT_MS);
     };
     resetStallTimer();
+    // Set from callbacks, so held in an object TypeScript won't narrow.
+    const turn = { acted: false, failed: false, dropRetryFallback: () => {} };
+    /** @param {ChatErrorKind} kind */
+    const fail = (kind) => {
+      turn.failed = true;
+      turn.dropRetryFallback = addError(kind, message, fallback);
+    };
 
     try {
       const outcome = await runTurn({
@@ -373,34 +408,56 @@ export function createChat({
           hideTypingIndicator();
           // Text after the action goes in a new bubble below its chip.
           streamingBubble = null;
-          if (result.ok && result.status === 'needs_click' && result.url) {
-            addLinkBubble(call.arguments.target, result.url);
-          }
+          if (result.ok) turn.acted = true;
+          showLinkIfBlocked(call.arguments.target, result);
         },
       });
 
       hideTypingIndicator();
-      if (outcome.kind === 'stream-error') addError('server', message);
+      if (outcome.kind === 'stream-error') fail('server');
       else if (outcome.kind === 'http' && outcome.status === 429) {
-        addError('rate-limit', message);
+        fail('rate-limit');
         notify('Rate limit reached — please wait before sending another message', 6000);
-      } else if (outcome.kind === 'http') addError(outcome.status === 413 ? 'too-long' : 'server', message);
+      } else if (outcome.kind === 'http') fail(outcome.status === 413 ? 'too-long' : 'server');
     } catch (error) {
       hideTypingIndicator();
       const aborted = error instanceof Error && error.name === 'AbortError';
-      if (aborted && timedOut) addError('timeout', message);
-      else if (!aborted) addError('offline', message);
+      if (aborted && timedOut) fail('timeout');
+      else if (!aborted) fail('offline');
       // A visitor-initiated stop keeps whatever was streamed.
     } finally {
       clearTimeout(stallTimer);
       // Assigned in runTurn's callbacks, which TypeScript can't follow.
       const reply = /** @type {HTMLElement | null} */ (streamingBubble)?.textContent?.trim();
       if (reply) announce(reply);
-      setStreamingMode(false);
       abortController = null;
-      scrollToEnd();
       input.focus();
+      // After the input takes focus, so an overlay the fallback opens can move focus into itself.
+      const toRun = fallbackToRun(fallback, turn);
+      if (toRun) {
+        const result = await runFallback(toRun);
+        if (result.ok) turn.dropRetryFallback();
+        showLinkIfBlocked(toRun.args.target, result);
+      }
+      setStreamingMode(false);
+      scrollToEnd();
     }
+  }
+
+  /** @param {string | undefined} target @param {ActionResult} result */
+  function showLinkIfBlocked(target, result) {
+    if (target && result.ok && result.status === 'needs_click' && result.url) addLinkBubble(target, result.url);
+  }
+
+  /**
+   * Sends a suggestion's text as the visitor's message, with its fallback.
+   * @param {string} text
+   * @param {Fallback | null} fallback
+   */
+  function ask(text, fallback) {
+    if (isStreaming) return;
+    onSend?.();
+    send(text, { fallback });
   }
 
   sendBtn.addEventListener('click', (e) => {
@@ -419,14 +476,5 @@ export function createChat({
     send(message);
   });
 
-  tryAsking.addEventListener('click', (e) => {
-    const target = /** @type {HTMLElement} */ (e.target);
-    const question = target.closest('[data-question]')?.getAttribute('data-question');
-    if (question && !isStreaming) {
-      input.value = question;
-      form.requestSubmit();
-    }
-  });
-
-  return { addMessage, addToolStep };
+  return { addMessage, addToolStep, ask };
 }

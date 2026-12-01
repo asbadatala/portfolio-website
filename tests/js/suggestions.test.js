@@ -1,0 +1,119 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+import { createActions, registry, validateArgs } from '../../public/js/actions.js';
+import { createStore, initialState, reducer } from '../../public/js/store.js';
+import { SUGGESTIONS, suggestionsFor } from '../../public/js/suggestions.js';
+
+/** @typedef {import('../../public/js/actions.js').Content} Content */
+/** @typedef {import('../../public/js/store.js').Overlay} Overlay */
+
+/** @type {Content} */
+const content = JSON.parse(readFileSync(new URL('../../public/content/portfolio.json', import.meta.url), 'utf8'));
+
+/** @param {Overlay} overlay */
+const texts = (overlay) => suggestionsFor({ overlay }).map((s) => s.text);
+
+test('each desk state has the brief’s list, with the frame’s How Close row for the grid', () => {
+  assert.deepEqual(texts({ kind: 'none' }), [
+    'Open your résumé',
+    'Show me the AI projects',
+    'Take me to LinkedIn',
+    'Why should we hire Ankit?',
+  ]);
+  assert.deepEqual(texts({ kind: 'document', id: 'resume' }), [
+    'Summarize it in 3 lines',
+    'Show the projects behind it',
+    'Take me to LinkedIn',
+  ]);
+  assert.deepEqual(texts({ kind: 'projects', layout: 'grid' }), [
+    'How was this site built?',
+    'Tell me about How Close',
+    'Open the résumé',
+  ]);
+});
+
+test('an outlined card or voice mode doesn’t change the list', () => {
+  const grid = /** @type {const} */ ({ kind: 'projects', layout: 'grid' });
+  const base = suggestionsFor({ overlay: grid });
+  const state = { ...initialState, overlay: grid, focusedProject: 'how-close', mode: /** @type {const} */ ('voice') };
+  assert.equal(suggestionsFor(state), base);
+});
+
+test('every list has 3–4 unnumbered suggestions with a known icon', () => {
+  for (const [state, list] of Object.entries(SUGGESTIONS)) {
+    assert.ok(list.length >= 3 && list.length <= 4, state);
+    for (const { text, icon } of list) {
+      assert.doesNotMatch(text, /^\s*\d/, `${state}: ${text}`);
+      assert.ok(['document', 'folder', 'arrow', 'chat', 'lines'].includes(icon), `${state}: ${icon}`);
+    }
+  }
+});
+
+test('every fallback is a registry action with arguments the content allows', () => {
+  for (const list of Object.values(SUGGESTIONS)) {
+    for (const { text, fallback } of list) {
+      if (!fallback) continue;
+      const entry = registry[fallback.action];
+      assert.ok(entry, `${text}: ${fallback.action}`);
+      assert.equal(validateArgs(entry.params(content), fallback.args), null, text);
+    }
+  }
+});
+
+test('only the summary, which has nothing to show on the desk, lacks a fallback', () => {
+  const without = Object.values(SUGGESTIONS)
+    .flat()
+    .filter((s) => !s.fallback)
+    .map((s) => s.text);
+  assert.deepEqual(without, ['Summarize it in 3 lines']);
+});
+
+/**
+ * Runs a suggestion's fallback through the real registry, as the chat does when the LLM fails.
+ * @param {Overlay} overlay
+ * @param {string} text
+ */
+async function runFallback(overlay, text) {
+  const store = createStore(reducer, { ...initialState, overlay });
+  /** @type {string[]} */ const chips = [];
+  /** @type {string[]} */ const opened = [];
+  const { runAction } = createActions({
+    store,
+    getContent: () => content,
+    now: () => 0,
+    settle: async () => {},
+    openUrl: (url) => (opened.push(url), false),
+    downloadFile() {},
+    startVoice: async () => true,
+    endVoice() {},
+    showChip: (chip) => chips.push(chip),
+  });
+  const suggestion = suggestionsFor({ overlay }).find((s) => s.text === text);
+  const fallback = /** @type {import('../../public/js/suggestions.js').Fallback} */ (suggestion?.fallback);
+  const result = await runAction(fallback.action, fallback.args, { source: 'fallback' });
+  return { result, state: store.getState(), chips, opened };
+}
+
+test('a fallback acts, shows its chip and tells the next request what happened', async () => {
+  const { result, state, chips } = await runFallback({ kind: 'none' }, 'Open your résumé');
+  assert.equal(result.ok, true);
+  assert.deepEqual(state.overlay, { kind: 'document', id: 'resume' });
+  assert.deepEqual(chips, ['open_document("resume") · 0ms']);
+  assert.deepEqual(state.pendingEvents, [{ source: 'fallback', action: 'open_document', args: { id: 'resume' } }]);
+});
+
+test('the grid’s fallbacks outline the card the question is about', async () => {
+  const grid = /** @type {const} */ ({ kind: 'projects', layout: 'grid' });
+  assert.equal((await runFallback(grid, 'How was this site built?')).state.focusedProject, 'portfolio');
+  assert.equal((await runFallback(grid, 'Tell me about How Close')).state.focusedProject, 'how-close');
+  const resume = await runFallback(grid, 'Open the résumé');
+  assert.deepEqual(resume.state.overlay, { kind: 'document', id: 'resume' });
+});
+
+test('a blocked LinkedIn tab comes back as needs_click, for the chat to offer the link', async () => {
+  const { result, opened } = await runFallback({ kind: 'none' }, 'Take me to LinkedIn');
+  assert.deepEqual(opened, [content.profile.links.linkedin]);
+  assert.equal(result.ok && result.status, 'needs_click');
+});
