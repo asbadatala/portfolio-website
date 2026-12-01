@@ -2,6 +2,7 @@ import { createActions } from './actions.js';
 import { createChat } from './chat.js';
 import { createDesk } from './desk.js';
 import { createNotice } from './notice.js';
+import { syncModality } from './overlays/modality.js';
 import { createProjectsOverlay } from './overlays/projects.js';
 import { createResumeOverlay } from './overlays/resume.js';
 import { afterTransition } from './overlays/settle.js';
@@ -136,11 +137,16 @@ function syncViewParams(state) {
 }
 
 const mobile = window.matchMedia(SHEET_QUERY);
-// Below 1024px an overlay covers the whole screen, chat included.
-function syncPanelInert() {
-  panel.inert = mobile.matches && store.getState().overlay.kind !== 'none';
+function syncOverlayModality() {
+  syncModality({
+    fullScreen: mobile.matches,
+    overlayOpen: store.getState().overlay.kind !== 'none',
+    panel,
+    overlays: Object.values(overlayRoots),
+  });
 }
-mobile.addEventListener('change', syncPanelInert);
+mobile.addEventListener('change', syncOverlayModality);
+syncOverlayModality();
 
 store.subscribe((state, previous) => {
   if (state.mode !== previous.mode) {
@@ -151,7 +157,7 @@ store.subscribe((state, previous) => {
   }
   if (state.overlay !== previous.overlay) {
     deskEl.dataset.overlay = state.overlay.kind;
-    syncPanelInert();
+    syncOverlayModality();
   }
   if (state.overlay !== previous.overlay || state.focusedProject !== previous.focusedProject) syncViewParams(state);
 });
