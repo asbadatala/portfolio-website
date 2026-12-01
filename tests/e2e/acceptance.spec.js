@@ -31,7 +31,6 @@ async function shellLayout(page) {
     const panel = /** @type {HTMLElement} */ (document.querySelector('#panel')).getBoundingClientRect();
     const composer = /** @type {HTMLElement} */ (document.querySelector('#composer')).getBoundingClientRect();
     const footer = /** @type {HTMLElement} */ (document.querySelector('.panel-footer')).getBoundingClientRect();
-    const scene = /** @type {HTMLElement} */ (document.querySelector('.desk-scene')).getBoundingClientRect();
     const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing')).getBoundingClientRect();
     const coverBottom = Math.max(
       ...[...document.querySelectorAll('.desk-scene, .desk-floor')].map((el) => el.getBoundingClientRect().bottom),
