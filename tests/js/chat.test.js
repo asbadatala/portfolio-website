@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { friendlyError, MAX_TOOL_ROUNDS, runTurn, toolResult, uiStateForServer } from '../../public/js/chat.js';
+import { fallbackToRun, friendlyError, MAX_TOOL_ROUNDS, runTurn, toolResult, uiStateForServer } from '../../public/js/chat.js';
 import { initialState } from '../../public/js/store.js';
 
 /** @typedef {import('../../public/js/store.js').UiState} UiState */
@@ -160,6 +160,14 @@ test('an SSE error or a refused request ends the turn without running anything',
   assert.deepEqual(limited.outcome, { kind: 'http', status: 429 });
   assert.deepEqual(limited.sent, [], 'events stay queued for the next request');
   assert.deepEqual(limited.ran, []);
+});
+
+test('a suggestion’s fallback runs only when its turn failed and nothing else acted', () => {
+  const fallback = { action: 'open_document', args: { id: 'resume' } };
+  assert.equal(fallbackToRun(fallback, { failed: true, acted: false }), fallback);
+  assert.equal(fallbackToRun(fallback, { failed: false, acted: false }), null, 'the LLM answered');
+  assert.equal(fallbackToRun(fallback, { failed: true, acted: true }), null, 'a tool call already acted');
+  assert.equal(fallbackToRun(null, { failed: true, acted: false }), null, 'typed messages have none');
 });
 
 test('the desk and results are reported in the server’s shape', () => {

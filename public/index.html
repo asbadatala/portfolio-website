@@ -96,45 +96,11 @@
 
       <section class="try-asking" id="try-asking" aria-labelledby="try-asking-label">
         <h2 class="try-asking-label" id="try-asking-label">Try asking</h2>
-        <ul class="suggestions">
-          <li>
-            <button class="suggestion" type="button" data-question="Open your résumé">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z" />
-                <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
-              </svg>
-              <span>Open your résumé</span>
-            </button>
-          </li>
-          <li>
-            <button class="suggestion" type="button" data-question="Show me the AI projects">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z" />
-              </svg>
-              <span>Show me the AI projects</span>
-            </button>
-          </li>
-          <li>
-            <button class="suggestion" type="button" data-question="Take me to LinkedIn">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M7 17 17 7M7 7h10v10" />
-              </svg>
-              <span>Take me to LinkedIn</span>
-            </button>
-          </li>
-          <li>
-            <button class="suggestion" type="button" data-question="Why should we hire Ankit?">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-              </svg>
-              <span>Why should we hire Ankit?</span>
-            </button>
-          </li>
-        </ul>
+        <ul class="suggestions" id="suggestions"></ul>
       </section>
     </div>
 
-    <div class="sr-only" id="chat-live" aria-live="polite" aria-atomic="true"></div>
+    <div class="sr-only" id="chat-live" aria-live="polite"></div>
 
     <div class="composer" id="composer">
       <div class="notice" id="notice" role="status" hidden>
