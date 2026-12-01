@@ -23,6 +23,7 @@ test('projects follow frame 05 and Ankit’s answers', () => {
   assert.match(howClose.description, /3,415 data center sites/);
   assert.equal(howClose.links.visit, 'https://howclose.vercel.app');
   assert.equal(mobile.placeholder, true);
+  assert.equal(mobile.description, 'Coming soon');
   assert.deepEqual(mobile.links, {});
 });
 
@@ -47,6 +48,12 @@ test('reports unknown link kinds and non-https URLs', () => {
     'profile.links.github must be an https:// URL or a site path',
     'projects[0].links.video is not one of visit, demo, blog, code',
   ]);
+});
+
+test('reports unfilled template text', () => {
+  const data = copy();
+  data.projects[2].description = '[ONE-LINE DESCRIPTION]';
+  assert.deepEqual(validatePortfolio(data), ['projects[2].description is unfilled template text']);
 });
 
 test('reports a project with neither an image nor a placeholder', () => {

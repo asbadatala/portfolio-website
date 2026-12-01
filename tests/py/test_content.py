@@ -41,6 +41,11 @@ def test_reports_duplicate_ids_and_bad_links(portfolio):
     ]
 
 
+def test_reports_unfilled_template_text(portfolio):
+    portfolio["projects"][2]["description"] = "[ONE-LINE DESCRIPTION]"
+    assert validate_portfolio(portfolio) == ["projects[2].description is unfilled template text"]
+
+
 def test_reports_missing_fields(portfolio):
     portfolio["projects"][2]["image"] = {}
     del portfolio["projects"][2]["title"]
@@ -80,8 +85,12 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
         "Links: visit https://ankitsdesk.vercel.app; blog /blog/streaming-voice-ai-pipeline.html; "
         "code https://github.com/asbadatala/portfolio-website" in prompt
     )
-    assert '- Building a Mobile App (id "mobile-app") · In progress · placeholder card' in prompt
-    assert "Never tie it to MemoryLane or any other project: if asked about it, say the app is coming soon." in prompt
+    assert (
+        '- Building a Mobile App (id "mobile-app") · In progress: Coming soon. No details are public yet. '
+        "When asked about it, say it's coming soon, in those words, and add nothing else about it. "
+        "Never tie it to MemoryLane or any other project." in prompt
+    )
+    assert "placeholder" not in prompt.lower()
     assert "[ONE-LINE DESCRIPTION]" not in prompt
     assert "Links: none yet" in prompt
     assert "linkedin https://www.linkedin.com/in/ankit-badatala/" in prompt
@@ -91,5 +100,15 @@ def test_voice_prompt_reads_the_mobile_app_project_as_the_card(portfolio):
     prompt = render("voice_prompt.j2", portfolio)
     assert (
         "“The mobile app project” means the site’s mobile-app card, which is coming soon. "
-        "Bring up MemoryLane only when asked about past work." in prompt
+        "Bring up MemoryLane only when the visitor asks about past or Android work." in prompt
     )
+
+
+def test_chat_prompt_says_coming_soon_and_keeps_memorylane_to_past_work(portfolio):
+    prompt = render("speaker_prompt.j2", portfolio)
+    assert (
+        "\"The mobile app project\" means the site's mobile-app card: say it's coming soon, in those words. "
+        "Bring up MemoryLane only when the visitor asks about past or Android work." in prompt
+    )
+    assert "never call a card a stand-in, template or example" in prompt
+    assert "placeholder" not in prompt.lower()
