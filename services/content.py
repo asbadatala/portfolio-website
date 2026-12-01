@@ -17,6 +17,7 @@ PROFILE_LINK_KEYS = ("site", "linkedin", "github", "spotify")
 PROJECT_LINK_KEYS = ("visit", "demo", "blog", "code")
 PROJECT_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+TEMPLATE_TEXT = re.compile(r"^\s*\[.*\]\s*$")
 
 
 class ContentError(ValueError):
@@ -113,6 +114,8 @@ def validate_portfolio(data) -> list[str]:
             seen.add(pid)
         for key in ("title", "status", "description"):
             need_text(project, key, where)
+            if _text(project.get(key)) and TEMPLATE_TEXT.match(project[key]):
+                errors.append(f"{where}.{key} is unfilled template text")
         if "placeholder" in project and not isinstance(project["placeholder"], bool):
             errors.append(f"{where}.placeholder must be true or false")
         image = project.get("image")

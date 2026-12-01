@@ -5,6 +5,7 @@ export const PROFILE_LINK_KEYS = ['site', 'linkedin', 'github', 'spotify'];
 export const PROJECT_LINK_KEYS = ['visit', 'demo', 'blog', 'code'];
 const PROJECT_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+const TEMPLATE_TEXT = /^\s*\[.*\]\s*$/;
 
 /** @param {unknown} value @returns {value is string} */
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
@@ -104,7 +105,12 @@ export function validatePortfolio(data) {
     if (typeof id !== 'string' || !PROJECT_ID.test(id)) errors.push(`${where}.id must be lowercase kebab-case`);
     else if (seen.has(id)) errors.push(`${where}.id "${id}" is a duplicate`);
     else seen.add(id);
-    for (const key of ['title', 'status', 'description']) needText(project, key, where);
+    for (const key of ['title', 'status', 'description']) {
+      needText(project, key, where);
+      if (isText(project[key]) && TEMPLATE_TEXT.test(project[key])) {
+        errors.push(`${where}.${key} is unfilled template text`);
+      }
+    }
     if ('placeholder' in project && typeof project.placeholder !== 'boolean') {
       errors.push(`${where}.placeholder must be true or false`);
     }

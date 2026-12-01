@@ -6,7 +6,7 @@ Documents:
 Projects ({{ portfolio.projects | length }}):
 {%- for project in portfolio.projects %}
 - {{ project.title }} (id "{{ project.id }}") · {{ project.status }}
-{%- if project.placeholder %} · placeholder card with no details yet; don't describe it beyond its title and status. Never tie it to MemoryLane or any other project: if asked about it, say the app is coming soon. MemoryLane may still be mentioned on its own as a past Android project when CONTEXT supports it.
+{%- if project.placeholder %}: {{ project.description }}. No details are public yet. When asked about it, say it's coming soon, in those words, and add nothing else about it. Never tie it to MemoryLane or any other project.
 {%- else %}: {{ project.description }}
 {%- endif %}
   Links: {% for kind, url in project.links.items() %}{{ kind }} {{ url }}{% if not loop.last %}; {% endif %}{% else %}none yet{% endfor %}
