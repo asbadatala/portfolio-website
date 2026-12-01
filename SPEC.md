@@ -12,8 +12,8 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 | 1 | Layout: desk left, 480px panel right, bottom sheet below 1024px | Done (PR 2) |
 | 2 | Visual tokens and fonts | Done (PR 2) |
 | 3 | Chat panel anatomy | Done (PR 3); the tool-step chip exists since PR 5 and first shows for LLM tool calls (PR 7) and slash commands (PR 9) |
-| 4 | One action registry and UI store | Done (PR 5): `open_document`, `close_overlay`, `open_link`, `download`, `start_voice`, `end_voice`; `show_projects` and `focus_project` join with the grid in PR 6 |
-| 5 | Overlays: résumé sheet and projects grid | Résumé done (PR 5); projects grid in PR 6 |
+| 4 | One action registry and UI store | Done (PR 5); `show_projects` and `focus_project` joined with the grid (PR 6) |
+| 5 | Overlays: résumé sheet and projects grid | Done: résumé (PR 5), projects grid (PR 6) |
 | 5a | Content as data (`public/content/portfolio.json`) | Done (PR 4); the browser reads it from PR 5 |
 | 6 | State-aware suggestions | Not started |
 | 7 | Slash commands | Not started |
@@ -30,7 +30,8 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 - **Rate limits:** per IP, Redis-backed. Chat and voice 20/min, token 5/min.
 - **Content (since PR 4):** `public/content/portfolio.json` holds the profile links, the résumé text (transcribed from the PDF) and the three project cards. `services/content.py` loads and validates it, and both system prompts list its projects, documents and links. Since PR 5 the browser fetches it too, for the résumé sheet and the registry's enums.
 - **Résumé (since PR 5):** `/?view=resume` opens frame 02's paper sheet over a faded desk, with the PDF's full text in a scrolling body, the LinkedIn and GitHub links, Download PDF and Put it back. Opening it moves focus into it; Esc, Put it back (or × below 1024px) closes it and returns focus. Nothing in the panel opens it yet without the LLM: LLM tool calls arrive in PR 7, suggestion fallbacks in PR 8 and `/resume` in PR 9. The "Talk to the agent" pill, the mic and End call now run `start_voice` / `end_voice` through the registry.
-- **Other pages:** `projects.html` (3D carousel), `blogs.html` and two blog posts.
+- **Projects (since PR 6):** `/?view=projects` opens frame 05's grid over the blurred desk: "Projects" with its count, Back to desk, and one card per project in `portfolio.json`, at 3, 2 or 1 columns by desk width. Pills are real links, and only the ones a project has appear (Visit, Blog and Code on the portfolio card, Visit on How Close, none on the mobile app, which says "Coming soon"). A plain click on a pill runs `open_link` and queues a quiet event such as `Blog on project "portfolio"`. `&project=<id>` outlines that card through `focus_project`. Opening moves focus into the grid; Esc or Back to desk closes it and returns focus. Below 1024px it is full screen with a sticky header. Below 1024px both overlays are `aria-modal`, and the chat is inert while one is open. As with the résumé, nothing in the panel opens the grid without the LLM until PRs 7–9.
+- **Other pages:** `blogs.html` and two blog posts. `/projects.html` (the old 3D carousel) redirects to `/?view=projects`, and the three unlinked `projects/*.html` pages are gone (PR 6).
 
 ## Target behaviour
 

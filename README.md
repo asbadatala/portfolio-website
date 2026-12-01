@@ -120,10 +120,13 @@ website/
 │   ├── content/portfolio.json   # Projects, résumé text and profile links (browser and API)
 │   ├── css/home.css             # Homepage tokens, layout and bottom sheet
 │   ├── js/                      # Homepage ES modules (no build step)
-│   │   ├── main.js              # Boot, wiring and ?view= deep links
+│   │   ├── main.js              # Boot and wiring
+│   │   ├── views.js             # ?view= and &project= deep links
 │   │   ├── store.js             # UI state and its one reducer
 │   │   ├── actions.js           # Action registry and runAction()
 │   │   ├── overlays/resume.js   # Résumé sheet on the desk
+│   │   ├── overlays/projects.js # Projects grid on the desk
+│   │   ├── overlays/modality.js # aria-modal and chat inert below 1024px
 │   │   ├── overlays/settle.js   # Waits for an overlay's transition
 │   │   ├── chat.js              # Text chat over /api/chat, Try asking, error bubbles
 │   │   ├── sse.js               # SSE line parser
@@ -131,16 +134,15 @@ website/
 │   │   ├── desk.js              # Desk videos (typing, call answer/end)
 │   │   ├── sheet.js             # Bottom sheet below 1024px
 │   │   └── notice.js            # In-panel status line
-│   ├── projects.html            # Projects showcase
 │   ├── blogs.html               # Blog listing
 │   ├── blog/                    # Blog posts
-│   ├── styles.css               # Blog and projects page styles
+│   ├── styles.css               # Blog page styles
 │   └── components/              # Reusable JS (social links, back button)
 ├── data_ingestion/
 │   ├── build_embeddings_upstash.py  # Markdown chunking + embedding pipeline
 │   └── documents/               # Source markdown files
 ├── requirements.txt
-└── vercel.json
+└── vercel.json                  # Function config, /projects.html redirect, cron
 ```
 
 ## Development
@@ -171,7 +173,7 @@ CI (`.github/workflows/ci.yml`) runs these on every pull request; run them local
 | `npm run check:site` | every local `src`, `href`, CSS `url()` and module import under `public/` resolves, every JSON file there parses, and `public/content/portfolio.json` passes `scripts/content-rules.mjs` with every site path it names resolving |
 | `npm run check` | all four above |
 | `ruff check .` | Python lint |
-| `pytest` | `tests/py/`: an `api.index` import smoke test and respx-mocked tests of the chat and voice streams, and the content loader and prompt rendering; no network or secrets needed |
+| `pytest` | `tests/py/`: an `api.index` import smoke test and respx-mocked tests of the chat and voice streams, the content loader and prompt rendering, and the `/projects.html` redirect; no network or secrets needed |
 
 Product behaviour is specified in [SPEC.md](SPEC.md), design decisions are in [DECISIONS.md](DECISIONS.md), and review feedback is in [FEEDBACK.md](FEEDBACK.md).
 
