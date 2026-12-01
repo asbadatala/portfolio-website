@@ -178,7 +178,8 @@ document.addEventListener('keydown', (e) => {
   runAction('close_overlay', {}, { source: 'click', label: 'Esc' });
 });
 
-fetch('/content/portfolio.json')
+// Must match the preload's crossorigin="anonymous", or the browser fetches the file twice.
+fetch('/content/portfolio.json', { credentials: 'same-origin' })
   .then((response) => {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response.json();
