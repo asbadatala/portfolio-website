@@ -11,7 +11,7 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 | 0 | CI, tests and docs | Done (PR 1) |
 | 1 | Layout: desk left, 480px panel right, bottom sheet below 1024px | Done (PR 2) |
 | 2 | Visual tokens and fonts | Done (PR 2) |
-| 3 | Chat panel anatomy | Not started |
+| 3 | Chat panel anatomy | Done (PR 3); tool-step chips land with the registry in PR 5 |
 | 4 | One action registry and UI store | Not started |
 | 5 | Overlays: résumé sheet and projects grid | Not started |
 | 5a | Content as data (`public/content/portfolio.json`) | Not started |
@@ -23,7 +23,7 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 
 ## Current site
 
-- **Homepage (since PR 2):** the desk-scene video on the left and a 480px chat panel on the right, which becomes a bottom sheet below 1024px. The top icon bar and title are gone. Chat and voice behave as before: "Talk to the agent" (or the input's mic) starts the existing voice call, and the call controls replace the input while it runs. Before PR 2 the homepage had a top icon bar (chat, call, files, résumé, download, GitHub, LinkedIn, Spotify) and a floating chat panel.
+- **Homepage (since PR 2):** the desk-scene video on the left and a 480px chat panel on the right, which becomes a bottom sheet below 1024px. The top icon bar and title are gone. Since PR 3 the panel opens with frame 01's greeting and "Try asking" list; suggestions send their text as the visitor's message, finished replies are announced through a polite live region, and failures show a friendly error bubble with "Try again". Chat and voice behave as before: "Talk to the agent" (or the input's mic) starts the existing voice call, and the call controls replace the input while it runs. Before PR 2 the homepage had a top icon bar (chat, call, files, résumé, download, GitHub, LinkedIn, Spotify) and a floating chat panel.
 - **Chat:** `POST /api/chat` streams SSE (`{"content"}`, `{"error"}`, `[DONE]`) from gpt-4.1 with Upstash Vector retrieval. The browser parses it with `public/js/sse.js`.
 - **Voice:** the browser talks to Deepgram Flux (speech-to-text) and Aura (text-to-speech) directly, using 60-second keys from `GET /api/deepgram-token`. `POST /api/voice/chat` streams plain text from gpt-4o-mini.
 - **Sessions:** Upstash Redis keeps the last 10 messages per session for 1 hour, shared by chat and voice.

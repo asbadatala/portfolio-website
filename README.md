@@ -118,7 +118,7 @@ website/
 │   ├── css/home.css             # Homepage tokens, layout and bottom sheet
 │   ├── js/                      # Homepage ES modules (no build step)
 │   │   ├── main.js              # Boot and wiring
-│   │   ├── chat.js              # Text chat over /api/chat
+│   │   ├── chat.js              # Text chat over /api/chat, Try asking, error bubbles
 │   │   ├── sse.js               # SSE line parser
 │   │   ├── voice.js             # Deepgram voice engine
 │   │   ├── desk.js              # Desk videos (typing, call answer/end)
