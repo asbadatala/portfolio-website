@@ -32,7 +32,8 @@
   --radius-pill: 999px;
   --motion: 150ms ease;
 
-  --panel-width: 480px;
+  /* ~38% of viewport at laptop widths; 480px floor at 1024px. */
+  --panel-width: clamp(480px, 38vw, 100vw);
   /* The desk videos are 16:9 with the scene pillarboxed at this aspect ratio. */
   --scene-ar: 1.3214;
 }
@@ -52,13 +53,24 @@ body {
   margin: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--panel-width);
-  height: 100vh;
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-rows: 0;
+  align-items: stretch;
+  min-height: 100vh;
+  min-height: 100dvh;
   height: 100dvh;
   overflow: hidden;
   background: var(--panel);
   color: var(--ink);
   font: 500 13px/1.55 var(--font-ui);
   -webkit-font-smoothing: antialiased;
+}
+
+body > :not(.desk):not(.panel) {
+  grid-column: 1 / -1;
+  min-height: 0;
+  max-height: 0;
+  overflow: hidden;
 }
 
 button,
@@ -91,18 +103,24 @@ button {
 /* ---------- Desk ---------- */
 
 .desk {
+  grid-row: 1;
+  grid-column: 1;
   position: relative;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
   overflow: hidden;
   container: desk / size;
   background: var(--floor);
 }
 
 /* Sized and placed as in frame 01 (960x810 desk: 1042px wide at -94px, -39px).
-   The box keeps the scene's aspect ratio, so the videos' black bars stay cropped. */
+   The box keeps the scene's aspect ratio, so the videos' black bars stay cropped.
+   --scene-w-fill is the width whose bottom edge lands on the desk bottom. */
 .desk-scene,
 .desk-floor {
-  --scene-w: max(108.54cqw, 128.64cqh);
+  --scene-w-fill: calc(50cqh / 0.4373 * var(--scene-ar));
+  --scene-w: max(108.54cqw, var(--scene-w-fill));
   --scene-h: calc(var(--scene-w) / var(--scene-ar));
   position: absolute;
   left: calc(50cqw - var(--scene-w) * 0.5509);
@@ -132,6 +150,26 @@ button {
 .desk-floor-right {
   left: calc(50cqw + var(--scene-w) * 0.4491);
   transform: scaleX(-1);
+}
+
+/* The stage is the desk column (cqw/cqh), not the viewport. One scale moves the
+   video, poster, mask, and mirrors together. 0.70 is the furthest zoom allowed;
+   the other terms stop sooner wherever the frame would leave the column.
+   .desk clips anything past the column. */
+@media (min-width: 1024px) {
+  .desk-stage {
+    position: absolute;
+    inset: 0;
+    transform-origin: center;
+    --sw: max(108.54cqw, calc(50cqh / 0.4373 * var(--scene-ar)));
+    --sh: calc(var(--sw) / var(--scene-ar));
+    --s-left: tan(atan2(100cqw, calc(1.1018 * var(--sw))));
+    --s-top: tan(atan2(100cqh, calc(1.1254 * var(--sh))));
+    --s-corner-y: tan(atan2(100cqh, calc(0.8746 * var(--sh))));
+    --s-corner-x: tan(atan2(100cqw, calc(0.8982 * var(--sw))));
+    --scene-zoom: max(0.70, var(--s-left), var(--s-top), min(var(--s-corner-y), var(--s-corner-x)));
+    transform: scale(var(--scene-zoom));
+  }
 }
 
 .desk-video {
@@ -615,9 +653,12 @@ button {
 /* ---------- Panel ---------- */
 
 .panel {
+  grid-row: 1;
+  grid-column: 2;
   display: flex;
   flex-direction: column;
   min-height: 0;
+  height: 100%;
   background: var(--panel);
   border-left: 1px solid var(--border);
 }
@@ -774,7 +815,7 @@ button {
 }
 
 .bubble {
-  max-width: calc(100% - 25px);
+  max-width: min(70ch, calc(100% - 25px));
   padding: 14px 16px;
   border-radius: var(--radius-bubble);
   line-height: 21px;
@@ -1518,6 +1559,16 @@ button {
 @media (max-width: 1023.98px) {
   body {
     display: block;
+    height: auto;
+    grid-template-rows: none;
+  }
+
+  .desk {
+    height: auto;
+  }
+
+  .panel {
+    height: auto;
   }
 
   .desk {
