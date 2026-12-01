@@ -187,9 +187,7 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
     tokenRefreshTimer = setTimeout(async () => {
       if (!isInCall) return;
       try {
-        console.log('Refreshing Deepgram token...');
         deepgramToken = await getDeepgramToken();
-        console.log('Token refreshed successfully');
         scheduleTokenRefresh();
       } catch (e) {
         console.error('Token refresh failed:', e);
@@ -213,7 +211,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
       micAnalyser.smoothingTimeConstant = 0.8;
       audioContext.createMediaStreamSource(stream).connect(micAnalyser);
       micDataArray = new Uint8Array(micAnalyser.frequencyBinCount);
-      console.log('Mic analyser setup complete');
     } catch (e) {
       console.error('Failed to setup mic analyser:', e);
     }
@@ -310,11 +307,9 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
         stopWaveformAnimation();
         stopSpeakingSimulation();
       }
-      console.log('Microphone muted');
     } else {
       waveform.classList.remove('muted');
       updateWaveformState(voiceState);
-      console.log('Microphone unmuted');
     }
   }
 
@@ -384,7 +379,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
         eager_eot_threshold: '0.4',
         eot_timeout_ms: '6000',
       });
-      console.log('Connecting to Deepgram STT...');
       connectionStats.sttConnectionsCreated++;
       connectionStats.lastSTTConnect = Date.now();
 
@@ -393,7 +387,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
       connectionStats.sttConnections++;
 
       socket.onopen = () => {
-        console.log(`Deepgram STT connected (total STT connections created: ${connectionStats.sttConnectionsCreated})`);
         voiceState = 'listening';
         updateWaveformState('listening');
         resolve(undefined);
@@ -401,7 +394,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
       socket.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          console.log(`STT message: ${data.type}`);
           handleSTTMessage(data);
         } catch (e) {
           console.error('Error parsing STT message:', e);
@@ -412,8 +404,7 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
         connectionStats.sttConnections = Math.max(0, connectionStats.sttConnections - 1);
         reject(new Error('Failed to connect to speech recognition'));
       };
-      socket.onclose = (event) => {
-        console.log(`STT WebSocket closed (code: ${event.code}, total STT connections created: ${connectionStats.sttConnectionsCreated})`);
+      socket.onclose = () => {
         connectionStats.sttConnections = Math.max(0, connectionStats.sttConnections - 1);
         if (sttSocket === socket) sttSocket = null;
       };
@@ -432,13 +423,10 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
     if (data.type !== 'TurnInfo') return;
     const event = data.event;
     const transcript = data.transcript || '';
-    console.log(`STT TurnInfo: ${event} - "${transcript.substring(0, 50)}..."`);
     if (transcript.trim() || event === 'StartOfTurn') markCallActivity();
 
     if (event === 'EndOfTurn' && transcript.trim()) {
-      console.log('End of turn:', transcript);
       if (isProcessingResponse) {
-        console.log('Already processing, ignoring duplicate EndOfTurn');
         return;
       }
       voiceState = 'processing';
@@ -449,7 +437,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
       processAndSpeak(transcript);
     } else if (event === 'StartOfTurn' || event === 'SpeechStarted') {
       if (voiceState === 'speaking') {
-        console.log('Interruption detected');
         audioInterrupted = true;
         stopAudioPlayback();
         closeTTS();
@@ -468,13 +455,11 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
     const startTime = Date.now();
     while (!hasTTSSlotAvailable()) {
       if (Date.now() - startTime > timeout) throw new Error('Timeout waiting for TTS slot');
-      console.log(`Waiting for TTS slot (active: ${connectionStats.ttsConnections}/${MAX_CONCURRENT_TTS})...`);
       await new Promise((r) => setTimeout(r, 500));
     }
   }
 
   function showRateLimitWarning() {
-    console.log('Showing rate limit warning');
     onRateLimit(true);
     notify('Voice busy — please wait a moment');
   }
@@ -499,7 +484,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
 
     return new Promise((resolve, reject) => {
       const params = new URLSearchParams({ model: 'aura-2-odysseus-en', encoding: 'linear16', sample_rate: '16000' });
-      console.log('Connecting to Deepgram TTS...');
       lastTTSConnectTime = Date.now();
       connectionStats.ttsConnectionsCreated++;
       connectionStats.lastTTSConnect = Date.now();
@@ -514,7 +498,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
       socket.onopen = () => {
         if (!settled) {
           settled = true;
-          console.log(`Deepgram TTS connected (total TTS connections created: ${connectionStats.ttsConnectionsCreated})`);
           resolve(undefined);
         }
       };
@@ -529,7 +512,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
           const data = JSON.parse(event.data);
           if (data.type === 'Flushed') {
             ttsPendingFlushes = Math.max(0, ttsPendingFlushes - 1);
-            console.log(`TTS Flushed (pending: ${ttsPendingFlushes})`);
             if (ttsPendingFlushes === 0 && ttsFlushResolvers.length > 0) {
               ttsFlushResolvers.forEach((r) => r());
               ttsFlushResolvers = [];
@@ -554,7 +536,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
         }
       };
       socket.onclose = () => {
-        console.log(`TTS WebSocket closed (total TTS connections created: ${connectionStats.ttsConnectionsCreated})`);
         connectionStats.ttsConnections = Math.max(0, connectionStats.ttsConnections - 1);
         if (ttsSocket === socket) ttsSocket = null;
         ttsFlushResolvers.forEach((r) => r());
@@ -577,7 +558,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
    */
   async function connectTTS(token) {
     if (ttsSocket && ttsSocket.readyState === WebSocket.OPEN) {
-      console.log(`Reusing existing TTS connection (total TTS connections created: ${connectionStats.ttsConnectionsCreated})`);
       return;
     }
     if (!token) throw new Error('No Deepgram token');
@@ -611,7 +591,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
       } catch {
         if (attempt < maxRetries) {
           const backoff = Math.pow(2, attempt) * 1000;
-          console.log(`TTS connection failed, retrying in ${backoff}ms (attempt ${attempt + 1}/${maxRetries})`);
           if (!voiceRateLimited) {
             voiceRateLimited = true;
             showRateLimitWarning();
@@ -632,7 +611,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
     if (!socket || socket.readyState !== WebSocket.OPEN) return Promise.resolve();
     ttsPendingFlushes++;
     socket.send(JSON.stringify({ type: 'Flush' }));
-    console.log(`Sent Flush (pending: ${ttsPendingFlushes})`);
     return new Promise((resolve) => {
       /** @type {() => void} */
       const done = () => resolve(undefined);
@@ -640,7 +618,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
       setTimeout(() => {
         const idx = ttsFlushResolvers.indexOf(done);
         if (idx !== -1) {
-          console.log('TTS flush timeout');
           ttsFlushResolvers.splice(idx, 1);
           resolve(undefined);
         }
@@ -653,7 +630,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
     ttsFlushResolvers = [];
     ttsPendingFlushes = 0;
     if (ttsSocket) {
-      console.log('Closing TTS connection');
       try {
         ttsSocket.close();
       } catch {
@@ -712,7 +688,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
       while (true) {
         const { done, value } = await reader.read();
         if (audioInterrupted) {
-          console.log('Response interrupted');
           break;
         }
         if (done) break;
@@ -724,7 +699,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
       if (!audioInterrupted) speak(buffer);
       if (ttsSocket && ttsSocket.readyState === WebSocket.OPEN && !audioInterrupted) {
         await flushAndWait(15000);
-        console.log('Flush complete');
       }
     } catch (error) {
       console.error('Error in processAndSpeak:', error);
@@ -869,7 +843,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
       };
       source.connect(processor);
       processor.connect(ctx.destination);
-      console.log('Recording started (raw PCM at 16kHz)');
     } catch (error) {
       console.error('Error starting recording:', error);
       const name = error instanceof Error ? error.name : '';
@@ -917,7 +890,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
     closeTTS();
     deepgramToken = null;
     isProcessingResponse = false;
-    console.log('Connection stats:', { ...connectionStats });
   }
 
   async function startVoiceCall() {
@@ -953,7 +925,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
 
       await connectSTT(deepgramToken);
       showWaveform();
-      console.log('Voice call started');
     } catch (error) {
       console.error('Failed to start voice call:', error);
       cancelTokenRefresh();
@@ -980,7 +951,6 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
       clearTimeout(processingTimeout);
       processingTimeout = null;
     }
-    console.log('Voice call ended');
   }
 
   function startCallWatchdogs() {
