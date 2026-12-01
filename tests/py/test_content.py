@@ -102,6 +102,10 @@ def test_voice_prompt_reads_the_mobile_app_project_as_the_card(portfolio):
         "“The mobile app project” means the site’s mobile-app card, which is coming soon. "
         "Bring up MemoryLane only when the visitor asks about past or Android work." in prompt
     )
+    assert (
+        "When you say the mobile app is coming soon, don’t imply a date or timeline "
+        "(no “shortly”, “in the coming weeks” or “more to share soon”)." in prompt
+    )
 
 
 def test_chat_prompt_says_coming_soon_and_keeps_memorylane_to_past_work(portfolio):
