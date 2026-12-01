@@ -1,0 +1,57 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { downsample, float32ToInt16, int16BytesToFloat32, takeSentences } from '../../public/js/voice.js';
+
+test('splits complete sentences and keeps the unfinished tail', () => {
+  assert.deepEqual(takeSentences('Hi there. How are you? I am'), {
+    sentences: ['Hi there. ', 'How are you? '],
+    rest: 'I am',
+  });
+});
+
+test('treats a newline after punctuation as a sentence end', () => {
+  assert.deepEqual(takeSentences('Done!\nNext.\n'), { sentences: ['Done!\n', 'Next.\n'], rest: '' });
+});
+
+test('does not split decimals or a trailing period without a space', () => {
+  assert.deepEqual(takeSentences('It cost 3.5 million.'), { sentences: [], rest: 'It cost 3.5 million.' });
+});
+
+test('reassembles sentences streamed one character at a time', () => {
+  const text = 'One. Two! Three? Four';
+  const sentences = [];
+  let buffer = '';
+  for (const char of text) {
+    const parsed = takeSentences(buffer + char);
+    sentences.push(...parsed.sentences);
+    buffer = parsed.rest;
+  }
+  assert.deepEqual(sentences, ['One. ', 'Two! ', 'Three? ']);
+  assert.equal(buffer, 'Four');
+});
+
+test('converts float samples to Linear16 and back, clamping out-of-range input', () => {
+  const pcm = float32ToInt16(new Float32Array([0, 1, -1, 2, -2, 0.5]));
+  assert.deepEqual([...pcm], [0, 32767, -32768, 32767, -32768, 16383]);
+
+  const floats = int16BytesToFloat32(new Uint8Array(pcm.buffer));
+  assert.equal(floats[0], 0);
+  assert.equal(floats[2], -1);
+  assert.ok(Math.abs(floats[5] - 0.5) < 1e-4);
+});
+
+test('reads Linear16 from an offset view and ignores a trailing odd byte', () => {
+  const bytes = new Uint8Array([9, 0x00, 0x40, 0x00, 0xc0, 7]);
+  const floats = int16BytesToFloat32(bytes.subarray(1, 6));
+  assert.deepEqual([...floats], [0.5, -0.5]);
+});
+
+test('downsamples 48kHz to 16kHz without reading past the end', () => {
+  const input = Float32Array.from({ length: 4096 }, (_, i) => i);
+  const output = downsample(input, 48000, 16000);
+  assert.equal(output.length, 1365);
+  assert.equal(output[1], 3);
+  assert.ok(output.every((sample) => Number.isFinite(sample)));
+  assert.equal(downsample(input, 16000, 16000), input);
+});
