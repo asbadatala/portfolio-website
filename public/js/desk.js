@@ -1,31 +1,36 @@
-// The desk scene. The typing video loops until a call: call-answer plays once,
-// then marble-call-full-astra.mp4 plays through the phone-at-ear hold and pauses
-// on that frame, and call-end plays on hang-up. The call clips stay unloaded until
-// a call starts (preload=none).
+// The desk scene. The typing video loops until a call: call-answer plays once
+// from the start and stays on its last frame (phone at ear) until hang-up.
+// call-end plays on hang-up. Seeking into marble-call-full-astra.mp4 is wrong
+// here: its only keyframe before the ear pose is t=0 (phone on the desk), so a
+// seek paints that frame and timeupdate seeks again. The call clips stay
+// unloaded until a call starts (preload=none).
 
 /** Where the phone rests against his ear in marble-call-full-astra.mp4, measured on the 3840×2160 frame. */
 export const PHONE_IN_VIDEO = { x: 1941, y: 765 };
 
 /**
- * The clip only holds the phone to his ear between these timestamps; outside them
- * he is typing or putting it down.
+ * The ear pose inside marble-call-full-astra.mp4. Kept so the ring anchor stays
+ * tied to the measured plate; the pickup clip is that same frame at its own size.
+ * Playback does not seek here — the file's previous keyframe is the phone on the desk.
  */
 export const PHONE_HOLD = { start: 4.75, end: 5.12 };
 
+/** Plate the phone point was measured on. */
+const PHONE_PLATE = { width: 3840, height: 2160 };
+
 /**
- * What the on-call video should do on each `timeupdate` while the rings are visible.
- * @param {{ frozen: boolean }} state
- * @param {number} time
- * @returns {{ frozen: boolean, seek?: number, pause?: boolean }}
+ * Phone anchor in a video that shows the same frame as the measured plate.
+ * @param {number} videoWidth
+ * @param {number} videoHeight
+ * @returns {{x: number, y: number, videoWidth: number, videoHeight: number}}
  */
-export function nextCallHoldAction(state, time) {
-  if (state.frozen) {
-    if (time > PHONE_HOLD.end + 0.02) return { frozen: true, seek: PHONE_HOLD.end, pause: true };
-    return { frozen: true };
-  }
-  if (time < PHONE_HOLD.start - 0.05) return { frozen: false, seek: PHONE_HOLD.start };
-  if (time >= PHONE_HOLD.end) return { frozen: true, seek: PHONE_HOLD.end, pause: true };
-  return { frozen: false };
+export function phoneInFrame(videoWidth, videoHeight) {
+  return {
+    x: PHONE_IN_VIDEO.x * (videoWidth / PHONE_PLATE.width),
+    y: PHONE_IN_VIDEO.y * (videoHeight / PHONE_PLATE.height),
+    videoWidth,
+    videoHeight,
+  };
 }
 
 /**
@@ -69,15 +74,14 @@ export function createDesk(desk) {
 
   /** Bumped on every start and end, so a clip that finishes late can't reopen the call scene. */
   let token = 0;
-  /** Once the hold segment reaches `PHONE_HOLD.end`, stay on that frame until hang-up. */
-  let callHold = { frozen: false };
 
   function placeRings() {
-    if (!call.videoWidth) return;
+    const video = answer.videoWidth ? answer : call;
+    if (!video.videoWidth) return;
     const box = scene.getBoundingClientRect();
     const point = coverPoint(
       { width: box.width, height: box.height },
-      { ...PHONE_IN_VIDEO, videoWidth: call.videoWidth, videoHeight: call.videoHeight },
+      phoneInFrame(video.videoWidth, video.videoHeight),
     );
     rings.style.left = `${point.x}px`;
     rings.style.top = `${point.y}px`;
@@ -86,17 +90,8 @@ export function createDesk(desk) {
 
   new ResizeObserver(placeRings).observe(scene);
 
-  call.addEventListener('timeupdate', () => {
-    if (rings.hidden || reducedMotion.matches || call.seeking) return;
-    const action = nextCallHoldAction(callHold, call.currentTime);
-    callHold = { frozen: action.frozen };
-    if (action.seek !== undefined) call.currentTime = action.seek;
-    if (action.pause) call.pause();
-  });
-
   function reset() {
     token += 1;
-    callHold = { frozen: false };
     for (const video of [answer, call, end]) {
       video.classList.remove('active');
       video.pause();
@@ -104,58 +99,59 @@ export function createDesk(desk) {
     rings.hidden = true;
   }
 
-  /** @param {number} current */
-  function holdPhone(current) {
+  /** Last frame of the pickup is the phone at his ear. Leave it painted; do not seek.
+   * @param {number} current
+   */
+  function holdPickup(current) {
     if (current !== token) return;
-    call.classList.add('active');
     rings.hidden = false;
     placeRings();
-    const play = () => {
-      if (current !== token) return;
-      if (reducedMotion.matches) {
-        call.pause();
-        call.currentTime = PHONE_HOLD.end;
-        callHold = { frozen: true };
-        return;
-      }
-      call.play().catch(() => {});
-    };
-    const seek = () => {
-      // load() also fires 'seeked' (back to 0). Only the seek that lands in the
-      // hold window counts, or the call plays the typing frames under the rings.
-      const onSeeked = () => {
-        if (Math.abs(call.currentTime - PHONE_HOLD.start) > 0.35) return;
-        call.removeEventListener('seeked', onSeeked);
-        answer.classList.remove('active');
-        answer.pause();
-        play();
-      };
-      call.addEventListener('seeked', onSeeked);
-      if (Math.abs(call.currentTime - PHONE_HOLD.start) <= 0.05) onSeeked();
-      else call.currentTime = PHONE_HOLD.start;
-    };
-    if (call.readyState >= 1) seek();
-    else call.addEventListener('loadedmetadata', seek, { once: true });
   }
 
   function callStarted() {
     const current = ++token;
-    callHold = { frozen: false };
     end.classList.remove('active');
     end.pause();
-    // Buffer the later clips during the answer, without fetching them before a call.
-    call.load();
+    call.classList.remove('active');
+    call.pause();
+    // Buffer hang-up only. Loading the full call clip seeks it to t=0 (phone on
+    // the desk) and a later currentTime into the ear pose seeks again from that keyframe.
     end.load();
-    answer.currentTime = 0;
     answer.classList.add('active');
-    answer.addEventListener('ended', () => holdPhone(current), { once: true });
-    answer.play().catch(() => holdPhone(current));
+    if (reducedMotion.matches) {
+      const showStill = () => {
+        if (current !== token) return;
+        const endAt = Number.isFinite(answer.duration) ? answer.duration : 0;
+        if (endAt > 0 && Math.abs(answer.currentTime - endAt) > 0.05) {
+          answer.addEventListener('seeked', () => holdPickup(current), { once: true });
+          answer.currentTime = endAt;
+        } else holdPickup(current);
+      };
+      if (answer.readyState >= 1) showStill();
+      else {
+        answer.addEventListener('loadedmetadata', showStill, { once: true });
+        answer.load();
+      }
+      return;
+    }
+    answer.addEventListener('ended', () => holdPickup(current), { once: true });
+    const playPickup = () => {
+      if (current !== token) return;
+      answer.play().catch(() => holdPickup(current));
+    };
+    // Rewind only when a previous call left the playhead at the end. Assigning
+    // currentTime while it is already 0 still seeks on some browsers.
+    if (answer.currentTime > 0.05) {
+      answer.addEventListener('seeked', playPickup, { once: true });
+      answer.currentTime = 0;
+    } else {
+      playPickup();
+    }
   }
 
   function callEnded() {
     const current = ++token;
     rings.hidden = true;
-    answer.classList.remove('active');
     answer.pause();
     end.currentTime = 0;
     end.classList.add('active');
@@ -166,8 +162,10 @@ export function createDesk(desk) {
         // loop is what's left when the clip fades out.
         setTimeout(() => {
           if (current !== token) return;
-          call.classList.remove('active');
-          call.pause();
+          for (const video of [answer, call]) {
+            video.classList.remove('active');
+            video.pause();
+          }
         }, 200);
       })
       .catch(() => {
