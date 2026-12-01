@@ -99,12 +99,14 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
 def test_voice_prompt_reads_the_mobile_app_project_as_the_card(portfolio):
     prompt = render("voice_prompt.j2", portfolio)
     assert (
-        "“The mobile app project” means the site’s mobile-app card, which is coming soon. "
+        "“The mobile app project” means the site’s mobile-app card. Answer in one sentence: "
+        "“It’s coming soon, and I can’t share details about it.” Don’t give it a name, and don’t mention "
+        "any other project, even if CONTEXT has one. "
         "Bring up MemoryLane only when the visitor asks about past or Android work." in prompt
     )
     assert (
         "When you say the mobile app is coming soon, don’t imply a date or timeline "
-        "(no “shortly”, “in the coming weeks” or “more to share soon”)." in prompt
+        "(no “shortly”, “yet”, “once it’s live”, “in the coming weeks” or “more to share soon”)." in prompt
     )
 
 
