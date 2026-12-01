@@ -39,6 +39,8 @@
   /* Preview: shrink only the video layer; marble floor stays on --scene-zoom. */
   --desk-video-scale: 0.725;
   --desk-video-feather: 15%;
+  /* Hide the pillarbox fringe at the video's left and right edges before the fade starts. */
+  --desk-video-edge-trim: 2%;
 }
 
 *,
@@ -175,21 +177,49 @@ button {
   }
 }
 
+.desk-marble {
+  display: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% / 0.85);
+  background: var(--floor) url('/objects/marble-floor.webp') left center / cover no-repeat;
+  pointer-events: none;
+}
+
 .desk-video-stack {
   position: absolute;
   inset: 0;
 }
 
 @media (min-width: 1024px) {
+  /* The shrunk video feathers into a real marble floor instead of flat beige,
+     so the blurred poster mirrors are no longer needed. The floor runs past
+     the column's right edge, and .desk clips it, so the image's right ~15%
+     (it has a bright glare spot near the bottom-right corner) always sits under
+     the chat panel. Anchoring it left keeps that true whether cover is fitting
+     the image to the width or the height. */
+  .desk-marble {
+    display: block;
+  }
+
+  .desk-floor {
+    display: none;
+  }
+
   .desk-video-stack {
     transform: scale(var(--desk-video-scale));
     transform-origin: center;
+    /* The scaled layer leaves a 1px seam at its box edge that the mask can't
+       hide; clipping just inside the box removes it. */
+    clip-path: inset(4px);
     -webkit-mask-image:
-      linear-gradient(to right, transparent, #000 var(--desk-video-feather), #000 calc(100% - var(--desk-video-feather)), transparent),
+      linear-gradient(to right, transparent var(--desk-video-edge-trim), #000 var(--desk-video-feather), #000 calc(100% - var(--desk-video-feather)), transparent calc(100% - var(--desk-video-edge-trim))),
       linear-gradient(to bottom, transparent, #000 var(--desk-video-feather), #000 calc(100% - var(--desk-video-feather)), transparent);
     -webkit-mask-composite: source-in;
     mask-image:
-      linear-gradient(to right, transparent, #000 var(--desk-video-feather), #000 calc(100% - var(--desk-video-feather)), transparent),
+      linear-gradient(to right, transparent var(--desk-video-edge-trim), #000 var(--desk-video-feather), #000 calc(100% - var(--desk-video-feather)), transparent calc(100% - var(--desk-video-edge-trim))),
       linear-gradient(to bottom, transparent, #000 var(--desk-video-feather), #000 calc(100% - var(--desk-video-feather)), transparent);
     mask-composite: intersect;
   }
@@ -281,6 +311,62 @@ button {
 
 .overlay-close {
   display: none;
+}
+
+/* ---------- Desk nav: quick links over the desk's top-left corner ---------- */
+
+.desk-nav {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 253, 248, 0.92);
+  box-shadow: 0 4px 16px rgba(43, 38, 31, 0.1);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.desk-nav-text,
+.desk-nav-icon {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink);
+  transition: background-color var(--motion);
+}
+
+.desk-nav-text {
+  padding: 0 14px;
+  font: 600 15px/1 var(--font-ui);
+}
+
+.desk-nav-icon {
+  width: 44px;
+}
+
+.desk-nav-text:hover,
+.desk-nav-icon:hover {
+  background: var(--chip);
+}
+
+.desk-nav-rule {
+  width: 1px;
+  height: 22px;
+  margin: 0 6px;
+  background: var(--border);
+}
+
+/* An open overlay owns the desk, so the nav steps back. */
+.desk:not([data-overlay='none']) .desk-nav {
+  visibility: hidden;
 }
 
 /* ---------- Résumé sheet (frame 02, measured at 1440x810) ---------- */
@@ -1340,7 +1426,8 @@ button {
 
 .panel-footer {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
+  text-align: center;
   align-items: center;
   gap: 12px;
   margin: 5px 0 0;

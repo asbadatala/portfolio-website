@@ -33,7 +33,7 @@ async function shellLayout(page) {
     const footer = /** @type {HTMLElement} */ (document.querySelector('.panel-footer')).getBoundingClientRect();
     const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing')).getBoundingClientRect();
     const coverBottom = Math.max(
-      ...[...document.querySelectorAll('.desk-scene, .desk-floor')].map((el) => el.getBoundingClientRect().bottom),
+      ...[...document.querySelectorAll('.desk-scene, .desk-floor, .desk-marble')].map((el) => el.getBoundingClientRect().bottom),
     );
     return {
       vh,
@@ -165,8 +165,7 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
       const scene = /** @type {HTMLElement} */ (document.querySelector('.desk-scene'));
       const stack = /** @type {HTMLElement} */ (document.querySelector('.desk-video-stack'));
       const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing'));
-      const floorB = /** @type {HTMLElement} */ (document.querySelector('.desk-floor-bottom'));
-      const floorR = /** @type {HTMLElement} */ (document.querySelector('.desk-floor-right'));
+      const marble = /** @type {HTMLElement} */ (document.querySelector('.desk-marble'));
       const d = desk.getBoundingClientRect();
       const panel = /** @type {HTMLElement} */ (document.querySelector('#panel')).getBoundingClientRect();
       const coverW = Math.max(desk.clientWidth * 1.0854, desk.clientHeight * (0.5 / 0.4373) * 1.3214);
@@ -182,12 +181,10 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
         sceneScale: scale(scene),
         stackScale: stack ? scale(stack) : scale(video),
         videoScale: scale(video),
-        floorScale: scale(floorB),
-        mirrorScale: scale(floorR),
-        floorW: floorB.offsetWidth,
-        mirrorW: floorR.offsetWidth,
+        mirrorsShown: [...document.querySelectorAll('.desk-floor')].filter((el) => getComputedStyle(el).display !== 'none').length,
+        marbleOverhang: marble.getBoundingClientRect().width / d.width,
         desk: { left: d.left, top: d.top, right: d.right, bottom: d.bottom, width: d.width, height: d.height },
-        rects: [box(scene), box(floorB), box(floorR)],
+        rects: [box(marble)],
       };
     });
     expect(layout.backdrop).toBe(false);
@@ -199,11 +196,11 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
     expect(layout.zoom).toBeLessThanOrEqual(1);
     expect(layout.stackScale).toBeCloseTo(layout.zoom * layout.videoShrink, 2);
     expect(layout.videoScale).toBeCloseTo(layout.stackScale, 2);
-    expect(layout.floorScale).toBeCloseTo(layout.sceneScale, 2);
-    expect(layout.mirrorScale).toBeCloseTo(layout.sceneScale, 2);
-    expect(layout.floorScale).toBeGreaterThan(layout.stackScale + 0.02);
-    expect(layout.floorW).toBeCloseTo(layout.sceneW, 0);
-    expect(layout.mirrorW).toBeCloseTo(layout.sceneW, 0);
+    expect(layout.sceneScale).toBeGreaterThan(layout.stackScale + 0.02);
+    // The marble floor replaces the poster mirrors and runs ~18% under the panel,
+    // which hides the glare spot near the image's bottom-right corner.
+    expect(layout.mirrorsShown).toBe(0);
+    expect(layout.marbleOverhang).toBeCloseTo(1 / 0.85, 2);
     const { desk, rects } = layout;
     /** @param {number} x @param {number} y */
     function covered(x, y) {
@@ -280,12 +277,36 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
   }
 });
 
-test('there is no top icon bar, and the greeting introduces Ankit', async ({ page }) => {
+test('the desk nav opens the résumé, the grid and the profile links, and the greeting introduces Ankit', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await installMocks(page);
   await openHome(page);
 
-  await expect(page.locator('nav, .social-links, .icon-bar, .top-bar')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /github|linkedin|spotify/i })).toHaveCount(0);
+  const nav = page.getByRole('navigation', { name: 'Quick links' });
+  await expect(nav).toBeVisible();
+  for (const [name, href] of [
+    ['GitHub', 'https://github.com/asbadatala'],
+    ['LinkedIn', 'https://www.linkedin.com/in/ankit-badatala/'],
+    ['Spotify', 'https://open.spotify.com/playlist/37i9dQZF1EId7X707AWDvX'],
+  ]) {
+    await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
+  }
+  const navBox = await boxOf(nav);
+  const deskBox = await boxOf(page.locator('#desk'));
+  expect(navBox.x - deskBox.x).toBeLessThan(40);
+  expect(navBox.y - deskBox.y).toBeLessThan(40);
+
+  await nav.getByRole('button', { name: 'Résumé' }).click();
+  await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'document');
+  await expect(nav).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
+  await nav.getByRole('button', { name: 'Projects' }).click();
+  await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'projects');
+  await page.keyboard.press('Escape');
+
+  await expect(page.locator('#chat-input')).toHaveAttribute('placeholder', 'Ask anything, or type / for commands');
+  await expect(page.locator('.footer-text-chat')).toHaveText('Ankit’s agent can make mistakes. Check the résumé for details.');
   const title = await page.locator('h1').boundingBox();
   expect(title?.width ?? 0).toBeLessThanOrEqual(2);
   expect(title?.height ?? 0).toBeLessThanOrEqual(2);
@@ -398,7 +419,7 @@ test('voice keeps the thread, shows the divider, and transcribes into bubbles', 
   await expect(page.locator('.bubble-agent', { hasText: 'Heard: tell me about How Close' })).toBeVisible();
 });
 
-test('mute, end call and AI-powered stay on screen with a long history', async ({ page }) => {
+test('mute, end call and the footer stay on screen with a long history', async ({ page }) => {
   test.setTimeout(45_000);
   await page.setViewportSize({ width: 1280, height: 640 });
   const api = await installMocks(page);
@@ -431,15 +452,15 @@ test('mute, end call and AI-powered stay on screen with a long history', async (
     expect(id).toBe(selector.slice(1));
   }
 
-  const powered = page.locator('.panel-footer span', { hasText: 'AI-powered' });
-  await expect(powered).toBeVisible();
-  const box = await boxOf(powered);
+  const footer = page.locator('.footer-text-voice');
+  await expect(footer).toBeVisible();
+  const box = await boxOf(footer);
   expect(box.y + box.height).toBeLessThanOrEqual((viewport?.height ?? 0) + 1);
   const hit = await page.evaluate(
     ({ x, y }) => document.elementFromPoint(x, y)?.textContent ?? '',
     { x: box.x + box.width / 2, y: box.y + box.height / 2 },
   );
-  expect(hit).toContain('AI-powered');
+  expect(hit).toContain('Ankit’s AI agent');
 });
 
 test('below 1024px the chat is a bottom sheet and overlays are full screen', async ({ page }) => {
