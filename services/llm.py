@@ -45,7 +45,7 @@ async def stream_completion(config: ModelConfig, messages: list[dict], tools: li
             OPENAI_CHAT_URL,
             headers={"Authorization": f"Bearer {OPENAI_API_KEY}", "Content-Type": "application/json"},
             json=body,
-            timeout=60.0,
+            timeout=config.timeout,
         ) as response:
             if response.status_code != 200:
                 detail = (await response.aread()).decode("utf-8", "replace")

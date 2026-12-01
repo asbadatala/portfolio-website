@@ -138,6 +138,19 @@ def test_stream_completion_leaves_out_unused_options():
 
 
 @respx.mock
+def test_stream_completion_uses_the_routes_timeout():
+    from config import CHAT_MODEL, VOICE_MODEL
+    from services.llm import stream_completion
+
+    route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Hi")))
+
+    for config, seconds in ((CHAT_MODEL, 60.0), (VOICE_MODEL, 30.0)):
+        asyncio.run(collect(stream_completion(config, [])))
+        timeout = route.calls.last.request.extensions["timeout"]
+        assert timeout == {"connect": seconds, "read": seconds, "write": seconds, "pool": seconds}
+
+
+@respx.mock
 def test_stream_completion_raises_on_upstream_error():
     from config import ModelConfig
     from services.llm import LLMError, stream_completion
