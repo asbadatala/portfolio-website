@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { createActions, registry, validateArgs } from '../../public/js/actions.js';
 import { createStore, initialState, reducer } from '../../public/js/store.js';
-import { SUGGESTIONS, suggestionsFor } from '../../public/js/suggestions.js';
+import { SUGGESTIONS, quoted, suggestionsFor } from '../../public/js/suggestions.js';
 
 /** @typedef {import('../../public/js/actions.js').Content} Content */
 /** @typedef {import('../../public/js/store.js').Overlay} Overlay */
@@ -32,6 +32,16 @@ test('each desk state has the brief’s list, with the frame’s How Close row f
     'Tell me about How Close',
     'Open the résumé',
   ]);
+});
+
+test('voice mode quotes the same suggestions', () => {
+  for (const kind of /** @type {const} */ (['none', 'document', 'projects'])) {
+    const overlay = kind === 'document' ? { kind, id: /** @type {const} */ ('resume') } : kind === 'projects' ? { kind, layout: /** @type {const} */ ('grid') } : { kind };
+    assert.deepEqual(
+      suggestionsFor({ overlay }).map((suggestion) => quoted(suggestion.text)),
+      suggestionsFor({ overlay }).map((suggestion) => `\u201C${suggestion.text}\u201D`),
+    );
+  }
 });
 
 test('an outlined card or voice mode doesn’t change the list', () => {

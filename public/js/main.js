@@ -1,5 +1,5 @@
 import { createActions, linkName } from './actions.js';
-import { createChat } from './chat.js';
+import { createChat, fallbackToRun, runTurn } from './chat.js';
 import { createDesk } from './desk.js';
 import { createNotice } from './notice.js';
 import { syncModality } from './overlays/modality.js';
@@ -9,9 +9,9 @@ import { afterTransition } from './overlays/settle.js';
 import { createSheet, SHEET_QUERY } from './sheet.js';
 import { createSlashMenu } from './slash.js';
 import { createStore, reducer } from './store.js';
-import { createSuggestions, suggestionsFor } from './suggestions.js';
+import { createQuoteSuggestions, createSuggestions, suggestionsFor } from './suggestions.js';
 import { deepLinkCalls, viewParams } from './views.js';
-import { createVoice } from './voice.js';
+import { SPOKEN_FALLBACK, VOICE_HELLO, createVoice, formatCallTime } from './voice.js';
 
 /** @template {HTMLElement} T @param {string} id @returns {T} */
 function byId(id) {
@@ -78,19 +78,57 @@ const suggestions = createSuggestions({
 });
 suggestions.show(suggestionsFor(store.getState()));
 
+const voiceStatus = byId('voice-status');
+/** @type {ReturnType<typeof setInterval> | undefined} */
+let callTimer;
+
+function startCallTimer() {
+  const startedAt = Date.now();
+  const tick = () => {
+    voiceStatus.textContent = `Voice call · ${formatCallTime(Date.now() - startedAt)}`;
+  };
+  tick();
+  clearInterval(callTimer);
+  callTimer = setInterval(tick, 1000);
+}
+
+function stopCallTimer() {
+  clearInterval(callTimer);
+  callTimer = undefined;
+  voiceStatus.textContent = 'Voice call · 00:00';
+}
+
+/**
+ * Filled in once the registry exists. The voice engine calls it for every finished utterance.
+ * @type {(
+ *   transcript: string,
+ *   speaker: {push: (text: string) => void},
+ *   signal: AbortSignal,
+ * ) => Promise<{failed: boolean, acted: boolean}>}
+ */
+let handleUtterance = async () => ({ failed: false, acted: false });
+
+const SPOKEN_RATE_LIMIT = 'You’re sending messages a little fast. Give it a moment, then ask me again.';
+
 const voice = createVoice({
   waveform: byId('voice-waveform'),
   muteBtn: /** @type {HTMLButtonElement} */ (byId('mute-btn')),
-  getSessionId,
+  onInterim: (text) => chat.showInterim(text),
+  onUtterance: (transcript, speaker, signal) => handleUtterance(transcript, speaker, signal),
   notify: notice.show,
   hideNotice: notice.hide,
   onRateLimit: (limited) => {
     rateLimitBadge.hidden = !limited;
   },
   onHangUp: (reason) => {
+    stopCallTimer();
+    chat.showInterim('');
+    chat.endSpoken();
+    if (store.getState().mode === 'voice') chat.addDivider('off');
     store.dispatch({ type: 'mode/set', mode: 'text' });
     if (reason) notice.show(reason, 6000);
     desk.callEnded();
+    input.focus();
   },
 });
 
@@ -99,8 +137,15 @@ async function startCall() {
   if (voice.inCall) return true;
   store.dispatch({ type: 'mode/set', mode: 'voice' });
   desk.callStarted();
+  sheet.expand();
   try {
     await voice.start();
+    chat.addDivider('on');
+    chat.appendSpoken(VOICE_HELLO);
+    chat.endSpoken();
+    startCallTimer();
+    void voice.say(VOICE_HELLO);
+    byId('mute-btn').focus();
     return true;
   } catch (error) {
     store.dispatch({ type: 'mode/set', mode: 'text' });
@@ -137,13 +182,85 @@ const { runAction } = createActions({
   showChip: chat.addToolStep,
 });
 
-createSlashMenu({
+handleUtterance = async (transcript, speaker, signal) => {
+  chat.showInterim('');
+  chat.addMessage(transcript, true);
+  let failed = false;
+  let acted = false;
+  /** @param {string} line */
+  const speakLine = (line) => {
+    chat.endSpoken();
+    chat.appendSpoken(line);
+    speaker.push(`${line} `);
+  };
+  try {
+    const outcome = await runTurn({
+      message: transcript,
+      sessionId: getSessionId(),
+      post: (body) =>
+        fetch('/api/voice/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal,
+        }),
+      getState: store.getState,
+      eventsSent: (count) => store.dispatch({ type: 'events/sent', count }),
+      runTool: async (call) => {
+        chat.endSpoken();
+        if (call.name === 'end_voice') voice.deferHangup();
+        const result = await runAction(call.name, call.arguments, { source: 'llm' });
+        if (result.ok) acted = true;
+        chat.offerLinkIfBlocked(call.arguments.target, result);
+        return result;
+      },
+      onContent(text) {
+        speaker.push(text);
+        chat.appendSpoken(text);
+      },
+      onToolResult() {},
+      onChunk() {},
+      onRound() {},
+    });
+    if (signal.aborted) return { failed: false, acted };
+    if (outcome.kind === 'http' && outcome.status === 429) {
+      failed = true;
+      notice.show('Too many voice requests — please wait a moment', 6000);
+      speakLine(SPOKEN_RATE_LIMIT);
+    } else if (outcome.kind !== 'done') {
+      failed = true;
+      speakLine(SPOKEN_FALLBACK);
+    }
+  } catch (error) {
+    if (signal.aborted || (error instanceof Error && error.name === 'AbortError')) return { failed: false, acted };
+    failed = true;
+    speakLine(SPOKEN_FALLBACK);
+  }
+  chat.endSpoken();
+  return { failed, acted };
+};
+
+const say = createQuoteSuggestions({
+  list: byId('say-chips'),
+  onPick: async (suggestion) => {
+    const turn = await voice.respondTo(suggestion.text);
+    if (turn.busy) return;
+    const fallback = fallbackToRun(suggestion.fallback, { failed: Boolean(turn.failed), acted: Boolean(turn.acted) });
+    if (!fallback) return;
+    const result = await runAction(fallback.action, fallback.args, { source: 'fallback' });
+    chat.offerLinkIfBlocked(fallback.args.target, result);
+  },
+});
+say.show(suggestionsFor(store.getState()));
+
+const slash = createSlashMenu({
   input,
   form: /** @type {HTMLFormElement} */ (byId('chat-form')),
   menu: byId('slash-menu'),
   list: byId('slash-list'),
   empty: byId('slash-empty'),
   hint: byId('slash-hint'),
+  commandButton: /** @type {HTMLButtonElement} */ (byId('all-commands')),
   async run(command) {
     const result = await runAction(command.action, command.args, { source: 'slash' });
     if (result.ok) chat.offerLinkIfBlocked(command.args.target, result);
@@ -188,7 +305,9 @@ store.subscribe((state, previous) => {
   }
   if (state.overlay !== previous.overlay) {
     deskEl.dataset.overlay = state.overlay.kind;
-    suggestions.show(suggestionsFor(state));
+    const next = suggestionsFor(state);
+    suggestions.show(next);
+    say.show(next);
     syncOverlayModality();
   }
   if (state.overlay !== previous.overlay || state.focusedProject !== previous.focusedProject) syncViewParams(state);
@@ -202,6 +321,8 @@ function startVoice() {
 talkBtn.addEventListener('click', startVoice);
 micBtn.addEventListener('click', startVoice);
 byId('end-call-btn').addEventListener('click', () => runAction('end_voice', {}, { source: 'click' }));
+byId('type-instead').addEventListener('click', () => runAction('end_voice', {}, { source: 'click' }));
+byId('all-commands').addEventListener('click', () => slash.openAll());
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented || store.getState().overlay.kind === 'none') return;

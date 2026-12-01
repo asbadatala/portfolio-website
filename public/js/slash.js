@@ -105,6 +105,7 @@ function iconSvg(icon) {
  * @property {HTMLElement} empty  Shown when nothing matches
  * @property {HTMLElement} hint
  * @property {(command: Command) => void} run
+ * @property {HTMLButtonElement} [commandButton]  "All commands": aria-expanded follows the pinned list
  */
 
 /**
@@ -112,11 +113,13 @@ function iconSvg(icon) {
  * focus and points at the highlighted option with aria-activedescendant.
  * @param {SlashMenuOptions} options
  */
-export function createSlashMenu({ input, form, menu, list, empty, hint, run }) {
+export function createSlashMenu({ input, form, menu, list, empty, hint, run, commandButton }) {
   /** @type {readonly Command[]} */
   let matches = [];
   let active = 0;
   let open = false;
+  /** Opened from "All commands" rather than the input, so the listbox itself holds focus. */
+  let pinned = false;
   /** Esc keeps the text but hides the menu until the text changes. @type {string | null} */
   let dismissed = null;
 
@@ -172,23 +175,47 @@ export function createSlashMenu({ input, form, menu, list, empty, hint, run }) {
       option.setAttribute('aria-selected', String(selected));
       if (selected) option.scrollIntoView({ block: 'nearest' });
     }
-    if (current) input.setAttribute('aria-activedescendant', optionId(current));
-    else input.removeAttribute('aria-activedescendant');
+    const owner = pinned ? list : input;
+    if (current) owner.setAttribute('aria-activedescendant', optionId(current));
+    else owner.removeAttribute('aria-activedescendant');
+    if (pinned) input.removeAttribute('aria-activedescendant');
   }
 
   function show() {
     open = true;
     menu.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
-    input.setAttribute('aria-describedby', hint.id);
+    input.setAttribute('aria-expanded', String(!pinned));
+    if (!pinned) input.setAttribute('aria-describedby', hint.id);
+    commandButton?.setAttribute('aria-expanded', String(pinned));
   }
 
   function close() {
     open = false;
+    pinned = false;
     menu.hidden = true;
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
     input.removeAttribute('aria-describedby');
+    list.removeAttribute('aria-activedescendant');
+    list.tabIndex = -1;
+    commandButton?.setAttribute('aria-expanded', 'false');
+  }
+
+  /** Opens the full list as its own listbox. Esc or running a command closes it. */
+  function openAll() {
+    if (pinned && open) {
+      close();
+      commandButton?.focus();
+      return;
+    }
+    pinned = true;
+    dismissed = null;
+    matches = COMMANDS;
+    active = 0;
+    render();
+    show();
+    list.tabIndex = 0;
+    list.focus();
   }
 
   function update() {
@@ -211,8 +238,37 @@ export function createSlashMenu({ input, form, menu, list, empty, hint, run }) {
   }
 
   input.addEventListener('input', update);
-  input.addEventListener('focus', update);
-  input.addEventListener('blur', close);
+  input.addEventListener('focus', () => {
+    if (!pinned) update();
+  });
+  input.addEventListener('blur', () => {
+    if (!pinned) close();
+  });
+
+  list.tabIndex = -1;
+  list.addEventListener('keydown', (e) => {
+    if (!pinned || e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      active = moveActive(active, e.key === 'ArrowDown' ? 1 : -1, matches.length);
+      highlight();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+      commandButton?.focus();
+    } else if (e.key === 'Enter') {
+      const command = matches[active];
+      if (!command) return;
+      e.preventDefault();
+      execute(command);
+    }
+  });
+  list.addEventListener('focusout', (e) => {
+    if (!pinned) return;
+    const next = /** @type {FocusEvent} */ (e).relatedTarget;
+    if (next instanceof Node && (menu.contains(next) || next === commandButton)) return;
+    close();
+  });
 
   input.addEventListener('keydown', (e) => {
     if (e.isComposing) return;
@@ -263,5 +319,5 @@ export function createSlashMenu({ input, form, menu, list, empty, hint, run }) {
     }
   });
 
-  return { close };
+  return { close, openAll };
 }

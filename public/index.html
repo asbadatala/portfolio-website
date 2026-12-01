@@ -84,8 +84,17 @@
     <header class="panel-header">
       <div class="agent">
         <span class="avatar" aria-hidden="true">A</span>
-        <p class="agent-name">Ankit’s agent</p>
+        <div class="agent-id">
+          <p class="agent-name">Ankit’s agent</p>
+          <p class="voice-status" id="voice-status">Voice call · 00:00</p>
+        </div>
       </div>
+      <button class="type-instead" id="type-instead" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 17.5 3.5 20.5V7a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H6z" />
+        </svg>
+        Type instead
+      </button>
       <button class="talk-pill" id="talk-btn" type="button">
         <span class="talk-pill-icon" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
@@ -148,6 +157,22 @@
           </svg>
         </button>
       </form>
+
+      <div class="say-block" id="say-block">
+        <div class="say-head">
+          <h2 class="say-label" id="say-label">Try saying</h2>
+          <button class="all-commands" id="all-commands" type="button" aria-expanded="false" aria-controls="slash-list">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M9 6h11M9 12h11M9 18h11" />
+              <circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none" />
+              <circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none" />
+              <circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none" />
+            </svg>
+            All commands
+          </button>
+        </div>
+        <ul class="say-chips" id="say-chips" aria-labelledby="say-label"></ul>
+      </div>
 
       <div class="voice-waveform" id="voice-waveform">
         <div class="waveform-bars" aria-hidden="true">

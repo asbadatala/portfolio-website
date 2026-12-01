@@ -314,6 +314,76 @@ export function createChat({
     scrollToEnd();
   }
 
+  const DIVIDER_ICON =
+    '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5v3M4.33 4.5v7M6.67 6v4M9 2.5v11M11.33 5.5v5M13.67 7v2"/></svg>';
+
+  /**
+   * The "VOICE MODE ON/OFF" row. CSS uppercases the label; the live region gets the sentence.
+   * @param {'on' | 'off'} mode
+   */
+  function addDivider(mode) {
+    const row = document.createElement('div');
+    row.className = 'voice-divider';
+    row.setAttribute('role', 'separator');
+    const label = document.createElement('span');
+    label.className = 'voice-divider-label';
+    label.innerHTML = DIVIDER_ICON;
+    const text = document.createElement('span');
+    text.textContent = mode === 'on' ? 'Voice mode on' : 'Voice mode off';
+    label.appendChild(text);
+    row.append(document.createElement('span'), label, document.createElement('span'));
+    for (const line of [row.firstElementChild, row.lastElementChild]) {
+      line?.classList.add('voice-divider-line');
+      line?.setAttribute('aria-hidden', 'true');
+    }
+    messages.insertBefore(row, tryAsking);
+    announce(text.textContent);
+    scrollToEnd();
+  }
+
+  /** @type {HTMLElement | null} */
+  let interimBubble = null;
+
+  /** The visitor's words so far this turn, in a faded bubble. '' removes it. @param {string} text */
+  function showInterim(text) {
+    const clean = text.trim();
+    if (!clean) {
+      interimBubble?.remove();
+      interimBubble = null;
+      return;
+    }
+    if (!interimBubble) {
+      interimBubble = createBubble(true);
+      interimBubble.classList.add('bubble-interim');
+    }
+    interimBubble.textContent = clean;
+    scrollToEnd();
+  }
+
+  /** @type {HTMLElement | null} */
+  let spokenBubble = null;
+
+  /**
+   * Adds to the agent's current spoken bubble, opening one if the last thing
+   * in the list isn't one (a chip closes it).
+   * @param {string} text
+   */
+  function appendSpoken(text) {
+    if (!spokenBubble) {
+      spokenBubble = createBubble(false);
+      spokenBubble.classList.add('bubble-spoken');
+    }
+    spokenBubble.textContent += text;
+    scrollToEnd();
+  }
+
+  /** Announces the spoken bubble, if it has text, and closes it. */
+  function endSpoken() {
+    const text = spokenBubble?.textContent?.trim();
+    if (text) announce(text);
+    spokenBubble = null;
+  }
+
   /** @param {string} text  e.g. `open_document("resume") · 140ms` */
   function addToolStep(text) {
     const chip = document.createElement('div');
@@ -481,5 +551,14 @@ export function createChat({
     send(message);
   });
 
-  return { addMessage, addToolStep, ask, offerLinkIfBlocked: showLinkIfBlocked };
+  return {
+    addMessage,
+    addToolStep,
+    addDivider,
+    showInterim,
+    appendSpoken,
+    endSpoken,
+    ask,
+    offerLinkIfBlocked: showLinkIfBlocked,
+  };
 }
