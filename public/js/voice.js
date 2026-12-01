@@ -1,5 +1,22 @@
 // Real-time voice: Deepgram Flux speech-to-text and Aura text-to-speech over
-// browser WebSockets, with /api/voice/chat streaming the reply text in between.
+// browser WebSockets. The reply comes from /api/voice/chat as SSE; this module
+// speaks the `content` events and leaves the tool calls to its onUtterance callback.
+
+/** The first line of a call, spoken and shown. The brief's wording, unchanged. */
+export const VOICE_HELLO =
+  'You’re on voice now. Ask me anything — I can still open things on the desk while we talk.';
+
+/**
+ * Spoken when a voice turn fails. The same sentence /api/voice/chat streams as its
+ * error event, so text-to-speech never reads a bracketed error token.
+ */
+export const SPOKEN_FALLBACK = 'Sorry, I lost my train of thought there. Could you ask me that again?';
+
+/** @param {number} ms Elapsed call time */
+export function formatCallTime(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
 
 /** Every open call streams to Deepgram and mints a new key every ~50s, so calls must end on their own. */
 const MAX_CALL_MS = 5 * 60 * 1000;
@@ -95,15 +112,25 @@ function audioContextClass() {
  * @typedef {object} VoiceOptions
  * @property {HTMLElement} waveform  Element that carries the idle/speaking/user-talking/processing/muted classes
  * @property {HTMLButtonElement} muteBtn
- * @property {() => string} getSessionId
+ * @property {(text: string) => void} onInterim  The caller's words so far this turn; '' clears them
+ * @property {(transcript: string, speaker: VoiceSpeaker, signal: AbortSignal) => Promise<UtteranceResult | void>} onUtterance
+ *   The finished transcript. Speaks through `speaker` and runs tool calls; resolves when the reply is ready to flush.
  * @property {(message: string, durationMs?: number) => void} notify
  * @property {() => void} hideNotice
  * @property {(limited: boolean) => void} onRateLimit
  * @property {(reason?: string) => void} onHangUp  Called after the call has been torn down
  */
 
+/**
+ * @typedef {object} VoiceSpeaker
+ * @property {(text: string) => void} push  Speaks complete sentences as text arrives
+ * @property {() => Promise<void>} end  Speaks the tail and waits for it to finish
+ */
+
+/** @typedef {{failed?: boolean, acted?: boolean}} UtteranceResult */
+
 /** @param {VoiceOptions} options */
-export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotice, onRateLimit, onHangUp }) {
+export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify, hideNotice, onRateLimit, onHangUp }) {
   const waveformBars = /** @type {HTMLElement[]} */ ([...waveform.querySelectorAll('.waveform-bar')]);
   const micOnIcon = /** @type {SVGElement} */ (muteBtn.querySelector('.mic-on-icon'));
   const micOffIcon = /** @type {SVGElement} */ (muteBtn.querySelector('.mic-off-icon'));
@@ -181,6 +208,15 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
   let hasStartedSpeaking = false;
   /** @type {ReturnType<typeof setTimeout> | null} */
   let processingTimeout = null;
+  /** @type {AbortController | null} */
+  let turnController = null;
+  /** Resolves once a line already being spoken (the greeting) has flushed. */
+  let speechIdle = Promise.resolve();
+  // A model-requested hang-up waits until the goodbye has been spoken.
+  let deferNextHangup = false;
+  let hangupDeferred = false;
+  /** @type {string | undefined} */
+  let deferredReason;
 
   function scheduleTokenRefresh() {
     if (tokenRefreshTimer) clearTimeout(tokenRefreshTimer);
@@ -426,11 +462,10 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
     if (transcript.trim() || event === 'StartOfTurn') markCallActivity();
 
     if (event === 'EndOfTurn' && transcript.trim()) {
-      if (isProcessingResponse) {
-        return;
-      }
+      onInterim('');
+      if (isProcessingResponse) return;
       voiceState = 'processing';
-      // The processing animation waits until the LLM is called, so a stuck
+      // The processing animation waits until the reply is requested, so a stuck
       // TTS connect doesn't look like thinking.
       stopAudioPlayback();
       audioInterrupted = false;
@@ -438,11 +473,14 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
     } else if (event === 'StartOfTurn' || event === 'SpeechStarted') {
       if (voiceState === 'speaking') {
         audioInterrupted = true;
+        turnController?.abort();
         stopAudioPlayback();
         closeTTS();
         voiceState = 'listening';
         updateWaveformState('listening');
       }
+    } else if (transcript.trim()) {
+      onInterim(transcript);
     }
   }
 
@@ -647,61 +685,63 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
     }
   }
 
-  /** @param {string} transcript */
+  /** Speaks streamed text a sentence at a time, holding the unfinished tail. */
+  function streamSpeaker() {
+    let buffer = '';
+    return {
+      /** @param {string} text */
+      push(text) {
+        const parsed = takeSentences(buffer + text);
+        buffer = parsed.rest;
+        parsed.sentences.forEach(speak);
+      },
+      async end() {
+        if (buffer.trim()) speak(buffer);
+        buffer = '';
+        if (ttsSocket && ttsSocket.readyState === WebSocket.OPEN) await flushAndWait(15000);
+      },
+    };
+  }
+
+  /**
+   * One spoken reply: the callback gets the transcript and a speaker, and runs the turn.
+   * @param {string} transcript
+   * @returns {Promise<UtteranceResult>}
+   */
   async function processAndSpeak(transcript) {
     isProcessingResponse = true;
+    const controller = new AbortController();
+    turnController = controller;
+    /** @type {UtteranceResult} */
+    let result = {};
     try {
+      await speechIdle;
+      if (audioInterrupted || !isInCall) return result;
       await connectTTS(deepgramToken);
 
       if (voiceState === 'processing') {
         updateWaveformState('processing');
         if (processingTimeout) clearTimeout(processingTimeout);
+        // Past the route's 30s timeout, so a stalled reply can't leave the
+        // waveform thinking after the turn has already failed.
         processingTimeout = setTimeout(() => {
           if (voiceState === 'processing') {
-            console.warn('Processing timeout (15s) — no audio received, reverting to listening');
+            console.warn('Processing timeout — no audio received, reverting to listening');
             voiceState = 'listening';
             updateWaveformState('listening');
             isProcessingResponse = false;
           }
-        }, 15000);
+        }, 35000);
       }
 
-      const response = await fetch('/api/voice/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: transcript, session_id: getSessionId() }),
-      });
-
-      if (response.status === 429) {
-        console.warn('Voice chat rate limited');
-        notify('Too many voice requests — please wait a moment', 6000);
-        closeTTS();
-        voiceState = 'listening';
-        updateWaveformState('listening');
-        return;
-      }
-      if (!response.ok || !response.body) throw new Error('Failed to get response');
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      while (true) {
-        const { done, value } = await reader.read();
-        if (audioInterrupted) {
-          break;
-        }
-        if (done) break;
-        const parsed = takeSentences(buffer + decoder.decode(value));
-        buffer = parsed.rest;
-        parsed.sentences.forEach(speak);
-      }
-
-      if (!audioInterrupted) speak(buffer);
-      if (ttsSocket && ttsSocket.readyState === WebSocket.OPEN && !audioInterrupted) {
-        await flushAndWait(15000);
-      }
+      const speaker = streamSpeaker();
+      result = (await onUtterance(transcript, speaker, controller.signal)) ?? {};
+      if (!audioInterrupted && !controller.signal.aborted) await speaker.end();
     } catch (error) {
-      console.error('Error in processAndSpeak:', error);
+      if (!(error instanceof Error && error.name === 'AbortError')) {
+        console.error('Error in processAndSpeak:', error);
+        result = { failed: true };
+      }
       closeTTS();
       if (voiceState === 'processing') {
         voiceState = 'listening';
@@ -709,12 +749,47 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
       }
     } finally {
       // TTS stays open for reuse; it closes on hang-up or interruption.
+      if (turnController === controller) turnController = null;
       isProcessingResponse = false;
       if (processingTimeout) {
         clearTimeout(processingTimeout);
         processingTimeout = null;
       }
+      deferNextHangup = false;
+      if (hangupDeferred) {
+        hangupDeferred = false;
+        finishHangup(deferredReason);
+      }
     }
+    return result;
+  }
+
+  /**
+   * Speaks a fixed line, such as the greeting. A reply already in progress waits for it.
+   * @param {string} text
+   */
+  function say(text) {
+    const run = (async () => {
+      await connectTTS(deepgramToken);
+      if (!isInCall) return;
+      speak(text);
+      await flushAndWait(15000);
+    })().catch((error) => console.error('Could not speak:', error));
+    speechIdle = run;
+    return run;
+  }
+
+  /**
+   * Runs a typed or tapped line through the same path as a spoken one.
+   * @param {string} text
+   * @returns {Promise<UtteranceResult & {busy?: boolean}>}
+   */
+  async function respondTo(text) {
+    if (!isInCall || isProcessingResponse || !text.trim()) return { busy: true };
+    voiceState = 'processing';
+    audioInterrupted = false;
+    markCallActivity();
+    return processAndSpeak(text.trim());
   }
 
   function initPlaybackContext() {
@@ -981,15 +1056,38 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
   }
 
   /**
+   * The next hang-up waits until the line being spoken has finished, so a model's
+   * goodbye isn't cut off. The End call button doesn't set this, and stays immediate.
+   */
+  function deferHangup() {
+    deferNextHangup = true;
+  }
+
+  /**
    * Ends the call. A reason is shown when the call ends on its own rather than from the button.
    * @param {string} [reason]
    */
-  function hangUp(reason) {
+  function finishHangup(reason) {
     if (!isInCall) return;
     isInCall = false;
+    hangupDeferred = false;
+    deferNextHangup = false;
+    turnController?.abort();
     stopCallWatchdogs();
     endVoiceCall();
     onHangUp(reason);
+  }
+
+  /** @param {string} [reason] */
+  function hangUp(reason) {
+    if (!isInCall) return;
+    if (deferNextHangup) {
+      deferNextHangup = false;
+      hangupDeferred = true;
+      deferredReason = reason;
+      return;
+    }
+    finishHangup(reason);
   }
 
   /** Starts a call; rejects (with `userFacing` set when the message is safe to show) if it can't. */
@@ -1034,8 +1132,14 @@ export function createVoice({ waveform, muteBtn, getSessionId, notify, hideNotic
   return {
     start,
     hangUp,
+    deferHangup,
+    say,
+    respondTo,
     get inCall() {
       return isInCall;
+    },
+    get busy() {
+      return isProcessingResponse;
     },
   };
 }

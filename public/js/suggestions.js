@@ -38,6 +38,11 @@ export function suggestionsFor(state) {
   return SUGGESTIONS[state.overlay.kind];
 }
 
+/** The curly quotes frame 04 puts around a "Try saying" chip. @param {string} text */
+export function quoted(text) {
+  return `\u201C${text}\u201D`;
+}
+
 const ICON_PATHS = /** @type {Record<SuggestionIcon, string>} */ ({
   document: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z" /><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />',
   folder:
@@ -89,6 +94,46 @@ export function createSuggestions({ list, onPick }) {
       const label = document.createElement('span');
       label.textContent = suggestion.text;
       button.appendChild(label);
+    });
+  }
+
+  return { show };
+}
+
+/**
+ * The voice-mode chips: the same suggestions, in quotes, wrapping rather than stacked.
+ * Tapping reports the suggestion; it never acts on its own.
+ * @param {{list: HTMLElement, onPick: (suggestion: Suggestion) => void}} options
+ */
+export function createQuoteSuggestions({ list, onPick }) {
+  /** @type {readonly Suggestion[]} */
+  let shown = [];
+
+  list.addEventListener('click', (e) => {
+    const button = /** @type {HTMLElement} */ (e.target).closest('button[data-index]');
+    if (!button) return;
+    const suggestion = shown[Number(/** @type {HTMLElement} */ (button).dataset.index)];
+    if (suggestion) onPick(suggestion);
+  });
+
+  /** @param {readonly Suggestion[]} suggestions */
+  function show(suggestions) {
+    if (suggestions === shown) return;
+    shown = suggestions;
+    while (list.children.length > suggestions.length) list.lastElementChild?.remove();
+    suggestions.forEach((suggestion, index) => {
+      let item = list.children[index];
+      if (!item) {
+        item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'say-chip';
+        button.dataset.index = String(index);
+        item.appendChild(button);
+        list.appendChild(item);
+      }
+      const button = /** @type {HTMLButtonElement} */ (item.firstElementChild);
+      button.textContent = quoted(suggestion.text);
     });
   }
 

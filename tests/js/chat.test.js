@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { fallbackToRun, friendlyError, MAX_TOOL_ROUNDS, runTurn, toolResult, uiStateForServer } from '../../public/js/chat.js';
+import { fallbackToRun, friendlyError, MAX_TOOL_ROUNDS, replyLinkAllow, replyLinkAllowed, runTurn, toolResult, uiStateForServer } from '../../public/js/chat.js';
 import { initialState } from '../../public/js/store.js';
 
 /** @typedef {import('../../public/js/store.js').UiState} UiState */
@@ -150,6 +151,19 @@ test(`the browser runs at most ${MAX_TOOL_ROUNDS} tool calls per turn`, async ()
   assert.deepEqual(outcome, { kind: 'done' });
 });
 
+test('end_voice runs locally and ends the turn with no follow-up request', async () => {
+  const call = { id: 'call_1', name: 'end_voice', arguments: {} };
+  const { outcome, bodies, ran, content } = await turn([
+    sseResponse(sse({ content: 'Talk soon. ' }, { tool_call: call })),
+  ]);
+
+  assert.deepEqual(outcome, { kind: 'done' });
+  assert.deepEqual(ran, [call]);
+  assert.deepEqual(content, ['Talk soon. ']);
+  assert.equal(bodies.length, 1);
+  assert.equal('tool_results' in bodies[0], false);
+});
+
 test('an SSE error or a refused request ends the turn without running anything', async () => {
   const errored = await turn([sseResponse(sse({ error: 'The model is unavailable right now.' }))]);
   assert.deepEqual(errored.outcome, { kind: 'stream-error' });
@@ -168,6 +182,23 @@ test('a suggestion’s fallback runs only when its turn failed and nothing else 
   assert.equal(fallbackToRun(fallback, { failed: false, acted: false }), null, 'the LLM answered');
   assert.equal(fallbackToRun(fallback, { failed: true, acted: true }), null, 'a tool call already acted');
   assert.equal(fallbackToRun(null, { failed: true, acted: false }), null, 'typed messages have none');
+});
+
+test('a reply link has to be in the content file or on this site', () => {
+  const content = JSON.parse(readFileSync(new URL('../../public/content/portfolio.json', import.meta.url), 'utf8'));
+  const allow = replyLinkAllow(content);
+
+  assert.equal(replyLinkAllowed('https://howclose.vercel.app', allow), true);
+  assert.equal(replyLinkAllowed('https://www.linkedin.com/in/ankit-badatala', allow), true, 'trailing slash is optional');
+  assert.equal(replyLinkAllowed('https://github.com/asbadatala/portfolio-website', allow), true);
+  assert.equal(replyLinkAllowed('/blog/streaming-voice-ai-pipeline.html', allow), true);
+  assert.equal(replyLinkAllowed('https://ankitsdesk.vercel.app/blog/streaming-voice-ai-pipeline.html', allow), true);
+
+  assert.equal(replyLinkAllowed('https://evil.example/phish', allow), false);
+  assert.equal(replyLinkAllowed('https://github.com/asbadatala/other', allow), false);
+  assert.equal(replyLinkAllowed('javascript:alert(1)', allow), false);
+  assert.equal(replyLinkAllowed('//evil.example', allow), false);
+  assert.equal(replyLinkAllowed('https://howclose.vercel.app.evil.example', allow), false);
 });
 
 test('the desk and results are reported in the server’s shape', () => {

@@ -68,7 +68,6 @@ class Client:
 def saved(monkeypatch):
     """Session history held in memory instead of Redis."""
     import flows.chat
-    import routes.voice_chat
 
     store: dict[str, list] = {}
 
@@ -78,23 +77,20 @@ def saved(monkeypatch):
     async def save(session_id, entries):
         store.setdefault(session_id, []).extend(entries)
 
-    for module in (flows.chat, routes.voice_chat):
-        monkeypatch.setattr(module, "get_session_history", get_history)
-        monkeypatch.setattr(module, "save_session_messages", save)
+    monkeypatch.setattr(flows.chat, "get_session_history", get_history)
+    monkeypatch.setattr(flows.chat, "save_session_messages", save)
     return store
 
 
 @pytest.fixture
 def client(monkeypatch, saved):
     import flows.chat
-    import routes.voice_chat
     from api.index import app
 
     async def fake_retrieve_context(query, k=6):
         return "Ankit built this portfolio.", []
 
     monkeypatch.setattr(flows.chat, "retrieve_context", fake_retrieve_context)
-    monkeypatch.setattr(routes.voice_chat, "retrieve_context", fake_retrieve_context)
     return Client(app)
 
 
@@ -135,6 +131,19 @@ def test_stream_completion_leaves_out_unused_options():
 
     assert asyncio.run(collect(stream_completion(ModelConfig("m", 50), []))) == [("content", "Hi")]
     assert not {"reasoning_effort", "tools", "tool_choice", "parallel_tool_calls"} & set(sent(route))
+
+
+@respx.mock
+def test_stream_completion_uses_the_routes_timeout():
+    from config import CHAT_MODEL, VOICE_MODEL
+    from services.llm import stream_completion
+
+    route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Hi")))
+
+    for config, seconds in ((CHAT_MODEL, 60.0), (VOICE_MODEL, 30.0)):
+        asyncio.run(collect(stream_completion(config, [])))
+        timeout = route.calls.last.request.extensions["timeout"]
+        assert timeout == {"connect": seconds, "read": seconds, "write": seconds, "pool": seconds}
 
 
 @respx.mock
@@ -248,17 +257,6 @@ def test_chat_route_ends_a_stream_that_fails_part_way_with_done(client, monkeypa
     assert events[0] == {"content": "Half an "}
     assert "error" in events[1] and "connection reset" not in events[1]["error"]
     assert events[2:] == ["[DONE]"]
-
-
-@respx.mock
-def test_voice_route_ends_an_upstream_error_without_an_sse_marker(client):
-    """Voice streams plain text into text-to-speech until PR 10 moves it to SSE, so a `[DONE]` here would be spoken."""
-    respx.post(OPENAI_URL).mock(return_value=httpx.Response(500, text="upstream down"))
-
-    response = client.post("/api/voice/chat", json={"message": "hi"})
-
-    assert response.status_code == 200
-    assert "[DONE]" not in response.text and "upstream down" not in response.text
 
 
 @respx.mock
@@ -402,26 +400,142 @@ def test_a_second_tool_round_is_allowed_and_a_third_is_not(client):
 # --- /api/voice/chat and both routes ---------------------------------------------
 
 
+VOICE_DESK = {"overlay": "none", "focused_project": None, "mode": "voice"}
+
+
 @respx.mock
-def test_voice_route_streams_plain_text_with_the_voice_model(client, saved):
+def test_voice_route_streams_sse_with_the_voice_model_and_prompt(client, saved):
     from config import VOICE_MODEL
 
     route = respx.post(OPENAI_URL).mock(
         return_value=httpx.Response(200, text=openai_stream("Sure. ", "He builds agents."))
     )
 
-    response = client.post("/api/voice/chat", json={"message": "what does he do?", "session_id": "v1"})
+    response = client.post(
+        "/api/voice/chat", json={"message": "what does he do?", "session_id": "v1", "ui_state": VOICE_DESK}
+    )
 
     assert response.status_code == 200
-    assert response.headers["content-type"].startswith("text/plain")
-    assert response.text == "Sure. He builds agents."
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert sse_events(response.text) == [{"content": "Sure. "}, {"content": "He builds agents."}, "[DONE]"]
     request = sent(route)
     assert (request["model"], request["reasoning_effort"]) == (VOICE_MODEL.model, VOICE_MODEL.reasoning_effort)
-    assert "tools" not in request
+    assert request["max_completion_tokens"] == VOICE_MODEL.max_completion_tokens
+    system = request["messages"][0]["content"]
+    assert system.startswith("You are Ankit's agent")
+    assert "PAGE TOOLS" in system and "- Open: nothing (the bare desk)" in system
     assert saved["v1"] == [
         {"role": "user", "content": "what does he do?"},
         {"role": "assistant", "content": "Sure. He builds agents."},
     ]
+
+
+@respx.mock
+def test_voice_route_offers_the_page_tools_and_end_voice(client):
+    route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Ok.")))
+
+    client.post("/api/voice/chat", json={"message": "hi", "ui_state": VOICE_DESK})
+
+    names = [tool["function"]["name"] for tool in sent(route)["tools"]]
+    assert names == [
+        "open_document", "show_projects", "focus_project", "open_link", "download", "close_overlay", "end_voice",
+    ]
+    assert "start_voice" not in names
+
+
+@respx.mock
+def test_voice_route_streams_a_tool_call_and_takes_the_continuation(client, saved):
+    route = respx.post(OPENAI_URL).mock(
+        return_value=httpx.Response(200, text=openai_stream("Let me open it. ").replace("data: [DONE]\n\n", "")
+                                    + openai_tool_stream("open_document", '{"id": "resume"}'))
+    )
+
+    first = client.post("/api/voice/chat", json={"message": "open the résumé", "session_id": "v1", "ui_state": VOICE_DESK})
+
+    assert sse_events(first.text) == [
+        {"content": "Let me open it. "},
+        {"tool_call": {"id": "call_1", "name": "open_document", "arguments": {"id": "resume"}}},
+        "[DONE]",
+    ]
+    assert saved["v1"] == [{"role": "user", "content": "open the résumé"}]
+
+    route.mock(return_value=httpx.Response(200, text=openai_stream("It's on the desk.")))
+    second = client.post("/api/voice/chat", json={
+        "message": "open the résumé",
+        "session_id": "v1",
+        "ui_state": {**VOICE_DESK, "overlay": "resume"},
+        "tool_results": [OPENED],
+    })
+
+    assert sse_events(second.text) == [{"content": "It's on the desk."}, "[DONE]"]
+    assert sent(route)["messages"][-1] == {"role": "tool", "tool_call_id": "call_1", "content": '{"ok": true, "status": "opened"}'}
+    assert saved["v1"][1:] == [
+        {"role": "tool", "content": 'open_document("resume") → opened'},
+        {"role": "assistant", "content": "It's on the desk."},
+    ]
+
+
+@respx.mock
+def test_voice_end_voice_ends_the_turn_and_is_saved(client, saved):
+    respx.post(OPENAI_URL).mock(
+        return_value=httpx.Response(200, text=openai_stream("Thanks for the chat. ").replace("data: [DONE]\n\n", "")
+                                    + openai_tool_stream("end_voice", "{}"))
+    )
+
+    response = client.post("/api/voice/chat", json={"message": "that's all, bye", "session_id": "v1", "ui_state": VOICE_DESK})
+
+    assert sse_events(response.text)[1:] == [{"tool_call": {"id": "call_1", "name": "end_voice", "arguments": {}}}, "[DONE]"]
+    assert saved["v1"] == [
+        {"role": "user", "content": "that's all, bye"},
+        {"role": "assistant", "content": "Thanks for the chat. "},
+        {"role": "tool", "content": "end_voice() → requested"},
+    ]
+
+
+@respx.mock
+def test_chat_route_never_streams_end_voice(client):
+    respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_tool_stream("end_voice", "{}")))
+
+    events = sse_events(client.post("/api/chat", json={"message": "hang up"}).text)
+
+    assert not any("tool_call" in event for event in events if isinstance(event, dict))
+
+
+@respx.mock
+def test_voice_errors_are_a_short_spoken_line_then_done(client):
+    """Text-to-speech reads the error aloud, so it is a sentence, never "[Error generating response]"."""
+    from flows.chat import VOICE_FALLBACK
+
+    respx.post(OPENAI_URL).mock(return_value=httpx.Response(500, text="upstream down"))
+
+    response = client.post("/api/voice/chat", json={"message": "hi"})
+
+    assert response.status_code == 200
+    assert sse_events(response.text) == [{"error": VOICE_FALLBACK}, "[DONE]"]
+    assert "[Error" not in response.text and "upstream down" not in response.text
+    assert len(VOICE_FALLBACK.split()) <= 15 and VOICE_FALLBACK.endswith("?")
+
+
+def test_voice_ends_a_stream_that_fails_part_way_with_error_then_done(client, monkeypatch):
+    import flows.chat
+
+    async def failing_stream(*args, **kwargs):
+        yield "content", "He led a "
+        raise RuntimeError("connection reset")
+
+    monkeypatch.setattr(flows.chat, "stream_completion", failing_stream)
+
+    events = sse_events(client.post("/api/voice/chat", json={"message": "hi"}).text)
+
+    assert events == [{"content": "He led a "}, {"error": flows.chat.VOICE_FALLBACK}, "[DONE]"]
+
+
+@pytest.mark.parametrize(
+    ("body", "status"),
+    [({}, 400), ({"message": "   "}, 400), ({"message": "x" * 2001}, 413), ({"message": "hi", "ui_state": {"overlay": "x"}}, 400)],
+)
+def test_voice_route_rejects_bad_requests(client, body, status):
+    assert client.post("/api/voice/chat", json=body).status_code == status
 
 
 @respx.mock

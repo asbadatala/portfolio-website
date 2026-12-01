@@ -12,7 +12,7 @@ Demo (2/6/2026):
 | Layer | Technology |
 |---|---|
 | Backend | FastAPI, deployed as Vercel serverless functions |
-| LLM | OpenAI `gpt-5.6-terra` for chat and voice (streaming chat completions; chat calls page tools) |
+| LLM | OpenAI `gpt-5.6-terra` for chat and voice (streaming chat completions; both call page tools, voice also hangs up) |
 | Embeddings | OpenAI `text-embedding-3-small` (1536 dims) |
 | Vector DB | Upstash Vector via LangChain |
 | Sessions | Upstash Redis (shared between chat and voice) |
@@ -41,7 +41,7 @@ Browser                          Vercel (Serverless)              External APIs
 │       └──────────┤  transcript │                  │             ├─────────────────┤
 │       ┌──────────┤   POST      │                  │             │                 │
 │       │ Speaker──┼─────────────┤  /api/voice/chat │────────────>│  OpenAI GPT-5.6 │
-│       │          │<────────────┤  (RAG + LLM)     │   Stream    │  (completions)  │
+│       │          │<────────────┤  (RAG + LLM)     │   SSE       │  (completions)  │
 │       └──────────┤   WSS       │                  │             ├─────────────────┤
 │       ┌──────────┼─────────────┼──────────────────┼────────────>│  Deepgram Aura  │
 │       │ Audio out│<────────────┼──────────────────┼─────────────│  (TTS)          │
@@ -60,11 +60,11 @@ The full decision log, including options considered and deferred (such as a fast
 
 ### Agent: Tool Calls Run in the Browser
 
-The chat model operates the page through six tools (open the résumé, show or outline projects, open a link, download, clear the desk). `/api/chat` streams a validated `tool_call` and stops; the browser runs it through the same action registry the buttons use, shows a chip with the latency it measured, and sends the result back in a continuation request. The server never reports an action itself, so the agent can only say something is open after the browser confirms it. Each request also carries the desk state and the clicks made since the last message, worded server-side from validated actions.
+The chat model operates the page through six tools (open the résumé, show or outline projects, open a link, download, clear the desk). Voice uses those six plus `end_voice`. `/api/chat` and `/api/voice/chat` stream a validated `tool_call` and stop; the browser runs it through the same action registry the buttons use, shows a chip with the latency it measured, and sends the result back in a continuation request. The server never reports an action itself, so the agent can only say something is open after the browser confirms it. Each request also carries the desk state and the clicks made since the last message, worded server-side from validated actions. A voice failure is a short spoken sentence, then `[DONE]`, never a bracketed error string.
 
 ### Slash Commands: No LLM Round Trip
 
-Typing `/` in the chat input opens a command list (`/resume`, `/work`, `/github`, `/linkedin`, `/spotify`, `/call`, `/download`, `/reset`). A command runs straight through the action registry with source `slash`: it shows the same tool-step chip an LLM call would, and the next chat request reports it as a quiet event. No model is involved, so the commands keep working when the LLM is slow or down. The list is an ARIA combobox and listbox: focus stays in the input, ↑/↓ move, Enter runs and Esc closes.
+Typing `/` in the chat input opens a command list (`/resume`, `/work`, `/github`, `/linkedin`, `/spotify`, `/call`, `/download`, `/reset`). A command runs straight through the action registry with source `slash`: it shows the same tool-step chip an LLM call would, and the next chat request reports it as a quiet event. No model is involved, so the commands keep working when the LLM is slow or down. The list is an ARIA combobox and listbox: focus stays in the input, ↑/↓ move, Enter runs and Esc closes. During a call, "All commands" opens the same list and moves focus onto it.
 
 ### RAG: Chunking for Accuracy
 
@@ -86,7 +86,7 @@ Since Vercel can't hold WebSocket connections, the browser owns the Deepgram con
 
 ### Voice: Interruption and State Management
 
-Users can interrupt the AI mid-sentence. When speech is detected during playback, the audio queue is flushed, TTS is stopped, and the new transcript is processed immediately. A waveform visualizer driven by `AnalyserNode` reflects the actual pipeline state (listening, processing, speaking) with a 15-second safety timeout to recover from stuck states.
+Users can interrupt the AI mid-sentence. When speech is detected during playback, the audio queue is flushed, TTS is stopped, and the new transcript is processed immediately. A waveform visualizer driven by `AnalyserNode` reflects the actual pipeline state (listening, processing, speaking). The processing state waits 35 seconds, past the voice route's 30-second model timeout, before it gives up and listens again.
 
 ## API Endpoints
 
@@ -97,7 +97,7 @@ All endpoints are rate-limited per IP via Upstash Redis.
 | `/api/session` | POST | Create a new chat session | -- |
 | `/api/chat` | POST | Stream a RAG-augmented LLM response (SSE: `content`, `tool_call`, `error`, `[DONE]`); continuations carry `tool_results` | 20/min |
 | `/api/deepgram-token` | GET | Mint a short-lived Deepgram key (60s TTL) | 5/min |
-| `/api/voice/chat` | POST | Stream LLM response for voice (plain text) | 20/min |
+| `/api/voice/chat` | POST | Stream a voice turn (SSE: `content`, `tool_call`, `error`, `[DONE]`), including `end_voice` | 20/min |
 | `/api/health` | GET | Health check | -- |
 
 ## Project Structure
@@ -109,7 +109,7 @@ website/
 ├── config.py                    # Environment, clients, one model config per route
 ├── routes/
 │   ├── chat.py                  # POST /api/chat — streaming RAG chat
-│   ├── voice_chat.py            # POST /api/voice/chat — voice LLM
+│   ├── voice_chat.py            # POST /api/voice/chat — voice turns on the shared chat flow
 │   └── token.py                 # GET /api/deepgram-token — ephemeral keys
 ├── flows/
 │   └── chat.py                  # Chat turns: retrieval, tools, continuations, session history
@@ -122,7 +122,7 @@ website/
 │   └── llm.py                   # stream_completion(): one streaming OpenAI call for both routes
 ├── prompts/
 │   ├── speaker_prompt.j2        # Chat system prompt (Jinja2)
-│   ├── voice_prompt.j2          # Voice system prompt (concise, first-person)
+│   ├── voice_prompt.j2          # Voice system prompt (Ankit's agent, third person)
 │   └── _site_content.j2         # Project, document and link list both prompts include
 ├── public/                      # Static frontend
 │   ├── index.html               # Homepage shell: desk scene + chat panel
@@ -142,7 +142,7 @@ website/
 │   │   ├── slash.js             # Slash commands: table, parser and the listbox above the input
 │   │   ├── sse.js               # SSE line parser
 │   │   ├── voice.js             # Deepgram voice engine
-│   │   ├── desk.js              # Desk videos (typing, call answer/end)
+│   │   ├── desk.js              # Desk videos: typing, pickup, phone-hold loop, hang-up, call rings
 │   │   ├── sheet.js             # Bottom sheet below 1024px
 │   │   └── notice.js            # In-panel status line
 │   ├── blogs.html               # Blog listing

@@ -27,9 +27,18 @@ function walk(dir) {
   });
 }
 
+/**
+ * A reference is a path only when it is a site path (`/…`) or a relative module
+ * specifier (`./…`). Quoted prose such as `from "All commands"` is not one.
+ * @param {string} ref
+ */
+function isPathRef(ref) {
+  return ref.startsWith('/') || ref.startsWith('./');
+}
+
 /** @param {string} ref */
 function isLocal(ref) {
-  return !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(ref) && !ref.includes('${');
+  return isPathRef(ref) && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(ref) && !ref.includes('${');
 }
 
 /** @param {string} ref @param {string} fromFile @returns {string} */

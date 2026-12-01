@@ -16,6 +16,15 @@ const CHAT_STALL_TIMEOUT_MS = 30000;
 /** The server offers tools for this many rounds per visitor turn, then answers in text. */
 export const MAX_TOOL_ROUNDS = 2;
 
+/**
+ * A call the server treats as the end of the turn. Posting it back fails validation
+ * (`end_voice` is not a text tool) and the visitor would hear the error line.
+ */
+const TERMINAL_TOOLS = new Set(['end_voice']);
+
+/** A path on this site. `//host` and `/\host` are another origin, not a path. */
+const SITE_PATH = /^\/(?![/\\])/;
+
 const FOLLOW_UP_PLACEHOLDER = 'Ask a follow-up…';
 
 /**
@@ -34,6 +43,64 @@ export function uiStateForServer(state) {
 /** @param {ToolCall} call @param {ActionResult} result @returns {ToolResult} */
 export function toolResult(call, result) {
   return { ...call, ok: result.ok, status: result.ok ? result.status : 'failed' };
+}
+
+/**
+ * The absolute URLs a reply may link to, taken from portfolio.json, and the
+ * origin of this site. Site paths (`/…`) are allowed separately.
+ * @param {any} content
+ * @returns {{urls: string[], siteOrigin: string}}
+ */
+export function replyLinkAllow(content) {
+  const profile = content?.profile?.links;
+  /** @type {unknown[]} */
+  const found = [
+    ...(profile && typeof profile === 'object' ? Object.values(profile) : []),
+    content?.documents?.resume?.pdf,
+    ...(content?.documents?.resume?.projects ?? []).map((/** @type {any} */ project) => project?.url),
+    ...(content?.projects ?? []).flatMap((/** @type {any} */ project) =>
+      project?.links && typeof project.links === 'object' ? Object.values(project.links) : [],
+    ),
+  ];
+  const urls = found.filter((url) => typeof url === 'string');
+  let siteOrigin = '';
+  if (typeof profile?.site === 'string') {
+    try {
+      siteOrigin = new URL(profile.site).origin;
+    } catch {
+      siteOrigin = '';
+    }
+  }
+  return { urls, siteOrigin };
+}
+
+/**
+ * A model-written link stays a link only when it is one of those URLs or a path
+ * on this site. Anything else is prose.
+ * @param {string} href
+ * @param {{urls: readonly string[], siteOrigin: string}} allow
+ */
+export function replyLinkAllowed(href, allow) {
+  if (typeof href !== 'string' || href.trim() === '' || /[\s\\]/.test(href)) return false;
+  if (SITE_PATH.test(href)) return true;
+  let url;
+  try {
+    url = new URL(href);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:') return false;
+  if (allow.siteOrigin && url.origin === allow.siteOrigin) return true;
+  const here = url.origin + url.pathname.replace(/\/$/, '') + url.search;
+  return allow.urls.some((item) => {
+    if (!item.startsWith('https://')) return false;
+    try {
+      const allowed = new URL(item);
+      return here === allowed.origin + allowed.pathname.replace(/\/$/, '') + allowed.search;
+    } catch {
+      return false;
+    }
+  });
 }
 
 /**
@@ -57,7 +124,8 @@ export function toolResult(call, result) {
 /**
  * One visitor turn. When the stream ends with a `tool_call`, the browser runs it and
  * sends a continuation carrying every call and result so far; the server never runs
- * or reports an action itself. Quiet events go up with the first request only.
+ * or reports an action itself. `end_voice` is the exception: it runs and the turn
+ * ends, with no follow-up. Quiet events go up with the first request only.
  * @param {TurnOptions} options
  * @returns {Promise<TurnOutcome>}
  */
@@ -98,7 +166,13 @@ export async function runTurn({ message, sessionId, post, getState, eventsSent, 
       }
     }
     if (failed) return { kind: 'stream-error' };
-    if (!toolCall || toolResults.length >= MAX_TOOL_ROUNDS) return { kind: 'done' };
+    if (!toolCall || toolResults.length >= MAX_TOOL_ROUNDS || TERMINAL_TOOLS.has(toolCall.name)) {
+      if (toolCall && TERMINAL_TOOLS.has(toolCall.name)) {
+        const result = await runTool(toolCall);
+        onToolResult(toolCall, result);
+      }
+      return { kind: 'done' };
+    }
 
     const result = await runTool(toolCall);
     onToolResult(toolCall, result);
@@ -185,6 +259,7 @@ const CHECK_ICON =
  * @property {(target: string) => void} openLink  Runs `open_link` as the visitor's own click
  * @property {(message: string, durationMs?: number) => void} notify
  * @property {() => void} [onSend]  Called when the visitor sends a message
+ * @property {() => any} [getPortfolio]  The loaded content file, for the reply-link allowlist
  */
 
 /** @param {ChatOptions} options */
@@ -204,6 +279,7 @@ export function createChat({
   openLink,
   notify,
   onSend,
+  getPortfolio,
 }) {
   const sendIcon = /** @type {SVGElement} */ (sendBtn.querySelector('.send-icon'));
   const stopIcon = /** @type {SVGElement} */ (sendBtn.querySelector('.stop-icon'));
@@ -314,6 +390,76 @@ export function createChat({
     scrollToEnd();
   }
 
+  const DIVIDER_ICON =
+    '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 6.5v3M4.33 4.5v7M6.67 6v4M9 2.5v11M11.33 5.5v5M13.67 7v2"/></svg>';
+
+  /**
+   * The "VOICE MODE ON/OFF" row. CSS uppercases the label; the live region gets the sentence.
+   * @param {'on' | 'off'} mode
+   */
+  function addDivider(mode) {
+    const row = document.createElement('div');
+    row.className = 'voice-divider';
+    row.setAttribute('role', 'separator');
+    const label = document.createElement('span');
+    label.className = 'voice-divider-label';
+    label.innerHTML = DIVIDER_ICON;
+    const text = document.createElement('span');
+    text.textContent = mode === 'on' ? 'Voice mode on' : 'Voice mode off';
+    label.appendChild(text);
+    row.append(document.createElement('span'), label, document.createElement('span'));
+    for (const line of [row.firstElementChild, row.lastElementChild]) {
+      line?.classList.add('voice-divider-line');
+      line?.setAttribute('aria-hidden', 'true');
+    }
+    messages.insertBefore(row, tryAsking);
+    announce(text.textContent);
+    scrollToEnd();
+  }
+
+  /** @type {HTMLElement | null} */
+  let interimBubble = null;
+
+  /** The visitor's words so far this turn, in a faded bubble. '' removes it. @param {string} text */
+  function showInterim(text) {
+    const clean = text.trim();
+    if (!clean) {
+      interimBubble?.remove();
+      interimBubble = null;
+      return;
+    }
+    if (!interimBubble) {
+      interimBubble = createBubble(true);
+      interimBubble.classList.add('bubble-interim');
+    }
+    interimBubble.textContent = clean;
+    scrollToEnd();
+  }
+
+  /** @type {HTMLElement | null} */
+  let spokenBubble = null;
+
+  /**
+   * Adds to the agent's current spoken bubble, opening one if the last thing
+   * in the list isn't one (a chip closes it).
+   * @param {string} text
+   */
+  function appendSpoken(text) {
+    if (!spokenBubble) {
+      spokenBubble = createBubble(false);
+      spokenBubble.classList.add('bubble-spoken');
+    }
+    spokenBubble.textContent += text;
+    scrollToEnd();
+  }
+
+  /** Announces the spoken bubble, if it has text, and closes it. */
+  function endSpoken() {
+    const text = spokenBubble?.textContent?.trim();
+    if (text) announce(text);
+    spokenBubble = null;
+  }
+
   /** @param {string} text  e.g. `open_document("resume") · 140ms` */
   function addToolStep(text) {
     const chip = document.createElement('div');
@@ -402,8 +548,14 @@ export function createChat({
           }
           streamedText += text;
           streamingBubble.innerHTML = markdownToHtml(streamedText);
-          // A link in a reply must not navigate the visitor away from the conversation.
-          for (const a of streamingBubble.querySelectorAll('a[href]')) {
+          // A link stays a link only when it is in the content file or on this site.
+          // Anything else becomes the link's text. Real links open in a new tab.
+          const allow = replyLinkAllow(getPortfolio?.() ?? null);
+          for (const a of [...streamingBubble.querySelectorAll('a[href]')]) {
+            if (!replyLinkAllowed(a.getAttribute('href') ?? '', allow)) {
+              a.replaceWith(document.createTextNode(a.textContent ?? ''));
+              continue;
+            }
             a.setAttribute('target', '_blank');
             a.setAttribute('rel', 'noopener');
           }
@@ -481,5 +633,14 @@ export function createChat({
     send(message);
   });
 
-  return { addMessage, addToolStep, ask, offerLinkIfBlocked: showLinkIfBlocked };
+  return {
+    addMessage,
+    addToolStep,
+    addDivider,
+    showInterim,
+    appendSpoken,
+    endSpoken,
+    ask,
+    offerLinkIfBlocked: showLinkIfBlocked,
+  };
 }

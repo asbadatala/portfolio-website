@@ -1,7 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { downsample, float32ToInt16, int16BytesToFloat32, takeSentences } from '../../public/js/voice.js';
+import {
+  SPOKEN_FALLBACK,
+  VOICE_HELLO,
+  downsample,
+  float32ToInt16,
+  formatCallTime,
+  int16BytesToFloat32,
+  takeSentences,
+} from '../../public/js/voice.js';
 
 test('splits complete sentences and keeps the unfinished tail', () => {
   assert.deepEqual(takeSentences('Hi there. How are you? I am'), {
@@ -45,6 +53,23 @@ test('reads Linear16 from an offset view and ignores a trailing odd byte', () =>
   const bytes = new Uint8Array([9, 0x00, 0x40, 0x00, 0xc0, 7]);
   const floats = int16BytesToFloat32(bytes.subarray(1, 6));
   assert.deepEqual([...floats], [0.5, -0.5]);
+});
+
+test('the call timer reads minutes and seconds', () => {
+  assert.equal(formatCallTime(0), '00:00');
+  assert.equal(formatCallTime(42_000), '00:42');
+  assert.equal(formatCallTime(125_000), '02:05');
+  assert.equal(formatCallTime(-10), '00:00');
+});
+
+test('the greeting is the brief’s first line, and a failure is a short spoken sentence', () => {
+  assert.equal(
+    VOICE_HELLO,
+    'You’re on voice now. Ask me anything — I can still open things on the desk while we talk.',
+  );
+  assert.equal(SPOKEN_FALLBACK.includes('['), false);
+  assert.ok(SPOKEN_FALLBACK.split(/\s+/).length <= 15);
+  assert.ok(SPOKEN_FALLBACK.endsWith('?'));
 });
 
 test('downsamples 48kHz to 16kHz without reading past the end', () => {

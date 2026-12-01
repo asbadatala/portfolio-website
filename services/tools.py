@@ -13,8 +13,10 @@ PROFILE_LINK_NAMES = {"github": "GitHub", "linkedin": "LinkedIn", "spotify": "Sp
 PROJECT_LINK_NAMES = {"visit": "Visit", "demo": "Demo", "blog": "Blog", "code": "Code"}
 
 # start_voice needs a click (browsers keep audio suspended without one) and end_voice
-# means nothing in a text chat, so text chat exposes the six page actions only.
+# means nothing in a text chat, so text chat exposes the six page actions only. A call
+# is already on in voice, so voice adds end_voice and still has no start_voice.
 TEXT_TOOLS = ("open_document", "show_projects", "focus_project", "open_link", "download", "close_overlay")
+VOICE_TOOLS = TEXT_TOOLS + ("end_voice",)
 ALL_ACTIONS = TEXT_TOOLS + ("start_voice", "end_voice")
 
 TOOL_DESCRIPTIONS = {
@@ -27,6 +29,7 @@ TOOL_DESCRIPTIONS = {
     ),
     "download": "Download a document, e.g. the résumé PDF.",
     "close_overlay": "Close whatever is open and return to the bare desk.",
+    "end_voice": "Hang up the voice call and go back to text chat in the same thread.",
 }
 
 OVERLAYS = ("none", "resume", "projects")
@@ -62,7 +65,7 @@ def action_params(portfolio: dict) -> dict[str, dict[str, list[str]]]:
     }
 
 
-def tool_schemas(portfolio: dict) -> list[dict]:
+def tool_schemas(portfolio: dict, names=TEXT_TOOLS) -> list[dict]:
     params = action_params(portfolio)
     return [
         {
@@ -79,7 +82,7 @@ def tool_schemas(portfolio: dict) -> list[dict]:
                 "strict": True,
             },
         }
-        for name in TEXT_TOOLS
+        for name in names
     ]
 
 

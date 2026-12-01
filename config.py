@@ -81,11 +81,14 @@ class ModelConfig:
     max_completion_tokens: int
     # Only for reasoning models; None leaves the parameter out of the request.
     reasoning_effort: str | None = None
+    # Seconds httpx waits to connect, or between two streamed chunks.
+    timeout: float = 60.0
 
 
 # Chat Completions only accepts function tools from this model with reasoning off.
-CHAT_MODEL = ModelConfig(model="gpt-5.6-terra", max_completion_tokens=575, reasoning_effort="none")
-VOICE_MODEL = ModelConfig(model="gpt-5.6-terra", max_completion_tokens=150, reasoning_effort="none")
+CHAT_MODEL = ModelConfig(model="gpt-5.6-terra", max_completion_tokens=575, reasoning_effort="none", timeout=60.0)
+# A caller is waiting on the line, so a stalled request gives up sooner.
+VOICE_MODEL = ModelConfig(model="gpt-5.6-terra", max_completion_tokens=150, reasoning_effort="none", timeout=30.0)
 
 # Input limits (characters)
 MAX_CHAT_MESSAGE_CHARS = 1000
