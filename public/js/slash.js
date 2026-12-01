@@ -85,7 +85,8 @@ const ICON_PATHS = /** @type {Record<CommandIcon, string>} */ ({
     '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z" />',
   arrow: '<path d="M7 17 17 7M7 7h10v10" />',
   music: '<path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />',
-  wave: '<path d="M3 10v4M6.5 7v10M10 9v6M13.5 4v16M17 8v8M20.5 10.5v3" />',
+  // The "Talk to the agent" pill's sound wave, scaled from its 16px grid.
+  wave: '<path d="M3 9.75v4.5M6.5 6.75v10.5M10 9v6M13.5 3.75v16.5M17 8.25v7.5M20.5 10.5v3" />',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />',
   reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" />',
 });

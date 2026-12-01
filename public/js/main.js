@@ -7,6 +7,7 @@ import { createProjectsOverlay } from './overlays/projects.js';
 import { createResumeOverlay } from './overlays/resume.js';
 import { afterTransition } from './overlays/settle.js';
 import { createSheet, SHEET_QUERY } from './sheet.js';
+import { createSlashMenu } from './slash.js';
 import { createStore, reducer } from './store.js';
 import { createSuggestions, suggestionsFor } from './suggestions.js';
 import { deepLinkCalls, viewParams } from './views.js';
@@ -134,6 +135,23 @@ const { runAction } = createActions({
   startVoice: startCall,
   endVoice: () => voice.hangUp(),
   showChip: chat.addToolStep,
+});
+
+createSlashMenu({
+  input,
+  form: /** @type {HTMLFormElement} */ (byId('chat-form')),
+  menu: byId('slash-menu'),
+  list: byId('slash-list'),
+  empty: byId('slash-empty'),
+  hint: byId('slash-hint'),
+  async run(command) {
+    const result = await runAction(command.action, command.args, { source: 'slash' });
+    if (result.ok) chat.offerLinkIfBlocked(command.args.target, result);
+    // A call that doesn't start explains itself in startCall().
+    else if (command.action !== 'start_voice') {
+      notice.show(`Couldn’t run /${command.name} just now. Please try again in a moment.`, 6000);
+    }
+  },
 });
 
 /**

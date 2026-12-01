@@ -476,5 +476,5 @@ export function createChat({
     send(message);
   });
 
-  return { addMessage, addToolStep, ask };
+  return { addMessage, addToolStep, ask, offerLinkIfBlocked: showLinkIfBlocked };
 }
