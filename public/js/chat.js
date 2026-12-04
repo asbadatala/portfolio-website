@@ -25,7 +25,6 @@ const TERMINAL_TOOLS = new Set(['end_voice']);
 /** A path on this site. `//host` and `/\host` are another origin, not a path. */
 const SITE_PATH = /^\/(?![/\\])/;
 
-const FOLLOW_UP_PLACEHOLDER = 'Ask a follow-up…';
 
 /**
  * The desk as `/api/chat` expects it.
@@ -510,7 +509,6 @@ export function createChat({
     if (echo) {
       addMessage(message, true);
       input.value = '';
-      input.placeholder = FOLLOW_UP_PLACEHOLDER;
     }
 
     /** @type {HTMLElement | null} */

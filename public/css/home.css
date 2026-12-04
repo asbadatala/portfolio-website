@@ -318,14 +318,15 @@ button {
 .desk-nav {
   position: absolute;
   top: 24px;
-  left: 24px;
+  left: 32px;
   z-index: 3;
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 4px 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(123, 106, 84, 0.18);
   border-radius: var(--radius-pill);
-  background: rgba(255, 253, 248, 0.92);
+  background: rgba(253, 251, 247, 0.86);
   box-shadow: 0 4px 16px rgba(43, 38, 31, 0.1);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -333,40 +334,55 @@ button {
 
 .desk-nav-text,
 .desk-nav-icon {
+  position: relative;
   display: grid;
   place-items: center;
-  height: 44px;
+  height: 32px;
   border: 0;
   border-radius: var(--radius-pill);
   background: none;
-  color: var(--ink);
+  color: #2b261f;
   transition: background-color var(--motion);
 }
 
+/* Drawn at 32px, hit at 44px: the pad reaches the pill's edge. It sits under
+   every link (z-index -1 in the nav's stacking context), so where two icons'
+   pads overlap a neighbour's visible circle, the visible one wins. */
+.desk-nav-text::before,
+.desk-nav-icon::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 0;
+  bottom: -6px;
+  left: 0;
+  z-index: -1;
+}
+
+.desk-nav-icon::before {
+  right: -6px;
+  left: -6px;
+}
+
 .desk-nav-text {
-  padding: 0 14px;
-  font: 600 15px/1 var(--font-ui);
+  padding: 0 12px;
+  font: 600 13px/1 var(--font-ui);
 }
 
 .desk-nav-icon {
-  width: 44px;
+  width: 32px;
 }
 
 .desk-nav-text:hover,
 .desk-nav-icon:hover {
-  background: var(--chip);
+  background: #efe9df;
 }
 
 .desk-nav-rule {
   width: 1px;
-  height: 22px;
+  height: 20px;
   margin: 0 6px;
   background: var(--border);
-}
-
-/* An open overlay owns the desk, so the nav steps back. */
-.desk:not([data-overlay='none']) .desk-nav {
-  visibility: hidden;
 }
 
 /* ---------- Résumé sheet (frame 02, measured at 1440x810) ---------- */
@@ -574,7 +590,8 @@ button {
 }
 
 .projects-board {
-  --board-top: 32px;
+  /* Clears the quick-links pill (24px + 46px tall) with a 18px gap. */
+  --board-top: 88px;
   --board-x: 48px;
   padding: var(--board-top) var(--board-x) 48px;
   transform: translateY(8px);
@@ -1450,10 +1467,6 @@ button {
   line-height: 1;
 }
 
-.footer-text-voice {
-  display: none;
-}
-
 /* "Try saying", above the call controls and outside the scrolling transcript. */
 .say-block {
   display: none;
@@ -1540,7 +1553,6 @@ button {
 }
 
 .panel[data-mode='voice'] .chat-form,
-.panel[data-mode='voice'] .footer-text-chat,
 .panel[data-mode='voice'] .talk-pill,
 .panel[data-mode='voice'] .try-asking {
   display: none;
@@ -1558,10 +1570,6 @@ button {
 
 .panel[data-mode='voice'] .voice-waveform {
   display: flex;
-}
-
-.panel[data-mode='voice'] .footer-text-voice {
-  display: inline;
 }
 
 /* Only the transcript scrolls, and its top edge fades under the header. */
@@ -1780,6 +1788,11 @@ button {
   /* Overlays cover the whole screen, chat sheet included, and gain a close button. */
   .desk:not([data-overlay='none']) {
     z-index: 20;
+  }
+
+  /* A full-screen overlay has its own header; the pill would cover it. */
+  .desk:not([data-overlay='none']) .desk-nav {
+    visibility: hidden;
   }
 
   .overlay {

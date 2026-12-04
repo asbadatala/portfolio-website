@@ -1,4 +1,4 @@
-import { createActions, linkName } from './actions.js';
+import { chipText, createActions, linkName } from './actions.js';
 import { createChat, fallbackToRun, runTurn } from './chat.js';
 import { createDesk } from './desk.js';
 import { createNotice } from './notice.js';
@@ -351,22 +351,32 @@ byId('type-instead').addEventListener('click', () => runAction('end_voice', {}, 
 byId('all-commands').addEventListener('click', () => slash.openAll());
 
 // The desk nav runs the same registry actions as /resume, /work and the link
-// commands, so the next chat request reports each click as a quiet event.
+// commands, so the next chat request reports each click as a quiet event, and
+// shows the same tool-step chip in the chat.
 const NAV_ARG_KEYS = /** @type {Record<string, string>} */ ({ open_document: 'id', show_projects: 'layout' });
 /** @type {HTMLElement} */ (byId('desk-nav')).addEventListener('click', (e) => {
   const target = /** @type {HTMLElement} */ (e.target);
   const link = /** @type {HTMLAnchorElement | null} */ (target.closest('a[data-target]'));
+  /** @type {string | undefined} */
+  let action;
+  /** @type {Record<string, string>} */
+  let args;
   if (link) {
     // Modified clicks keep the browser's own behaviour (new window, background tab).
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    runAction('open_link', { target: link.dataset.target ?? '' }, { source: 'click' });
-    return;
+    action = 'open_link';
+    args = { target: link.dataset.target ?? '' };
+  } else {
+    const button = /** @type {HTMLButtonElement | null} */ (target.closest('button[data-nav-action]'));
+    action = button?.dataset.navAction;
+    if (!button || !action) return;
+    args = { [NAV_ARG_KEYS[action]]: button.dataset.navArg ?? '' };
   }
-  const button = /** @type {HTMLButtonElement | null} */ (target.closest('button[data-nav-action]'));
-  const action = button?.dataset.navAction;
-  if (!action) return;
-  runAction(action, { [NAV_ARG_KEYS[action]]: button.dataset.navArg ?? '' }, { source: 'click' });
+  const name = action;
+  runAction(name, args, { source: 'click' }).then((result) => {
+    if (result.ok) chat.addToolStep(chipText(name, args, result.latencyMs));
+  });
 });
 
 document.addEventListener('keydown', (e) => {
