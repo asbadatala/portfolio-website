@@ -7,6 +7,8 @@ export const SHEET_QUERY = '(max-width: 1023.98px)';
 const TAP_SLOP_PX = 6;
 /** Flicks faster than this (px/ms) settle in their direction regardless of position. */
 const FLICK_VELOCITY = 0.4;
+/** The header and messages fade out over the last this-many px above the collapsed bar. */
+const FADE_PX = 160;
 
 /** @typedef {'collapsed' | 'full'} SheetState */
 
@@ -22,6 +24,24 @@ export function settleSheet({ height, collapsedHeight, fullHeight, velocity }) {
   return height - collapsedHeight > (fullHeight - collapsedHeight) / 2 ? 'full' : 'collapsed';
 }
 
+/** Taps, Back and focus have no finger speed; they start at this (px/ms). */
+const MIN_START_VELOCITY = 0.8;
+
+/**
+ * How long a slide takes. An ease-out cubic starts at 3 × distance / duration,
+ * so this picks the duration that starts the slide at the finger's own speed,
+ * kept between 200ms and 380ms.
+ * @param {number} distance px
+ * @param {number} [velocity] px/ms at release
+ */
+export function slideDuration(distance, velocity = 0) {
+  const start = Math.max(Math.abs(velocity), MIN_START_VELOCITY);
+  return Math.round(Math.min(380, Math.max(200, (3 * Math.abs(distance)) / start)));
+}
+
+/** @param {number} t 0..1 */
+const easeOutCubic = (t) => 1 - (1 - t) ** 3;
+
 /**
  * @param {{panel: HTMLElement, grip: HTMLButtonElement, composer: HTMLElement}} elements
  */
@@ -30,11 +50,13 @@ export function createSheet({ panel, grip, composer }) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   /** @type {SheetState} */
   let state = 'collapsed';
-  /** @type {ReturnType<typeof setTimeout> | null} */
-  let closingTimer = null;
+  /** @type {number | null} */
+  let frame = null;
 
+  // The grip is pinned over the panel's top padding, so the collapsed bar is
+  // that padding plus the composer.
   function collapsedHeight() {
-    return grip.offsetHeight + parseFloat(getComputedStyle(grip).marginBottom) + composer.offsetHeight;
+    return parseFloat(getComputedStyle(panel).getPropertyValue('--grip-space')) + composer.offsetHeight;
   }
 
   // Set on the root so the desk can keep the scene clear of the collapsed sheet.
@@ -42,43 +64,89 @@ export function createSheet({ panel, grip, composer }) {
     document.documentElement.style.setProperty('--sheet-collapsed', `${collapsedHeight()}px`);
   }
 
-  /** @param {SheetState} next */
-  function apply(next) {
-    const wasFull = panel.dataset.sheet === 'full' || panel.dataset.sheet === 'dragging';
+  /** Inline height while moving; the header and messages fade near the bar. @param {number} height */
+  function setHeight(height) {
+    panel.style.height = `${height}px`;
+    const fade = Math.min(1, Math.max(0, (height - collapsedHeight()) / FADE_PX));
+    panel.style.setProperty('--sheet-fade', fade.toFixed(3));
+  }
+
+  function settle() {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+    panel.style.height = '';
+    panel.style.removeProperty('--sheet-fade');
+    panel.dataset.sheet = state;
+  }
+
+  /**
+   * Slides to `next` from wherever the sheet is now, one frame at a time, so a
+   * release carries on from under the finger and nothing in the middle can cancel it.
+   * @param {SheetState} next
+   * @param {{after?: () => void, velocity?: number}} [options]
+   */
+  function slideTo(next, { after, velocity = 0 } = {}) {
     state = next;
-    if (closingTimer) clearTimeout(closingTimer);
-    closingTimer = null;
     grip.setAttribute('aria-expanded', String(next === 'full'));
     grip.setAttribute('aria-label', next === 'full' ? 'Collapse chat' : 'Expand chat');
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
 
-    if (next === 'full' || !wasFull || reducedMotion.matches || !mobile.matches) {
-      panel.dataset.sheet = next;
+    const from = panel.getBoundingClientRect().height;
+    const to = next === 'full' ? window.innerHeight : collapsedHeight();
+    if (reducedMotion.matches || !mobile.matches || Math.abs(to - from) < 1) {
+      settle();
+      after?.();
       return;
     }
-    // Keep the header laid out while the height animates down, then drop it.
-    panel.dataset.sheet = 'closing';
-    const finish = () => {
-      if (state === 'collapsed') panel.dataset.sheet = 'collapsed';
+    panel.dataset.sheet = 'moving';
+    setHeight(from);
+    const duration = slideDuration(to - from, velocity);
+    const start = performance.now();
+    /** @param {number} now */
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      setHeight(from + (to - from) * easeOutCubic(t));
+      if (t < 1) {
+        frame = requestAnimationFrame(step);
+        return;
+      }
+      settle();
+      after?.();
     };
-    panel.addEventListener('transitionend', finish, { once: true });
-    closingTimer = setTimeout(finish, 400);
+    frame = requestAnimationFrame(step);
   }
 
   // Expanding adds a history entry so Back (or the swipe-back gesture)
   // collapses the sheet instead of leaving the page.
-  function expand() {
+  function expand(velocity = 0) {
     if (!mobile.matches || state === 'full') return;
     if (!history.state?.sheet) history.pushState({ sheet: true }, '');
-    apply('full');
+    slideTo('full', { velocity });
   }
 
-  function collapse() {
+  // The history step waits until the slide ends: Safari can stall a frame on
+  // history.back(), and its popstate is ours, so it is skipped.
+  let skipPop = false;
+  function collapse(velocity = 0) {
     if (state === 'collapsed') return;
-    if (history.state?.sheet) history.back();
-    else apply('collapsed');
+    slideTo('collapsed', {
+      velocity,
+      after() {
+        if (!history.state?.sheet || state !== 'collapsed') return;
+        skipPop = true;
+        history.back();
+      },
+    });
   }
 
-  window.addEventListener('popstate', (e) => apply(e.state?.sheet && mobile.matches ? 'full' : 'collapsed'));
+  window.addEventListener('popstate', (e) => {
+    if (skipPop) {
+      skipPop = false;
+      return;
+    }
+    slideTo(e.state?.sheet && mobile.matches ? 'full' : 'collapsed');
+  });
   // A reload while expanded leaves a stale entry with the sheet collapsed.
   if (history.state?.sheet) history.replaceState(null, '');
 
@@ -97,10 +165,12 @@ export function createSheet({ panel, grip, composer }) {
     if (!drag.moved && Math.abs(e.clientY - drag.startY) < TAP_SLOP_PX) return;
     if (!drag.moved) {
       drag.moved = true;
-      panel.dataset.sheet = 'dragging';
+      // Catch a sheet that is still sliding where it is.
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      panel.dataset.sheet = 'moving';
     }
-    const height = Math.min(window.innerHeight, Math.max(collapsedHeight(), drag.startHeight + drag.startY - e.clientY));
-    panel.style.height = `${height}px`;
+    setHeight(Math.min(window.innerHeight, Math.max(collapsedHeight(), drag.startHeight + drag.startY - e.clientY)));
     const dt = e.timeStamp - drag.lastT;
     if (dt > 0) drag.velocity = (drag.lastY - e.clientY) / dt;
     drag.lastY = e.clientY;
@@ -114,12 +184,12 @@ export function createSheet({ panel, grip, composer }) {
     drag = null;
     if (!moved) return;
     const height = panel.getBoundingClientRect().height;
-    panel.style.height = '';
     const target = settleSheet({ height, collapsedHeight: collapsedHeight(), fullHeight: window.innerHeight, velocity });
-    // Restore the pre-drag state first so expand()/collapse() see where the sheet came from.
-    panel.dataset.sheet = state;
-    if (target === 'full') expand();
-    else collapse();
+    // expand()/collapse() return early when the state already matches, but a
+    // drag that springs back still has to slide home.
+    if (target === state) slideTo(target, { velocity });
+    else if (target === 'full') expand(velocity);
+    else collapse(velocity);
     if (e.type === 'pointerup') suppressClick = true;
   }
 
@@ -135,13 +205,15 @@ export function createSheet({ panel, grip, composer }) {
     else expand();
   });
 
+  // Callers pass these as event listeners, so an Event must not become a velocity.
+
   new ResizeObserver(measure).observe(composer);
   mobile.addEventListener('change', () => {
-    if (!mobile.matches) apply(state);
+    if (!mobile.matches) settle();
     measure();
   });
   measure();
-  apply('collapsed');
+  slideTo('collapsed');
 
-  return { expand, collapse };
+  return { expand: () => expand(), collapse: () => collapse() };
 }

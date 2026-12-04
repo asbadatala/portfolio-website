@@ -1695,31 +1695,43 @@ button {
     background: var(--floor) url('/objects/marble-floor.webp') center / cover no-repeat;
   }
 
+  /* The desk is centred in the gap between the quick-links pill and the chat
+     bar, not in the whole screen. The desk itself (chair, desk and shadow)
+     fills about 15%-85% of the frame's height, so the frame's own middle is
+     what gets centred. */
+  .desk-scene,
+  .desk-floor {
+    --nav-bottom: calc(62px + env(safe-area-inset-top));
+    --bar-top: calc(100cqh - var(--sheet-collapsed, 140px));
+    --scene-top: calc((var(--nav-bottom) + var(--bar-top)) / 2 - var(--scene-h) / 2);
+  }
+
   .desk-scene,
   .desk-floor-right {
-    top: calc((100cqh - var(--sheet-collapsed, 140px)) / 2 - var(--scene-h) * 0.5627);
+    top: var(--scene-top);
   }
 
   .desk-floor-bottom {
-    top: calc((100cqh - var(--sheet-collapsed, 140px)) / 2 + var(--scene-h) * 0.4373);
+    top: calc(var(--scene-top) + var(--scene-h));
   }
 
-  /* Portrait screens can't cover-crop the scene without losing the desk, so it
-     sits width-fitted above the collapsed sheet and fades into the floor. */
-  @container desk (max-aspect-ratio: 1 / 1) {
-    .desk-scene {
-      --scene-w: 150cqw;
-      top: calc((100cqh - var(--sheet-collapsed, 140px)) / 2 - var(--scene-h) * 0.5627);
-      -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
-      mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
-    }
+  /* A phone can't cover-crop the scene without losing the desk, so it sits
+     fitted above the collapsed sheet and fades into the marble floor. It is
+     150% of the width on a portrait phone, but stops where the desk (70% of the
+     frame's height) fills the gap less 24px on each side, so a tall tablet or a
+     landscape phone never pushes it into the pill or under the bar. */
+  .desk-scene {
+    --scene-w: min(150cqw, calc((var(--bar-top) - var(--nav-bottom) - 48px) / 0.7 * var(--scene-ar)));
+    -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+    mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+  }
 
-    .desk-floor {
-      display: none;
-    }
+  .desk-floor {
+    display: none;
   }
 
   .panel {
+    --grip-space: 30px;
     position: fixed;
     left: 0;
     right: 0;
@@ -1727,23 +1739,21 @@ button {
     z-index: 10;
     justify-content: flex-end;
     height: var(--sheet-collapsed, auto);
+    padding-top: var(--grip-space);
     overflow: hidden;
     border-left: 0;
     border-top: 1px solid var(--border);
     border-radius: var(--radius-card) var(--radius-card) 0 0;
     box-shadow: 0 -10px 30px rgba(43, 38, 31, 0.12);
-    transition: height 260ms cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 260ms ease;
+    /* sheet.js drives the height frame by frame; nothing here animates it. */
+    contain: layout paint;
   }
 
   .panel[data-sheet='full'] {
     height: 100vh;
     height: 100dvh;
-    padding-top: env(safe-area-inset-top);
+    padding-top: calc(var(--grip-space) + env(safe-area-inset-top));
     border-radius: 0;
-  }
-
-  .panel[data-sheet='dragging'] {
-    transition: none;
   }
 
   .panel[data-sheet='collapsed'] .panel-header,
@@ -1752,17 +1762,39 @@ button {
     display: none;
   }
 
+  /* While it moves, the header and messages keep their layout (no reflow
+     mid-slide) and fade out over the last stretch above the bar. */
+  .panel[data-sheet='moving'] .panel-header,
+  .panel[data-sheet='moving'] .messages,
+  .panel[data-sheet='moving'] .say-block {
+    flex-shrink: 0;
+    opacity: var(--sheet-fade, 1);
+  }
+
+  .panel[data-sheet='moving'] .messages {
+    flex: 0 0 auto;
+    /* Its full-sheet height: what's left after the header and the composer. */
+    height: calc(100dvh - env(safe-area-inset-top) - 64px - var(--sheet-collapsed, 135px));
+    overflow: hidden;
+  }
+
+  /* Pinned to the panel's top edge, so the handle never moves with the content. */
   .sheet-grip {
-    flex: none;
     display: block;
-    position: relative;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
     width: 100%;
     height: 44px;
-    margin-bottom: -14px;
     padding: 0;
     border: 0;
     background: none;
     touch-action: none;
+  }
+
+  .panel[data-sheet='full'] .sheet-grip {
+    top: env(safe-area-inset-top);
   }
 
   .sheet-grip::before {
@@ -1795,6 +1827,28 @@ button {
     visibility: hidden;
   }
 
+  /* The desk is centred on a phone, so the pill is too. */
+  .desk-nav {
+    top: calc(16px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  /* iOS Safari zooms the page into any focused field under 16px. The zoom
+     follows the field's own size, so the placeholder can stay at 14px and fit. */
+  .chat-input {
+    font-size: 16px;
+  }
+
+  .chat-input::placeholder {
+    font-size: 14px;
+    text-overflow: ellipsis;
+  }
+
+  .chat-form {
+    padding-left: 14px;
+  }
+
   .overlay {
     padding: 0;
   }
@@ -1805,13 +1859,34 @@ button {
     top: 0;
     width: 100%;
     height: 100%;
-    padding: calc(28px + env(safe-area-inset-top)) var(--sheet-pad) calc(16px + env(safe-area-inset-bottom));
+    padding: calc(28px + env(safe-area-inset-top)) var(--sheet-pad) 0;
     box-shadow: none;
     transform: none;
+    /* On a phone the whole sheet scrolls, so a swipe anywhere on it, name and
+       buttons included, moves the résumé. */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   .resume-head {
     padding-right: 40px;
+  }
+
+  .resume-body {
+    flex: none;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  /* The buttons stay in reach at the bottom while the text scrolls under them. */
+  .resume-actions {
+    position: sticky;
+    bottom: 0;
+    margin: 0 calc(var(--sheet-pad) * -1);
+    padding: 12px var(--sheet-pad) calc(16px + env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, transparent, var(--paper) 12px);
   }
 
   .overlay-close {
@@ -1830,6 +1905,20 @@ button {
 
   .overlay-close:hover {
     background: var(--chip);
+  }
+
+  /* The résumé sheet scrolls on a phone, so its close button rides along
+     pinned to the top-right corner instead of scrolling away. */
+  .resume-sheet .overlay-close {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    flex: none;
+    align-self: flex-end;
+    margin: calc(-16px - env(safe-area-inset-top)) -12px -28px 0;
+    border-radius: 50%;
+    background: rgba(253, 251, 247, 0.92);
+    box-shadow: 0 2px 10px rgba(43, 38, 31, 0.12);
   }
 
   /* Back to desk is the grid's close button, so it stays on screen while the cards scroll. */
