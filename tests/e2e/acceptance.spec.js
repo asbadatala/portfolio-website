@@ -487,9 +487,76 @@ test('below 1024px the chat is a bottom sheet and overlays are full screen', asy
   expect(sheet.y + sheet.height).toBeGreaterThan(830);
   expect(sheet.height).toBeLessThan(420);
 
+  // The quick-links pill is centred on a phone.
+  const nav = await boxOf(page.getByRole('navigation', { name: 'Quick links' }));
+  expect(Math.abs(nav.x + nav.width / 2 - 195)).toBeLessThan(1.5);
+
+  // 16px keeps iOS Safari from zooming into the input when it is focused.
+  const input = page.locator('#chat-input');
+  expect(await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+  expect(await input.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+  // Swiping the open sheet down slides it closed from under the finger, with no jump to the bar.
+  await page.locator('#sheet-grip').click();
+  await expect(panel).toHaveAttribute('data-sheet', 'full');
+  await page.waitForTimeout(400);
+  await page.evaluate(() => {
+    const el = /** @type {HTMLElement} */ (document.getElementById('panel'));
+    /** @type {number[]} */
+    const heights = [];
+    /** @type {any} */ (window).__sheetHeights = heights;
+    /** @type {number[]} */
+    const gripOffsets = [];
+    /** @type {any} */ (window).__gripOffsets = gripOffsets;
+    const grip = /** @type {HTMLElement} */ (document.getElementById('sheet-grip'));
+    const tick = () => {
+      heights.push(el.getBoundingClientRect().height);
+      gripOffsets.push(Math.round(grip.getBoundingClientRect().top - el.getBoundingClientRect().top));
+      if (heights.length < 120) requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  const grip = await boxOf(page.locator('#sheet-grip'));
+  let y = grip.y + 10;
+  await page.mouse.move(grip.x + grip.width / 2, y);
+  await page.mouse.down();
+  // 450px of an 844px sheet: past halfway, so it settles collapsed whatever the speed.
+  for (let i = 0; i < 30; i++) {
+    y += 15;
+    await page.mouse.move(grip.x + grip.width / 2, y);
+    await page.waitForTimeout(16);
+  }
+  await page.mouse.up();
+  await expect(panel).toHaveAttribute('data-sheet', 'collapsed');
+  await page.waitForTimeout(500);
+  const heights = /** @type {number[]} */ (await page.evaluate(() => /** @type {any} */ (window).__sheetHeights));
+  const biggestStep = Math.max(...heights.slice(1).map((h, i) => Math.abs(h - heights[i])));
+  expect(biggestStep).toBeLessThan(80);
+  // The handle is pinned to the sheet's top edge for the whole slide.
+  const gripOffsets = /** @type {number[]} */ (await page.evaluate(() => /** @type {any} */ (window).__gripOffsets));
+  expect(new Set(gripOffsets).size).toBe(1);
+  await expect.poll(async () => Math.round((await boxOf(panel)).height)).toBe(Math.round(sheet.height));
+  expect(await page.evaluate(() => history.state?.sheet ?? null)).toBeNull();
+  // The desk sits evenly between the pill and the chat bar. The desk itself
+  // fills 15%-85% of the frame's height.
+  const scene = await boxOf(page.locator('.desk-scene'));
+  const above = scene.y + 0.15 * scene.height - (nav.y + nav.height);
+  const below = sheet.y - (scene.y + 0.85 * scene.height);
+  expect(Math.abs(above - below)).toBeLessThan(2);
+  expect(above).toBeGreaterThan(20);
+
   await page.goto('/?view=resume');
   await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
   await expect(page.locator('#resume-overlay .overlay-close')).toBeVisible();
+  // The whole sheet scrolls, so a swipe that starts on the name still moves it,
+  // and the close button stays on screen.
+  await page.waitForTimeout(300);
+  await page.mouse.move(120, 60);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => page.locator('.resume-sheet').evaluate((el) => el.scrollTop)).toBeGreaterThan(300);
+  const close = await boxOf(page.locator('#resume-overlay .overlay-close'));
+  expect(close.y).toBeGreaterThanOrEqual(0);
+  expect(close.y).toBeLessThan(80);
   const resume = await page.locator('#resume-overlay').boundingBox();
   expect(resume?.width ?? 0).toBeGreaterThan(380);
   expect(resume?.height ?? 0).toBeGreaterThan(800);
