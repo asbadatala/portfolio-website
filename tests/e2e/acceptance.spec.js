@@ -289,24 +289,34 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
     ['LinkedIn', 'https://www.linkedin.com/in/ankit-badatala/'],
     ['Spotify', 'https://open.spotify.com/playlist/37i9dQZF1EId7X707AWDvX'],
   ]) {
-    await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
+    const link = nav.getByRole('link', { name: `${name} (opens in a new tab)`, exact: true });
+    await expect(link).toHaveAttribute('href', href);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('title', name);
+    const popup = page.waitForEvent('popup');
+    await link.click();
+    await (await popup).close();
+    await expect(page.locator('.tool-step').last()).toContainText(`open_link("${name.toLowerCase()}")`);
   }
   const navBox = await boxOf(nav);
   const deskBox = await boxOf(page.locator('#desk'));
-  expect(navBox.x - deskBox.x).toBeLessThan(40);
-  expect(navBox.y - deskBox.y).toBeLessThan(40);
+  expect(Math.round(navBox.x - deskBox.x)).toBe(32);
+  expect(Math.round(navBox.y - deskBox.y)).toBe(24);
 
   await nav.getByRole('button', { name: 'Résumé' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'document');
-  await expect(nav).toBeHidden();
+  await expect(page.locator('.tool-step').last()).toContainText('open_document("resume")');
+  await expect(nav).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
   await nav.getByRole('button', { name: 'Projects' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'projects');
+  await expect(page.locator('.tool-step').last()).toContainText('show_projects("grid")');
+  await expect(nav).toBeVisible();
   await page.keyboard.press('Escape');
 
   await expect(page.locator('#chat-input')).toHaveAttribute('placeholder', 'Ask anything, or type / for commands');
-  await expect(page.locator('.footer-text-chat')).toHaveText('Ankit’s agent can make mistakes. Check the résumé for details.');
+  await expect(page.locator('.footer-text')).toHaveText('AI can make mistakes. Check the résumé for details.');
   const title = await page.locator('h1').boundingBox();
   expect(title?.width ?? 0).toBeLessThanOrEqual(2);
   expect(title?.height ?? 0).toBeLessThanOrEqual(2);
@@ -327,6 +337,7 @@ test('typing, /resume, and the suggestion open the résumé with the same chip',
   await page.locator('#chat-input').fill('open your résumé');
   await page.locator('#chat-send-btn').click();
   await expect(page.locator('.bubble-agent', { hasText: 'The résumé is on the desk.' })).toBeVisible();
+  await expect(page.locator('#chat-input')).toHaveAttribute('placeholder', 'Ask anything, or type / for commands');
   await expectResume();
 
   await openHome(page);
@@ -452,7 +463,7 @@ test('mute, end call and the footer stay on screen with a long history', async (
     expect(id).toBe(selector.slice(1));
   }
 
-  const footer = page.locator('.footer-text-voice');
+  const footer = page.locator('.footer-text');
   await expect(footer).toBeVisible();
   const box = await boxOf(footer);
   expect(box.y + box.height).toBeLessThanOrEqual((viewport?.height ?? 0) + 1);
@@ -460,7 +471,7 @@ test('mute, end call and the footer stay on screen with a long history', async (
     ({ x, y }) => document.elementFromPoint(x, y)?.textContent ?? '',
     { x: box.x + box.width / 2, y: box.y + box.height / 2 },
   );
-  expect(hit).toContain('Ankit’s AI agent');
+  expect(hit).toContain('AI can make mistakes');
 });
 
 test('below 1024px the chat is a bottom sheet and overlays are full screen', async ({ page }) => {

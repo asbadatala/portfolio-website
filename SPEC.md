@@ -41,7 +41,7 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 ### Layout and look
 - **≥1024px:** the desk scene fills the left to the bottom of the viewport; the chat panel is `clamp(480px, 38vw)` wide, full height, with a 1px left border.
 - **<1024px:** the desk is full screen and the chat is a bottom sheet, draggable between a collapsed input bar and full height. Overlays open full screen with a close button.
-- A quick-links pill over the desk's top-left corner: Résumé, Projects, then GitHub, LinkedIn and Spotify icons. It runs the same registry actions as the slash commands and hides while an overlay is open. No top-left title.
+- A quick-links pill over the desk's top-left corner: Résumé, Projects, then GitHub, LinkedIn and Spotify icons. Résumé and Projects run the same registry actions as the slash commands and show the same tool-step chip; the icons open in a new tab. It stays visible while an overlay is open. No top-left title.
 - Tokens: ink `#2B261F`, taupe `#7B6A54`, secondary `#5D5142`, muted `#6E6150`, panel `#FBF8F1`, card `#FFFFFF` / `#FDFBF7`, borders `#E2D9C6` / `#E9E1D1`, chip `#F1EBDE`, end-call red `#B8432F`. Fonts: Instrument Serif (display), Manrope 500/600/700 (UI), JetBrains Mono (labels, tool steps, hints).
 - Touch targets ≥44px, extended with `::after` where the drawing is smaller. The résumé links line keeps the frame's 14px pitch. Hover and press motion is 150ms, off under `prefers-reduced-motion`. All text ≥4.5:1 contrast. The tool-step check is a mark at 3.61:1, above the 3:1 graphic threshold.
 
@@ -51,7 +51,7 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 - Agent bubbles white, left; visitor bubbles ink, right; 16px radius with a 4px corner on the speaker's side.
 - Tool steps are mono chips with a check, the call and the browser-measured latency, e.g. `open_document("resume") · 140ms`. Only real, successful actions produce a chip.
 - "Try asking" suggestions change with UI state (bare desk, résumé open, grid open). Clicking one sends it as the visitor's message; if the LLM fails, its fallback action runs instead.
-- Input with mic and send, placeholder "Ask anything, or type / for commands"; centred footer "Ankit's agent can make mistakes. Check the résumé for details."
+- Input with mic and send, placeholder "Ask anything, or type / for commands" in every state; centred footer "AI can make mistakes. Check the résumé for details.", in voice mode too
 
 ### Action registry
 One registry serves LLM tool calls, slash commands, suggestion fallbacks and overlay buttons: `open_document`, `show_projects`, `focus_project`, `open_link`, `download`, `close_overlay`, `start_voice`, `end_voice`. One reducer owns UI state. Direct clicks add quiet events to the conversation so "tell me more about this one" works.
