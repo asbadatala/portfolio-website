@@ -71,6 +71,20 @@ function resolveRef(ref, fromFile) {
   return path.startsWith('/') ? join(PUBLIC, path) : join(dirname(fromFile), path);
 }
 
+/**
+ * A site-path blog must be a real article. The reader and the prompt both require an h1.
+ * @param {string} html
+ * @param {string} href
+ * @returns {string[]}
+ */
+export function articleProblems(html, href) {
+  /** @type {string[]} */
+  const problems = [];
+  if (!/<article[\s>]/i.test(html)) problems.push(`${href}: no <article>`);
+  if (!/<h1[\s>]/i.test(html)) problems.push(`${href}: no <h1>`);
+  return problems;
+}
+
 /** @param {string} target */
 function exists(target) {
   if (!existsSync(target)) return false;
@@ -121,6 +135,17 @@ try {
       if (!exists(resolveRef(path, CONTENT))) {
         errors.push(`public/content/portfolio.json: "${path}" does not resolve`);
       }
+    }
+    for (const project of content.projects ?? []) {
+      const href = project.links?.blog;
+      if (typeof href !== 'string' || !/^\/(?![/\\])/.test(href)) continue;
+      const file = resolveRef(href, CONTENT);
+      refCount += 1;
+      if (!exists(file)) {
+        errors.push(`public/content/portfolio.json: "${href}" does not resolve`);
+        continue;
+      }
+      errors.push(...articleProblems(readFileSync(file, 'utf8'), href));
     }
   }
 } catch (error) {

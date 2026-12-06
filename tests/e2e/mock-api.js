@@ -5,7 +5,7 @@ import { expect } from '@playwright/test';
  * @property {string} message
  * @property {{source: string, action: string, args: Record<string, string>}[]} [events]
  * @property {{name: string}[]} [tool_results]
- * @property {{overlay: string, focused_project: string | null, mode: string}} [ui_state]
+ * @property {{overlay: string, focused_project: string | null, post?: string | null, mode: string}} [ui_state]
  */
 
 /**
@@ -25,6 +25,13 @@ function sse(payloads) {
  * @returns {object[]}
  */
 function chatEvents(body) {
+  if (body.tool_results?.some((result) => result.name === 'open_post')) {
+    return [{ content: 'The post is on the desk.' }];
+  }
+  if (body.message === 'Summarize this post') return [{ content: `Summary of ${body.ui_state?.post}.` }];
+  if (/open the blog/i.test(body.message) && !body.tool_results?.length) {
+    return [{ tool_call: { id: 'call_blog', name: 'open_post', arguments: { slug: 'portfolio' } } }];
+  }
   if (body.tool_results?.length) return [{ content: 'The résumé is on the desk.' }];
   if (/open (your |the )?r[eé]sum[eé]/i.test(body.message)) {
     return [{ tool_call: { id: 'call_resume', name: 'open_document', arguments: { id: 'resume' } } }];

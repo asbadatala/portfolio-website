@@ -46,6 +46,11 @@ async def projects_page():
     """Mirror vercel.json's redirect to the projects grid."""
     return RedirectResponse("/?view=projects", status_code=308)
 
+@app.get("/projects/{slug}/blog")
+async def project_blog(slug: str):
+    """Open the desk. The client reads `slug` from the URL; this handler never opens a file by that name."""
+    return FileResponse("public/index.html") if slug else FileResponse("public/index.html")
+
 # Serve static files from public folder
 app.mount("/", StaticFiles(directory="public"), name="static")
 

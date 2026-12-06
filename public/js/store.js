@@ -1,7 +1,7 @@
 // The homepage's UI state and the one reducer that changes it.
 
 /** @typedef {'llm' | 'slash' | 'click' | 'fallback' | 'deeplink'} Source */
-/** @typedef {{kind: 'none'} | {kind: 'document', id: 'resume'} | {kind: 'projects', layout: 'grid'}} Overlay */
+/** @typedef {{kind: 'none'} | {kind: 'document', id: 'resume'} | {kind: 'projects', layout: 'grid'} | {kind: 'post', id: string}} Overlay */
 /**
  * Something the visitor did without the LLM, held until the next chat request.
  * The server words it from the action and arguments, so no free text goes up.

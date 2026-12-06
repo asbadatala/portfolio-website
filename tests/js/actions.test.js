@@ -67,11 +67,13 @@ function setup({ content: loaded = content, openUrl = true, voiceStarts = true, 
 test('the registry holds the actions this PR wires up', () => {
   assert.deepEqual(Object.keys(registry).sort(), [
     'close_overlay',
+    'close_post',
     'download',
     'end_voice',
     'focus_project',
     'open_document',
     'open_link',
+    'open_post',
     'show_projects',
     'start_voice',
   ]);
@@ -87,10 +89,8 @@ test('enums come from the content file', () => {
     'linkedin',
     'spotify',
     'portfolio.visit',
-    'portfolio.blog',
     'portfolio.code',
     'how-close.visit',
-    'how-close.blog',
   ]);
   assert.equal(resolveLink(content, 'how-close.visit'), 'https://howclose.vercel.app');
   assert.equal(resolveLink(content, 'how-close.blog'), '/blog/how-close-data-center-proximity.html');
@@ -196,11 +196,65 @@ test('focus_project opens the grid when needed and outlines the card', async () 
 test('a pill click is a quiet event naming the link it opened', async () => {
   const { store, runAction, log } = setup();
   await runAction('show_projects', { layout: 'grid' }, { source: 'deeplink' });
-  await runAction('open_link', { target: 'portfolio.blog' }, { source: 'click' });
-  assert.deepEqual(log.opened, ['/blog/streaming-voice-ai-pipeline.html']);
+  await runAction('open_link', { target: 'how-close.visit' }, { source: 'click' });
+  assert.deepEqual(log.opened, ['https://howclose.vercel.app']);
   assert.deepEqual(store.getState().pendingEvents, [
-    { source: 'click', action: 'open_link', args: { target: 'portfolio.blog' } },
+    { source: 'click', action: 'open_link', args: { target: 'how-close.visit' } },
   ]);
+});
+
+test('open_post opens the reader and close_post returns to that card’s grid', async () => {
+  const store = createStore(reducer);
+  /** @type {string[]} */ const prepared = [];
+  /** @type {string[]} */ const settled = [];
+  const { runAction } = createActions({
+    store,
+    getContent: () => content,
+    now: () => 0,
+    settle: async (kind) => { settled.push(kind); },
+    openUrl: () => true,
+    downloadFile() {},
+    startVoice: async () => true,
+    endVoice() {},
+    showChip() {},
+    preparePost: async (href) => { prepared.push(href); },
+  });
+  const opened = await runAction('open_post', { slug: 'portfolio' }, { source: 'click' });
+  assert.equal(opened.ok && opened.status, 'opened');
+  assert.deepEqual(prepared, ['/blog/streaming-voice-ai-pipeline.html']);
+  assert.deepEqual(store.getState().overlay, { kind: 'post', id: 'portfolio' });
+  assert.deepEqual(store.getState().pendingEvents, [
+    { source: 'click', action: 'open_post', args: { slug: 'portfolio' } },
+  ]);
+  const again = await runAction('open_post', { slug: 'portfolio' }, { source: 'llm' });
+  assert.equal(again.ok && again.status, 'already_open');
+  const closed = await runAction('close_post', {}, { source: 'click' });
+  assert.equal(closed.ok && closed.status, 'closed');
+  assert.deepEqual(store.getState().overlay, { kind: 'projects', layout: 'grid' });
+  const idle = await runAction('close_post', {}, { source: 'llm' });
+  assert.equal(idle.ok && idle.status, 'already_closed');
+  assert.deepEqual(settled, ['post', 'projects']);
+});
+
+test('close_post from the bare desk opens the grid', async () => {
+  const { store, runAction } = setup();
+  const result = await runAction('close_post', {}, { source: 'llm' });
+  assert.equal(result.ok && result.status, 'closed');
+  assert.deepEqual(store.getState().overlay, { kind: 'projects', layout: 'grid' });
+});
+
+test('a same-origin video demo is not an open_link target; an https blog still is', () => {
+  const withVideo = {
+    ...content,
+    projects: [
+      ...content.projects,
+      { id: 'clips', title: 'Clips', links: { demo: '/demos/tour.mp4?v=1', blog: 'https://example.com/post' } },
+    ],
+  };
+  const targets = linkTargets(withVideo);
+  assert.equal(targets.includes('clips.demo'), false);
+  assert.equal(targets.includes('clips.blog'), true);
+  assert.equal(targets.includes('portfolio.blog'), false);
 });
 
 test('close_overlay settles the overlay that was open', async () => {

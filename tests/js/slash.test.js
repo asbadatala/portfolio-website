@@ -57,6 +57,22 @@ test('Enter runs the highlighted row while the menu is open', () => {
   assert.equal(commandToRun('/re', { open: true, active: 9 })?.name, 'reset');
 });
 
+test('/blog lists posts, and /blog <id> opens one; a stray token stays a message', () => {
+  const ids = ['portfolio', 'how-close'];
+  assert.equal(commandToRun('/blog', { open: false, active: 0 }, ids)?.action, 'list_posts');
+  assert.deepEqual(commandToRun('/blog how-close', { open: true, active: 0 }, ids), {
+    name: 'blog',
+    label: 'Blog',
+    group: 'open',
+    icon: 'document',
+    action: 'open_post',
+    args: { slug: 'how-close' },
+  });
+  assert.equal(commandToRun('/blog nope', { open: false, active: 0 }, ids), null);
+  assert.equal(commandToRun('/resume now', { open: false, active: 0 }, ids), null);
+  assert.equal(parseSlash('/resume now'), null);
+});
+
 test('with the menu dismissed only an exact command runs; anything else is a message', () => {
   assert.equal(commandToRun('/reset', { open: false, active: 0 })?.name, 'reset');
   assert.equal(commandToRun('/re', { open: false, active: 0 }), null);

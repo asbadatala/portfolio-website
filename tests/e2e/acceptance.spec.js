@@ -289,7 +289,7 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
     ['LinkedIn', 'https://www.linkedin.com/in/ankit-badatala/'],
     ['Spotify', 'https://open.spotify.com/playlist/37i9dQZF1EId7X707AWDvX'],
   ]) {
-    const link = nav.getByRole('link', { name: `${name} (opens in a new tab)`, exact: true });
+    const link = nav.getByRole('link', { name: `${name} ↗ (opens in a new tab)`, exact: true });
     await expect(link).toHaveAttribute('href', href);
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('title', name);
@@ -317,7 +317,7 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
 
   await expect(page.locator('#chat-input')).toHaveAttribute('placeholder', 'Ask anything, or type / for commands');
   await expect(page.locator('.footer-text')).toHaveText('AI can make mistakes. Check the résumé for details.');
-  const title = await page.locator('h1').boundingBox();
+  const title = await page.locator('h1.sr-only').boundingBox();
   expect(title?.width ?? 0).toBeLessThanOrEqual(2);
   expect(title?.height ?? 0).toBeLessThanOrEqual(2);
   await expect(page.locator('.bubble-agent').first()).toContainText('Ankit’s agent');
@@ -375,8 +375,9 @@ test('the projects grid opens on a blurred desk, its pills are real links, and B
   }
   await expect(overlay.locator('a.pill', { hasText: 'Demo' })).toHaveCount(0);
   const portfolio = overlay.locator('[data-project="portfolio"]');
-  await expect(portfolio.locator('a.pill')).toHaveText(['Visit', 'Blog', 'Code']);
-  await expect(overlay.locator('[data-project="how-close"] a.pill')).toHaveText(['Visit', 'Blog']);
+  await expect(portfolio.locator('.pill-here')).toHaveText("You're here");
+  await expect(portfolio.locator('a.pill')).toHaveText(['Blog', 'Code ↗']);
+  await expect(overlay.locator('[data-project="how-close"] a.pill')).toHaveText(['Visit ↗', 'Blog']);
   await expect(overlay.locator('[data-project="mobile-app"] a.pill')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Back to desk' }).click();
@@ -385,7 +386,7 @@ test('the projects grid opens on a blurred desk, its pills are real links, and B
 });
 
 test('clicking a project pill, then “tell me more about this one”, is about that project', async ({ page }) => {
-  // Demo stays hidden until the video exists. Blog is the same open_link quiet event.
+  // Demo stays hidden until the video exists. Code is the open_link quiet event; Blog opens the reader.
   const api = await installMocks(page);
   await openHome(page);
   await page.locator('#chat-input').click();
@@ -394,16 +395,16 @@ test('clicking a project pill, then “tell me more about this one”, is about 
   await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
 
   const popup = page.waitForEvent('popup');
-  await page.locator('[data-project="portfolio"] a.pill', { hasText: 'Blog' }).click();
+  await page.locator('[data-project="portfolio"] a.pill', { hasText: 'Code' }).click();
   await (await popup).close();
 
   await page.locator('#chat-input').fill('tell me more about this one');
   await page.locator('#chat-send-btn').click();
-  await expect(page.locator('.bubble-agent', { hasText: 'This one is portfolio.blog.' })).toBeVisible();
+  await expect(page.locator('.bubble-agent', { hasText: 'This one is portfolio.code.' })).toBeVisible();
 
   const turn = api.chats.at(-1);
   expect(turn?.message).toBe('tell me more about this one');
-  expect(turn?.events).toContainEqual({ source: 'click', action: 'open_link', args: { target: 'portfolio.blog' } });
+  expect(turn?.events).toContainEqual({ source: 'click', action: 'open_link', args: { target: 'portfolio.code' } });
   expect(turn?.ui_state).toMatchObject({ overlay: 'projects', mode: 'text' });
 });
 

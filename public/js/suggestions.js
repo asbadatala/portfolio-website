@@ -8,6 +8,8 @@
 /** @typedef {{text: string, icon: SuggestionIcon, fallback: Fallback | null}} Suggestion */
 /** @typedef {UiState['overlay']['kind']} DeskState */
 
+const POST_BACK = { action: 'close_post', args: {} };
+
 const RESUME = { action: 'open_document', args: { id: 'resume' } };
 const GRID = { action: 'show_projects', args: { layout: 'grid' } };
 const LINKEDIN = { action: 'open_link', args: { target: 'linkedin' } };
@@ -30,6 +32,11 @@ export const SUGGESTIONS = {
     { text: 'How was this site built?', icon: 'lines', fallback: { action: 'focus_project', args: { id: 'portfolio' } } },
     { text: 'Tell me about How Close', icon: 'folder', fallback: { action: 'focus_project', args: { id: 'how-close' } } },
     { text: 'Open the résumé', icon: 'arrow', fallback: RESUME },
+  ],
+  post: [
+    { text: 'Summarize this post', icon: 'lines', fallback: null },
+    { text: 'What stack did he use?', icon: 'lines', fallback: null },
+    { text: 'Back to projects', icon: 'arrow', fallback: POST_BACK },
   ],
 };
 

@@ -8,14 +8,19 @@ public/content/portfolio.json on each request, so they can't drift from the cont
 import json
 import re
 
+from services.posts import SITE_PATH, site_blog_slugs
+
 PROFILE_LINK_TARGETS = ("github", "linkedin", "spotify")
 PROFILE_LINK_NAMES = {"github": "GitHub", "linkedin": "LinkedIn", "spotify": "Spotify"}
 PROJECT_LINK_NAMES = {"visit": "Visit", "demo": "Demo", "blog": "Blog", "code": "Code"}
 
 # start_voice needs a click (browsers keep audio suspended without one) and end_voice
-# means nothing in a text chat, so text chat exposes the six page actions only. A call
+# means nothing in a text chat, so text chat exposes the page actions only. A call
 # is already on in voice, so voice adds end_voice and still has no start_voice.
-TEXT_TOOLS = ("open_document", "show_projects", "focus_project", "open_link", "download", "close_overlay")
+TEXT_TOOLS = (
+    "open_document", "show_projects", "focus_project", "open_post", "close_post",
+    "open_link", "download", "close_overlay",
+)
 VOICE_TOOLS = TEXT_TOOLS + ("end_voice",)
 ALL_ACTIONS = TEXT_TOOLS + ("start_voice", "end_voice")
 
@@ -23,16 +28,18 @@ TOOL_DESCRIPTIONS = {
     "open_document": "Open a document on the desk, e.g. the résumé as a sheet of paper.",
     "show_projects": "Open the projects grid over the desk.",
     "focus_project": "Outline one project card in the projects grid, opening the grid if needed.",
+    "open_post": "Open a project's blog post in the desk reader. slug is the project id.",
+    "close_post": "Close the blog reader and return to the projects grid.",
     "open_link": (
         "Open a profile or project link in a new tab: github, linkedin, spotify, "
-        "or <projectId>.<visit|demo|blog|code>."
+        "or <projectId>.<visit|demo|code>. Blog posts open with open_post, not here."
     ),
     "download": "Download a document, e.g. the résumé PDF.",
     "close_overlay": "Close whatever is open and return to the bare desk.",
     "end_voice": "Hang up the voice call and go back to text chat in the same thread.",
 }
 
-OVERLAYS = ("none", "resume", "projects")
+OVERLAYS = ("none", "resume", "projects", "post")
 MODES = ("text", "voice")
 EVENT_SOURCES = ("slash", "click", "fallback")
 MAX_EVENTS = 10
@@ -44,10 +51,22 @@ OK_STATUSES = (
 TOOL_CALL_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
+def _is_video(url: str) -> bool:
+    return bool(re.search(r"\.(?:mp4|webm|mov)(?:$|[?#])", url, re.IGNORECASE))
+
+
 def link_targets(portfolio: dict) -> list[str]:
     links = portfolio["profile"]["links"]
     profile = [key for key in PROFILE_LINK_TARGETS if links.get(key)]
-    projects = [f"{p['id']}.{kind}" for p in portfolio["projects"] for kind in p["links"]]
+    projects = []
+    for project in portfolio["projects"]:
+        for kind, url in project["links"].items():
+            # A site-path blog opens in the reader. A same-origin video demo reuses that sheet.
+            if kind == "blog" and isinstance(url, str) and SITE_PATH.match(url):
+                continue
+            if kind == "demo" and isinstance(url, str) and SITE_PATH.match(url) and _is_video(url):
+                continue
+            projects.append(f"{project['id']}.{kind}")
     return profile + projects
 
 
@@ -57,6 +76,8 @@ def action_params(portfolio: dict) -> dict[str, dict[str, list[str]]]:
         "open_document": {"id": documents},
         "show_projects": {"layout": ["grid"]},
         "focus_project": {"id": [p["id"] for p in portfolio["projects"]]},
+        "open_post": {"slug": site_blog_slugs(portfolio)},
+        "close_post": {},
         "open_link": {"target": link_targets(portfolio)},
         "download": {"id": documents},
         "close_overlay": {},
@@ -113,33 +134,47 @@ def describe_call(name: str, args: dict) -> str:
 def parse_ui_state(raw, portfolio: dict) -> dict:
     """The desk as the browser reports it. Raises ValueError when it doesn't fit the enums."""
     if raw is None:
-        return {"overlay": "none", "focused_project": None, "mode": "text"}
-    if not isinstance(raw, dict) or set(raw) - {"overlay", "focused_project", "mode"}:
-        raise ValueError("ui_state must be {overlay, focused_project, mode}")
+        return {"overlay": "none", "focused_project": None, "post": None, "mode": "text"}
+    if not isinstance(raw, dict) or set(raw) - {"overlay", "focused_project", "mode", "post"}:
+        raise ValueError("ui_state must be {overlay, focused_project, mode, post}")
     overlay = raw.get("overlay", "none")
     focused = raw.get("focused_project")
     mode = raw.get("mode", "text")
+    post = raw.get("post")
     if overlay not in OVERLAYS:
         raise ValueError(f"ui_state.overlay must be one of: {', '.join(OVERLAYS)}")
     if mode not in MODES:
         raise ValueError(f"ui_state.mode must be one of: {', '.join(MODES)}")
     if focused is not None and (overlay != "projects" or focused not in action_params(portfolio)["focus_project"]["id"]):
         raise ValueError("ui_state.focused_project must be a project id, and only while the grid is open")
-    return {"overlay": overlay, "focused_project": focused, "mode": mode}
+    slugs = site_blog_slugs(portfolio)
+    if overlay == "post":
+        if post not in slugs:
+            raise ValueError("ui_state.post must be a blog slug while a post is open")
+        if focused is not None:
+            raise ValueError("ui_state.focused_project must be null while a post is open")
+    elif post is not None:
+        raise ValueError("ui_state.post is only set while a post is open")
+    return {"overlay": overlay, "focused_project": focused, "post": post if overlay == "post" else None, "mode": mode}
 
 
 def describe_event(event: dict) -> str:
     """Formats a quiet event for the history. The text comes from the validated action, never from the browser."""
     action, args = event["action"], event["args"]
     if event["source"] == "click":
-        target = args.get("target", "") if action == "open_link" else ""
-        project_id, _, kind = target.partition(".")
-        if kind:
-            what = f'{PROJECT_LINK_NAMES[kind]} on project "{project_id}"'
-        elif target:
-            what = f"{PROFILE_LINK_NAMES[target]} link"
+        if action == "open_post":
+            what = f'Blog on project "{args.get("slug", "")}"'
+        elif action == "close_post":
+            what = "Back to projects"
         else:
-            what = describe_call(action, args)
+            target = args.get("target", "") if action == "open_link" else ""
+            project_id, _, kind = target.partition(".")
+            if kind:
+                what = f'{PROJECT_LINK_NAMES[kind]} on project "{project_id}"'
+            elif target:
+                what = f"{PROFILE_LINK_NAMES[target]} link"
+            else:
+                what = describe_call(action, args)
         return f"[user clicked: {what}]"
     if event["source"] == "slash":
         return f"[user ran a slash command: {describe_call(action, args)}]"

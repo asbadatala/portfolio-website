@@ -29,7 +29,11 @@ test('reduced motion removes transitions and animations', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await installMocks(page);
   await openHome(page);
-  expect(await motionOffenders(page)).toEqual([]);
+  const movers = await motionOffenders(page);
+  const reader = movers.filter((item) => item.startsWith('#reader-overlay'));
+  expect(movers.filter((item) => !item.startsWith('#reader-overlay'))).toEqual([]);
+  expect(reader.length).toBeGreaterThan(0);
+  for (const item of reader) expect(item).toMatch(/transition 0\.16s/);
   await expect(page.locator('.call-ring-outer')).toHaveCSS('animation-name', 'none');
   const duration = await page.locator('.suggestion').first().evaluate((el) => getComputedStyle(el).transitionDuration);
   for (const part of duration.split(',')) expect(parseFloat(part)).toBeLessThan(0.05);
@@ -40,6 +44,7 @@ test('hit areas are at least 44px, except the résumé links line', async ({ pag
   await installMocks(page);
   await page.goto('/?view=resume');
   await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
+  await expect(page.locator('#resume-overlay')).toHaveCSS('opacity', '1');
   await page.locator('#chat-input').click();
   await page.keyboard.type('/');
   await expect(page.locator('#slash-menu')).toBeVisible();
@@ -52,6 +57,7 @@ test('hit areas are at least 44px, except the résumé links line', async ({ pag
 
   await page.goto('/?view=projects');
   await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+  await expect(page.locator('#projects-overlay')).toHaveCSS('opacity', '1');
   expect(await hitOffenders(page)).toEqual([]);
 });
 

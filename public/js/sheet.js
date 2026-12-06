@@ -121,7 +121,10 @@ export function createSheet({ panel, grip, composer }) {
   // collapses the sheet instead of leaving the page.
   function expand(velocity = 0) {
     if (!mobile.matches || state === 'full') return;
-    if (!history.state?.sheet) history.pushState({ sheet: true }, '');
+    if (!history.state?.sheet) {
+      const base = history.state && typeof history.state === 'object' ? history.state : {};
+      history.pushState({ ...base, sheet: true }, '');
+    }
     slideTo('full', { velocity });
   }
 
@@ -143,6 +146,13 @@ export function createSheet({ panel, grip, composer }) {
   window.addEventListener('popstate', (e) => {
     if (skipPop) {
       skipPop = false;
+      return;
+    }
+    // Desk entries (grid, post) are not a sheet step. Collapsing here would
+    // close the chat whenever Back left the reader. While the sheet is expanded
+    // its own entry sits on top, so Back still collapses it first.
+    if (e.state?.desk && !e.state.sheet) {
+      if (state === 'full') slideTo('collapsed');
       return;
     }
     slideTo(e.state?.sheet && mobile.matches ? 'full' : 'collapsed');

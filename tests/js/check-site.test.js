@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { isLocal, isPathRef, localRefs } from '../../scripts/check-site.mjs';
+import { articleProblems, isLocal, isPathRef, localRefs } from '../../scripts/check-site.mjs';
 
 test('HTML and CSS relative paths are files; JS prose is not', () => {
   for (const ext of ['html', 'css']) {
@@ -38,4 +38,12 @@ test('the scanners keep HTML and CSS relatives and drop JS prose', () => {
     '/** Opened from "All commands" rather than the input. */',
   ].join('\n');
   assert.deepEqual(localRefs(js, 'js'), ['./store.js', '/js/sse.js']);
+});
+
+test('a site-path blog is an article with an h1', () => {
+  assert.deepEqual(articleProblems('<article><h1>Hi</h1></article>', '/blog/a.html'), []);
+  assert.deepEqual(articleProblems('<div><p>Hi</p></div>', '/blog/a.html'), [
+    '/blog/a.html: no <article>',
+    '/blog/a.html: no <h1>',
+  ]);
 });

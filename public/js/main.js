@@ -1,16 +1,19 @@
-import { chipText, createActions, linkName } from './actions.js';
+import { blogSlugs, chipText, createActions, linkName } from './actions.js';
+import { loadPost } from './blog-extract.js';
 import { createChat, fallbackToRun, runTurn } from './chat.js';
 import { createDesk } from './desk.js';
+import { createDeskHistory } from './desk-history.js';
 import { createNotice } from './notice.js';
 import { syncModality } from './overlays/modality.js';
 import { createProjectsOverlay } from './overlays/projects.js';
+import { createReader } from './overlays/reader.js';
 import { createResumeOverlay } from './overlays/resume.js';
 import { afterTransition } from './overlays/settle.js';
 import { createSheet, SHEET_QUERY } from './sheet.js';
 import { createSlashMenu } from './slash.js';
 import { createStore, reducer } from './store.js';
 import { createQuoteSuggestions, createSuggestions, suggestionsFor } from './suggestions.js';
-import { deepLinkCalls, viewParams } from './views.js';
+import { deepLinkCalls } from './views.js';
 import {
   SPOKEN_FALLBACK,
   VOICE_HELLO,
@@ -49,7 +52,8 @@ let content = null;
 const deskEl = byId('desk');
 const resumeRoot = byId('resume-overlay');
 const projectsRoot = byId('projects-overlay');
-const overlayRoots = { document: resumeRoot, projects: projectsRoot };
+const readerRoot = byId('reader-overlay');
+const overlayRoots = { document: resumeRoot, projects: projectsRoot, post: readerRoot };
 const desk = createDesk(deskEl);
 const notice = createNotice(byId('notice'));
 const sheet = createSheet({
@@ -57,6 +61,23 @@ const sheet = createSheet({
   grip: /** @type {HTMLButtonElement} */ (byId('sheet-grip')),
   composer: byId('composer'),
 });
+
+/** @type {{openVideo: (demo: {title: string, src: string}) => void, closeVideo: () => boolean}} */
+let reader = { openVideo() {}, closeVideo: () => false };
+
+const historyDesk = createDeskHistory({
+  apply(landed) {
+    if (landed.desk === 'post' && landed.id) {
+      store.dispatch({ type: 'overlay/open', overlay: { kind: 'post', id: landed.id } });
+    } else if (landed.desk === 'grid') {
+      store.dispatch({ type: 'overlay/open', overlay: { kind: 'projects', layout: 'grid' } });
+      if (landed.project) store.dispatch({ type: 'project/focus', id: landed.project });
+    } else {
+      store.dispatch({ type: 'overlay/close' });
+    }
+  },
+});
+const landed = historyDesk.seed(location.href);
 
 const chat = createChat({
   messages: byId('chat-messages'),
@@ -206,6 +227,7 @@ const { runAction } = createActions({
   startVoice: startCall,
   endVoice: () => voice.hangUp(),
   showChip: chat.addToolStep,
+  preparePost: (href) => loadPost(href).then(() => {}),
 });
 
 handleUtterance = async (transcript, speaker, signal) => {
@@ -287,9 +309,23 @@ const slash = createSlashMenu({
   empty: byId('slash-empty'),
   hint: byId('slash-hint'),
   commandButton: /** @type {HTMLButtonElement} */ (byId('all-commands')),
+  blogIds: () => blogSlugs(content),
   async run(command) {
+    if (command.action === 'list_posts') {
+      const posts = (content?.projects ?? []).filter((project) => blogSlugs(content).includes(project.id));
+      chat.addMessage(
+        posts.length
+          ? `Blog posts: ${posts.map((project) => `${project.title} (/blog ${project.id})`).join(', ')}.`
+          : 'No blog posts on the desk just now.',
+        false,
+      );
+      return;
+    }
     const result = await runAction(command.action, command.args, { source: 'slash' });
-    if (result.ok) chat.offerLinkIfBlocked(command.args.target, result);
+    if (result.ok) {
+      chat.offerLinkIfBlocked(command.args.target, result);
+      if (command.action === 'open_post' && result.status === 'opened') await saySubtitle(String(command.args.slug ?? ''));
+    }
     // A call that doesn't start explains itself in startCall().
     else if (command.action !== 'start_voice') {
       notice.show(`Couldn’t run /${command.name} just now. Please try again in a moment.`, 6000);
@@ -297,26 +333,37 @@ const slash = createSlashMenu({
   },
 });
 
-/**
- * Keeps `?view=` and `&project=` in step with the desk, so the address can be shared.
- * @param {import('./store.js').UiState} state
- */
-function syncViewParams(state) {
-  const url = new URL(location.href);
-  for (const [key, value] of Object.entries(viewParams(state))) {
-    if (value) url.searchParams.set(key, value);
-    else url.searchParams.delete(key);
+/** The canned intro is the post's subtitle. Only a fresh open gets one. @param {string} id */
+async function saySubtitle(id) {
+  const project = content?.projects.find((item) => item.id === id);
+  if (!project?.links.blog) return;
+  const post = await loadPost(project.links.blog).catch(() => null);
+  if (post?.subtitle) chat.addMessage(post.subtitle, false);
+}
+
+/** A plain click on Blog: the note, the chip and the subtitle, with no model call. @param {string} id */
+async function openBlogFromCard(id) {
+  const project = content?.projects.find((item) => item.id === id);
+  if (!project) return;
+  chat.addClickNote(`You clicked Blog on "${project.title}"`);
+  const result = await runAction('open_post', { slug: id }, { source: 'click' });
+  if (!result.ok) {
+    notice.show('Couldn’t open that post just now. Please try again in a moment.', 6000);
+    return;
   }
-  if (url.href !== location.href) history.replaceState(history.state, '', url);
+  chat.addToolStep(chipText('open_post', { slug: id }, result.latencyMs));
+  if (result.status === 'opened') await saySubtitle(id);
 }
 
 const mobile = window.matchMedia(SHEET_QUERY);
 function syncOverlayModality() {
+  const kind = store.getState().overlay.kind;
+  // The reader stays beside the chat. Only the résumé and the grid take the screen.
   syncModality({
     fullScreen: mobile.matches,
-    overlayOpen: store.getState().overlay.kind !== 'none',
+    overlayOpen: kind === 'document' || kind === 'projects',
     panel,
-    overlays: Object.values(overlayRoots),
+    overlays: [resumeRoot, projectsRoot],
   });
 }
 mobile.addEventListener('change', syncOverlayModality);
@@ -336,7 +383,9 @@ store.subscribe((state, previous) => {
     say.show(next);
     syncOverlayModality();
   }
-  if (state.overlay !== previous.overlay || state.focusedProject !== previous.focusedProject) syncViewParams(state);
+  if (state.overlay !== previous.overlay || state.focusedProject !== previous.focusedProject) {
+    historyDesk.follow(state, previous);
+  }
 });
 
 function startVoice() {
@@ -380,9 +429,15 @@ const NAV_ARG_KEYS = /** @type {Record<string, string>} */ ({ open_document: 'id
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || e.defaultPrevented || store.getState().overlay.kind === 'none') return;
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  if (reader.closeVideo()) {
+    e.preventDefault();
+    return;
+  }
+  const kind = store.getState().overlay.kind;
+  if (kind === 'none') return;
   e.preventDefault();
-  runAction('close_overlay', {}, { source: 'click' });
+  runAction(kind === 'post' ? 'close_post' : 'close_overlay', {}, { source: 'click' });
 });
 
 // 'same-origin' is fetch()'s default; it is spelled out to stay in step with the preload's crossorigin="anonymous".
@@ -394,10 +449,42 @@ fetch('/content/portfolio.json', { credentials: 'same-origin' })
   .then(async (data) => {
     content = data;
     createResumeOverlay({ root: resumeRoot, content: data, store, runAction });
-    createProjectsOverlay({ root: projectsRoot, content: data, store, runAction });
-    for (const [name, args] of deepLinkCalls(new URLSearchParams(location.search))) {
-      if ((await runAction(name, args, { source: 'deeplink' })).ok) break;
+    createProjectsOverlay({
+      root: projectsRoot,
+      content: data,
+      store,
+      runAction,
+      onBlog: (id) => openBlogFromCard(id),
+      onVideo: (id, href) => {
+        const project = data.projects.find((/** @type {{id: string, title?: string}} */ item) => item.id === id);
+        reader.openVideo({ title: project?.title ?? 'Demo', src: href });
+      },
+    });
+    reader = createReader({
+      root: readerRoot,
+      store,
+      content: data,
+      onOpen: (title) => chat.announce(`Opened blog post: ${title}`),
+      closePost: () => runAction('close_post', {}, { source: 'click' }),
+    });
+    if (landed.desk === 'post' && !blogSlugs(data).includes(landed.id ?? '')) {
+      await historyDesk.backOne();
+      return;
     }
+    await historyDesk.hold(async () => {
+      if (landed.desk === 'post' && landed.id) {
+        await runAction('open_post', { slug: landed.id }, { source: 'deeplink' });
+        return;
+      }
+      if (landed.desk === 'grid') {
+        await runAction('show_projects', { layout: 'grid' }, { source: 'deeplink' });
+        if (landed.project) await runAction('focus_project', { id: landed.project }, { source: 'deeplink' });
+        return;
+      }
+      for (const [name, args] of deepLinkCalls(new URLSearchParams(location.search))) {
+        if ((await runAction(name, args, { source: 'deeplink' })).ok) break;
+      }
+    });
   })
   // Chat and voice don't need the content file; only the overlays wait for it.
   .catch((error) => console.error('Content file failed to load:', error));
