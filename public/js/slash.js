@@ -35,7 +35,8 @@ export function normalize(text) {
 
 /**
  * The query after the slash, or null when the input isn't a lone slash word
- * (anything with a space in it is a message for the agent).
+ * (anything with a space in it is a message for the agent). `/blog <id>` is the
+ * one command allowed an extra token; commandToRun handles it, not this.
  * @param {string} value
  * @returns {{query: string} | null}
  */
@@ -59,14 +60,42 @@ export function filterCommands(query) {
   );
 }
 
+const LIST_POSTS = /** @type {Command} */ ({
+  name: 'blog',
+  label: 'Blog',
+  group: 'open',
+  icon: 'document',
+  action: 'list_posts',
+  args: {},
+});
+
+/**
+ * `/blog` lists posts. `/blog <id>` opens that post when `id` is one that has a
+ * site-path article. Any other extra token, including `/resume now`, is not a command.
+ * @param {string} value
+ * @param {readonly string[]} blogIds
+ * @returns {Command | null}
+ */
+function blogCommand(value, blogIds) {
+  const match = /^\/blog(?:\s+(\S+))?$/i.exec(value.trim());
+  if (!match) return null;
+  if (!match[1]) return LIST_POSTS;
+  const id = normalize(match[1]);
+  if (!blogIds.includes(id)) return null;
+  return { ...LIST_POSTS, action: 'open_post', args: { slug: id } };
+}
+
 /**
  * What Enter (or the send button) runs: the highlighted row while the menu is open,
  * otherwise an exactly typed command. null means the text goes to the agent as a message.
  * @param {string} value
  * @param {{open: boolean, active: number}} menu
+ * @param {readonly string[]} [blogIds]  Project ids `/blog` may open
  * @returns {Command | null}
  */
-export function commandToRun(value, { open, active }) {
+export function commandToRun(value, { open, active }, blogIds = []) {
+  const blog = blogCommand(value, blogIds);
+  if (blog) return blog;
   const parsed = parseSlash(value);
   if (!parsed) return null;
   const matches = filterCommands(parsed.query);
@@ -106,6 +135,7 @@ function iconSvg(icon) {
  * @property {HTMLElement} hint
  * @property {(command: Command) => void} run
  * @property {HTMLButtonElement} [commandButton]  "All commands": aria-expanded follows the pinned list
+ * @property {() => readonly string[]} [blogIds]  Ids `/blog <id>` may open
  */
 
 /**
@@ -113,7 +143,7 @@ function iconSvg(icon) {
  * focus and points at the highlighted option with aria-activedescendant.
  * @param {SlashMenuOptions} options
  */
-export function createSlashMenu({ input, form, menu, list, empty, hint, run, commandButton }) {
+export function createSlashMenu({ input, form, menu, list, empty, hint, run, commandButton, blogIds = () => [] }) {
   /** @type {readonly Command[]} */
   let matches = [];
   let active = 0;
@@ -282,7 +312,7 @@ export function createSlashMenu({ input, form, menu, list, empty, hint, run, com
       dismissed = input.value;
       close();
     } else if (e.key === 'Enter') {
-      const command = commandToRun(input.value, { open, active });
+      const command = commandToRun(input.value, { open, active }, blogIds());
       if (!command) return;
       // Stops the form's implicit submit, which would press Stop on a streaming reply.
       e.preventDefault();
@@ -294,7 +324,7 @@ export function createSlashMenu({ input, form, menu, list, empty, hint, run, com
   form.addEventListener(
     'submit',
     (e) => {
-      const command = commandToRun(input.value, { open, active });
+      const command = commandToRun(input.value, { open, active }, blogIds());
       if (!command) return;
       e.preventDefault();
       e.stopImmediatePropagation();

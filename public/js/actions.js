@@ -26,6 +26,7 @@
  * @property {() => void} endVoice
  * @property {(text: string) => void} showChip
  * @property {() => number} [now]
+ * @property {(href: string) => Promise<void>} [preparePost]  Loads the article before the reader opens
  */
 
 /** @typedef {Record<string, string>} Args */
@@ -48,12 +49,31 @@ const CHIP_SOURCES = new Set(['llm', 'slash', 'fallback']);
 /** Sources the LLM didn't see, so the next chat request reports them. */
 const EVENT_SOURCES = new Set(['slash', 'click', 'fallback']);
 
+/** A path on this site. `//host` and `/\host` are another origin. @param {string} url */
+export function isSitePath(url) {
+  return typeof url === 'string' && /^\/(?![/\\])/.test(url);
+}
+
+/** @param {string} url */
+export function isVideoPath(url) {
+  return typeof url === 'string' && /\.(?:mp4|webm|mov)(?:$|[?#])/i.test(url);
+}
+
+/** Project ids whose blog is a page on this site, opened with open_post rather than a new tab. @param {Content | null} content */
+export function blogSlugs(content) {
+  if (!content) return [];
+  return content.projects.filter((project) => isSitePath(project.links.blog)).map((project) => project.id);
+}
+
 /** @param {Content | null} content */
 export function linkTargets(content) {
   if (!content) return [];
   const profile = PROFILE_LINK_TARGETS.filter((key) => content.profile.links[key]);
   const projects = content.projects.flatMap((project) =>
-    Object.keys(project.links).map((kind) => `${project.id}.${kind}`),
+    Object.entries(project.links)
+      .filter(([kind, url]) => !(kind === 'blog' && isSitePath(url)))
+      .filter(([kind, url]) => !(kind === 'demo' && isSitePath(url) && isVideoPath(url)))
+      .map(([kind]) => `${project.id}.${kind}`),
   );
   return [...profile, ...projects];
 }
@@ -142,6 +162,35 @@ export const registry = {
       if (kind === 'none') return { status: 'already_closed' };
       store.dispatch({ type: 'overlay/close' });
       await settle(kind);
+      return { status: 'closed' };
+    },
+  },
+
+  open_post: {
+    params: (content) => ({ slug: blogSlugs(content) }),
+    async run({ slug }, { store, settle, preparePost, getContent }) {
+      const href = getContent()?.projects.find((project) => project.id === slug)?.links.blog;
+      if (preparePost && href) await preparePost(href);
+      const before = store.getState();
+      if (before.overlay.kind === 'post' && before.overlay.id === slug) return { status: 'already_open' };
+      store.dispatch({ type: 'overlay/open', overlay: { kind: 'post', id: slug } });
+      await settle('post');
+      return { status: 'opened' };
+    },
+  },
+
+  close_post: {
+    params: noParams,
+    async run(_args, { store, settle }) {
+      const before = store.getState();
+      if (before.overlay.kind === 'projects') return { status: 'already_closed' };
+      const fromPost = before.overlay.kind === 'post' ? before.overlay.id : null;
+      store.dispatch({ type: 'overlay/open', overlay: { kind: 'projects', layout: 'grid' } });
+      await settle('projects');
+      if (fromPost && typeof document !== 'undefined') {
+        const blog = document.querySelector(`#projects-overlay [data-project="${fromPost}"] a[data-kind="blog"]`);
+        if (blog instanceof HTMLElement) blog.focus({ preventScroll: true });
+      }
       return { status: 'closed' };
     },
   },

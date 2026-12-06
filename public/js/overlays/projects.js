@@ -1,6 +1,8 @@
 // The projects overlay: frame 05's grid of cards on a blurred desk, built from
 // public/content/portfolio.json with textContent only.
 
+import { isSitePath, isVideoPath } from '../actions.js';
+
 /** @typedef {import('../store.js').Store} Store */
 /** @typedef {import('../store.js').UiState} UiState */
 /** @typedef {import('../actions.js').createActions} CreateActions */
@@ -14,7 +16,16 @@
  * @property {{src: string, alt: string} | {placeholder: {tint: string, icon: string}}} image
  * @property {Record<string, string>} links
  */
-/** @typedef {{kind: string, label: string, target: string, href: string}} Pill */
+/**
+ * @typedef {object} Pill
+ * @property {string} kind
+ * @property {string} label
+ * @property {string} [href]
+ * @property {string} [target]  An open_link target, only for links that leave the desk
+ * @property {boolean} [here]  The portfolio card's own site: muted text, not a link
+ * @property {boolean} [external]
+ * @property {'post' | 'video' | null} [reader]
+ */
 
 /** Frame 05's pill order; a card shows only the ones its project has. */
 const PILLS = [
@@ -50,17 +61,64 @@ const ICONS = {
 };
 
 /**
+ * Same site, ignoring a trailing slash. Used to turn the portfolio card's Visit into "You're here".
+ * @param {string} href
+ * @param {string} site
+ */
+function sameSite(href, site) {
+  try {
+    const left = new URL(href);
+    const right = new URL(site);
+    const path = (/** @type {URL} */ value) => value.pathname.replace(/\/$/, '') || '/';
+    return left.origin === right.origin && path(left) === path(right) && left.search === right.search;
+  } catch {
+    return href.replace(/\/$/, '') === site.replace(/\/$/, '');
+  }
+}
+
+/**
  * The pills a card shows, in frame 05's order.
+ * A site-path blog opens in the reader. A same-origin video demo reuses that sheet.
+ * https Visit, Demo and Code open in a new tab and wear ↗. Visit of this site is "You're here".
  * @param {Pick<Project, 'id' | 'links'>} project
+ * @param {{site?: string | null}} [options]
  * @returns {Pill[]}
  */
-export function projectPills(project) {
-  return PILLS.filter(([kind]) => project.links[kind]).map(([kind, label]) => ({
-    kind,
-    label,
-    target: `${project.id}.${kind}`,
-    href: project.links[kind],
-  }));
+export function projectPills(project, options = {}) {
+  const site = options.site ?? null;
+  /** @type {Pill[]} */
+  const pills = [];
+  for (const [kind, label] of PILLS) {
+    const href = project.links[kind];
+    if (!href) continue;
+    if (kind === 'visit' && site && sameSite(href, site)) {
+      pills.push({ kind, label: "You're here", here: true });
+      continue;
+    }
+    if (kind === 'blog' && isSitePath(href)) {
+      pills.push({
+        kind,
+        label,
+        href: `/projects/${project.id}/blog`,
+        external: false,
+        reader: 'post',
+      });
+      continue;
+    }
+    if (kind === 'demo' && isSitePath(href) && isVideoPath(href)) {
+      pills.push({ kind, label, href, external: false, reader: 'video' });
+      continue;
+    }
+    pills.push({
+      kind,
+      label: `${label} ↗`,
+      href,
+      target: `${project.id}.${kind}`,
+      external: true,
+      reader: null,
+    });
+  }
+  return pills;
 }
 
 /**
@@ -117,8 +175,8 @@ function art(project) {
   return tile;
 }
 
-/** @param {Project} project */
-function card(project) {
+/** @param {Project} project @param {string | null} site */
+function card(project, site) {
   const titleId = `project-${project.id}-title`;
   const article = el('article', 'project-card');
   article.dataset.project = project.id;
@@ -129,17 +187,28 @@ function card(project) {
   article.append(art(project), el('p', 'project-status', project.status), title);
   article.append(el('p', 'project-description', project.description));
 
-  const pills = projectPills(project);
+  const pills = projectPills(project, { site });
   if (pills.length) {
     const list = el('ul', 'project-pills');
     for (const pill of pills) {
-      const a = el('a', 'pill');
-      a.href = pill.href;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.dataset.target = pill.target;
-      a.append(icon(pill.kind, 16, 1.75), el('span', undefined, pill.label));
       const li = el('li');
+      if (pill.here) {
+        li.append(el('span', 'pill pill-here', pill.label));
+        list.append(li);
+        continue;
+      }
+      const a = el('a', 'pill');
+      a.href = pill.href ?? '#';
+      a.dataset.kind = pill.kind;
+      if (pill.reader) {
+        a.dataset.reader = pill.reader;
+        a.dataset.project = project.id;
+      } else {
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.dataset.target = pill.target ?? '';
+      }
+      a.append(icon(pill.kind, 16, 1.75), el('span', undefined, pill.label));
       li.append(a);
       list.append(li);
     }
@@ -152,21 +221,39 @@ function card(project) {
 }
 
 /**
- * @param {{root: HTMLElement, content: {projects: Project[]}, store: Store, runAction: RunAction}} options
+ * @param {object} options
+ * @param {HTMLElement} options.root
+ * @param {{projects: Project[], profile?: {links?: {site?: string}}}} options.content
+ * @param {Store} options.store
+ * @param {RunAction} options.runAction
+ * @param {(id: string) => void} [options.onBlog]  Plain click on a site-path Blog pill
+ * @param {(id: string, href: string) => void} [options.onVideo]  Plain click on a same-origin video Demo
  */
-export function createProjectsOverlay({ root, content, store, runAction }) {
+export function createProjectsOverlay({ root, content, store, runAction, onBlog, onVideo }) {
   const board = /** @type {HTMLElement} */ (root.querySelector('.projects-board'));
   const grid = /** @type {HTMLElement} */ (root.querySelector('.projects-grid'));
+  const site = content.profile?.links?.site ?? null;
   /** @type {HTMLElement} */ (root.querySelector('.projects-count')).textContent = String(content.projects.length);
-  grid.replaceChildren(...content.projects.map(card));
+  grid.replaceChildren(...content.projects.map((project) => card(project, site)));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   root.addEventListener('click', (e) => {
     const target = /** @type {HTMLElement} */ (e.target);
-    const link = /** @type {HTMLAnchorElement | null} */ (target.closest('a[data-target]'));
+    const link = /** @type {HTMLAnchorElement | null} */ (target.closest('a.pill'));
     if (link) {
       // Modified clicks keep the browser's own behaviour (new window, background tab).
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (link.dataset.reader === 'post') {
+        e.preventDefault();
+        if (link.dataset.project) onBlog?.(link.dataset.project);
+        return;
+      }
+      if (link.dataset.reader === 'video') {
+        e.preventDefault();
+        if (link.dataset.project) onVideo?.(link.dataset.project, link.href);
+        return;
+      }
+      if (!link.dataset.target) return;
       e.preventDefault();
       runAction('open_link', { target: link.dataset.target }, { source: 'click' });
       return;
@@ -196,7 +283,9 @@ export function createProjectsOverlay({ root, content, store, runAction }) {
     const open = state.overlay.kind === 'projects';
     const wasOpen = root.hasAttribute('data-open');
     if (open && !wasOpen) {
-      returnFocus = /** @type {HTMLElement | null} */ (document.activeElement);
+      const active = /** @type {HTMLElement | null} */ (document.activeElement);
+      // Coming back from the reader should restore whatever opened the grid, not the post title.
+      if (!active?.closest('#reader-overlay')) returnFocus = active;
       root.inert = false;
       root.setAttribute('data-open', '');
       root.scrollTop = 0;

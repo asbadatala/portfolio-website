@@ -35,6 +35,7 @@ export function uiStateForServer(state) {
   return {
     overlay: overlay.kind === 'document' ? overlay.id : overlay.kind,
     focused_project: state.focusedProject,
+    post: overlay.kind === 'post' ? overlay.id : null,
     mode: state.mode,
   };
 }
@@ -244,7 +245,7 @@ const CHECK_ICON =
 /**
  * @typedef {object} ChatOptions
  * @property {HTMLElement} messages
- * @property {HTMLElement} tryAsking  Kept as the last item in the message list
+ * @property {HTMLElement} tryAsking  Pinned between the scroller and the composer; it does not scroll away
  * @property {HTMLElement} live  An `aria-live="polite"` region for finished replies
  * @property {HTMLFormElement} form
  * @property {HTMLInputElement} input
@@ -309,14 +310,13 @@ export function createChat({
     stopIcon.style.display = streaming ? 'block' : 'none';
     sendBtn.setAttribute('aria-label', streaming ? 'Stop' : 'Send');
     tryAsking.hidden = streaming;
-    if (!streaming) messages.appendChild(tryAsking);
   }
 
   /** @param {boolean} isUser */
   function createBubble(isUser) {
     const bubble = document.createElement('div');
     bubble.className = `bubble ${isUser ? 'bubble-visitor' : 'bubble-agent'}`;
-    messages.insertBefore(bubble, tryAsking);
+    messages.appendChild(bubble);
     return bubble;
   }
 
@@ -411,7 +411,7 @@ export function createChat({
       line?.classList.add('voice-divider-line');
       line?.setAttribute('aria-hidden', 'true');
     }
-    messages.insertBefore(row, tryAsking);
+    messages.appendChild(row);
     announce(text.textContent);
     scrollToEnd();
   }
@@ -470,6 +470,19 @@ export function createChat({
     spokenBubble = null;
   }
 
+  /**
+   * A centred mono line for something the visitor did on the desk, such as
+   * `You clicked Blog on "How Close"`. It is not a bubble and it doesn't call the model.
+   * @param {string} text
+   */
+  function addClickNote(text) {
+    const line = document.createElement('p');
+    line.className = 'click-note';
+    line.textContent = text;
+    messages.appendChild(line);
+    scrollToEnd();
+  }
+
   /** @param {string} text  e.g. `open_document("resume") · 140ms` */
   function addToolStep(text) {
     const chip = document.createElement('div');
@@ -478,7 +491,7 @@ export function createChat({
     const label = document.createElement('span');
     label.textContent = text;
     chip.appendChild(label);
-    messages.insertBefore(chip, tryAsking);
+    messages.appendChild(chip);
     announce(`Done: ${text}`);
     scrollToEnd();
   }
@@ -489,7 +502,7 @@ export function createChat({
     typing.id = 'typing-indicator';
     typing.setAttribute('aria-label', 'Agent is typing');
     typing.innerHTML = '<span></span><span></span><span></span>';
-    messages.insertBefore(typing, tryAsking);
+    messages.appendChild(typing);
     scrollToEnd();
   }
 
@@ -644,7 +657,9 @@ export function createChat({
 
   return {
     addMessage,
+    addClickNote,
     addToolStep,
+    announce,
     addDivider,
     removeLastVoiceDividerIfOn,
     showInterim,

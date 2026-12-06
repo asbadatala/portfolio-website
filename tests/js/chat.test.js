@@ -82,7 +82,7 @@ test('a plain answer streams content and sends the desk and quiet events once', 
     ...initialState,
     overlay: /** @type {const} */ ({ kind: 'projects', layout: 'grid' }),
     focusedProject: 'portfolio',
-    pendingEvents: [{ source: /** @type {const} */ ('click'), action: 'open_link', args: { target: 'portfolio.blog' } }],
+    pendingEvents: [{ source: /** @type {const} */ ('click'), action: 'open_post', args: { slug: 'portfolio' } }],
   };
   const { outcome, bodies, content, sent, ran } = await turn([sseResponse(sse({ content: 'It’s ' }, { content: 'this site.' }))], { state });
 
@@ -94,8 +94,8 @@ test('a plain answer streams content and sends the desk and quiet events once', 
     {
       message: 'open your résumé',
       session_id: 's1',
-      ui_state: { overlay: 'projects', focused_project: 'portfolio', mode: 'text' },
-      events: [{ source: 'click', action: 'open_link', args: { target: 'portfolio.blog' } }],
+      ui_state: { overlay: 'projects', focused_project: 'portfolio', post: null, mode: 'text' },
+      events: [{ source: 'click', action: 'open_post', args: { slug: 'portfolio' } }],
     },
   ]);
 });
@@ -114,7 +114,7 @@ test('a tool_call runs in the browser, then a continuation carries the result ba
   assert.deepEqual(bodies[1], {
     message: 'open your résumé',
     session_id: 's1',
-    ui_state: { overlay: 'resume', focused_project: null, mode: 'text' },
+    ui_state: { overlay: 'resume', focused_project: null, post: null, mode: 'text' },
     events: [],
     tool_results: [{ ...OPEN_RESUME, ok: true, status: 'opened' }],
   });
@@ -202,7 +202,13 @@ test('a reply link has to be in the content file or on this site', () => {
 });
 
 test('the desk and results are reported in the server’s shape', () => {
-  assert.deepEqual(uiStateForServer(initialState), { overlay: 'none', focused_project: null, mode: 'text' });
+  assert.deepEqual(uiStateForServer(initialState), { overlay: 'none', focused_project: null, post: null, mode: 'text' });
+  assert.deepEqual(uiStateForServer({ ...initialState, overlay: { kind: 'post', id: 'how-close' } }), {
+    overlay: 'post',
+    focused_project: null,
+    post: 'how-close',
+    mode: 'text',
+  });
   assert.deepEqual(toolResult(OPEN_RESUME, { ok: true, status: 'already_open', latencyMs: 0 }), {
     ...OPEN_RESUME,
     ok: true,

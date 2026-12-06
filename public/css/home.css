@@ -602,6 +602,195 @@ button {
   transform: none;
 }
 
+/* ---------- Blog reader: the grid's scrim, a sheet under the quick-links pill ---------- */
+
+.overlay.reader-overlay {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: rgba(242, 238, 229, 0.72);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  transition: opacity 160ms ease, visibility 0s linear 160ms;
+}
+
+.overlay.reader-overlay[data-open] {
+  transition: opacity 160ms ease;
+}
+
+.reader-frame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 88px;
+  container: desk / inline-size;
+}
+
+.reader-crumb {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 0 8px 14px;
+}
+
+.reader-back,
+.reader-newtab {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font: 700 13px/1 var(--font-ui);
+  text-decoration: none;
+}
+
+.reader-newtab {
+  margin-left: auto;
+}
+
+.reader-back:hover,
+.reader-newtab:hover {
+  background: var(--card-warm);
+}
+
+.reader-trail {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font: 500 13px/1.3 var(--font-ui);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reader-sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: min(760px, 100%);
+  min-height: 0;
+  margin: 0 auto;
+  padding: 44px 70px 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--card-warm);
+  box-shadow: 0 18px 40px rgba(43, 38, 31, 0.12), 0 2px 6px rgba(43, 38, 31, 0.05);
+}
+
+.reader-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 28px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+
+.reader-meta {
+  margin: 0;
+  color: var(--text-muted);
+  font: 500 11px/16px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reader-title {
+  margin: 10px 0 0;
+  color: var(--ink);
+  font: 400 44px/1.15 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.reader-title:focus {
+  outline: none;
+}
+
+.reader-intro {
+  margin: 14px 0 0;
+  color: var(--text-secondary);
+  font: 500 18px/1.5 var(--font-ui);
+}
+
+.reader-body {
+  margin-top: 22px;
+  color: #3a3229;
+  font: 500 16px/1.7 var(--font-ui);
+}
+
+.reader-body h2,
+.reader-body h3,
+.reader-body h4 {
+  margin: 28px 0 8px;
+  color: var(--ink);
+  font: 400 26px/1.25 var(--font-display);
+}
+
+.reader-body p,
+.reader-body li {
+  margin: 0 0 12px;
+}
+
+.reader-body a {
+  color: var(--taupe);
+}
+
+.reader-body pre {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--chip);
+}
+
+.reader-body code {
+  padding: 0 0.2em;
+  border-radius: 4px;
+  background: var(--chip);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.reader-body pre code {
+  padding: 0;
+  background: none;
+}
+
+.reader-body table {
+  width: 100%;
+  margin: 0 0 16px;
+  border-collapse: collapse;
+}
+
+.reader-video {
+  width: 100%;
+  max-height: 60vh;
+  margin-top: 12px;
+  background: #111;
+}
+
+.reader-video[hidden],
+.reader-intro[hidden],
+.reader-body[hidden] {
+  display: none;
+}
+
+@container desk (max-width: 760px) {
+  .reader-sheet {
+    padding: 28px 24px 0;
+  }
+
+  .reader-title {
+    font-size: 34px;
+  }
+}
+
 .projects-board:focus {
   outline: none;
 }
@@ -776,6 +965,22 @@ button {
   transform: scale(0.97);
 }
 
+.pill-here {
+  color: var(--text-muted);
+  font-weight: 600;
+  cursor: default;
+}
+
+.pill-here::after {
+  content: none;
+}
+
+.pill-here:hover,
+.pill-here:active {
+  background: var(--pill);
+  transform: none;
+}
+
 /* ---------- Panel ---------- */
 
 .panel {
@@ -938,6 +1143,8 @@ button {
   flex-direction: column;
   gap: 14px;
   padding: 22px 20px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px);
+  mask-image: linear-gradient(to bottom, transparent, #000 28px);
 }
 
 .bubble {
@@ -1116,7 +1323,9 @@ button {
 /* ---------- Try asking ---------- */
 
 .try-asking {
-  margin-top: 5px;
+  flex: none;
+  margin-top: 0;
+  padding: 4px 20px 16px;
 }
 
 .try-asking[hidden] {
@@ -1168,6 +1377,20 @@ button {
 
 .suggestion:active {
   background: var(--chip);
+}
+
+.click-note {
+  margin: 0;
+  color: var(--text-muted);
+  font: 400 12px/16px var(--font-mono);
+  text-align: center;
+}
+
+.click-note {
+  margin: 0;
+  color: var(--text-muted);
+  font: 400 12px/16px var(--font-mono);
+  text-align: center;
 }
 
 .tool-step {
@@ -1758,6 +1981,7 @@ button {
 
   .panel[data-sheet='collapsed'] .panel-header,
   .panel[data-sheet='collapsed'] .messages,
+  .panel[data-sheet='collapsed'] .try-asking,
   .panel[data-sheet='collapsed'] .say-block {
     display: none;
   }
@@ -1766,6 +1990,7 @@ button {
      mid-slide) and fade out over the last stretch above the bar. */
   .panel[data-sheet='moving'] .panel-header,
   .panel[data-sheet='moving'] .messages,
+  .panel[data-sheet='moving'] .try-asking,
   .panel[data-sheet='moving'] .say-block {
     flex-shrink: 0;
     opacity: var(--sheet-fade, 1);
@@ -1817,13 +2042,17 @@ button {
     border-top: 0;
   }
 
-  /* Overlays cover the whole screen, chat sheet included, and gain a close button. */
-  .desk:not([data-overlay='none']) {
+  /* The résumé and the grid cover the chat. The reader stays beside it. */
+  .desk:not([data-overlay='none']):not([data-overlay='post']) {
     z-index: 20;
   }
 
+  .overlay.reader-overlay {
+    bottom: var(--sheet-collapsed, 140px);
+  }
+
   /* A full-screen overlay has its own header; the pill would cover it. */
-  .desk:not([data-overlay='none']) .desk-nav {
+  .desk:not([data-overlay='none']):not([data-overlay='post']) .desk-nav {
     visibility: hidden;
   }
 
@@ -1985,5 +2214,14 @@ button {
     animation: none !important;
     opacity: 0.5;
     transform: translate(-50%, -50%);
+  }
+
+  /* The reader still fades in 160ms; the rest of the page does not move. */
+  .overlay.reader-overlay {
+    transition: opacity 160ms ease, visibility 0s linear 160ms !important;
+  }
+
+  .overlay.reader-overlay[data-open] {
+    transition: opacity 160ms ease !important;
   }
 }

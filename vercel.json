@@ -1,13 +1,14 @@
 {
     "functions": {
       "api/index.py": {
-        "includeFiles": "public/content/**"
+        "includeFiles": "public/content/**,public/blog/**"
       }
     },
     "redirects": [
       { "source": "/projects.html", "destination": "/?view=projects", "permanent": true }
     ],
     "rewrites": [
+      { "source": "/projects/:slug/blog", "destination": "/index.html" },
       { "source": "/api/(.*)", "destination": "/api/index.py" }
     ],
     "crons": [

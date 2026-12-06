@@ -190,7 +190,8 @@ def test_chat_route_offers_the_page_tools_with_enums_from_the_content(client):
 
     tools = {tool["function"]["name"]: tool["function"]["parameters"] for tool in sent(route)["tools"]}
     assert sorted(tools) == [
-        "close_overlay", "download", "focus_project", "open_document", "open_link", "show_projects",
+        "close_overlay", "close_post", "download", "focus_project", "open_document", "open_link", "open_post",
+        "show_projects",
     ]
     assert tools["open_document"]["properties"]["id"]["enum"] == ["resume"]
     assert tools["focus_project"]["properties"]["id"]["enum"] == ["portfolio", "how-close", "mobile-app"]
@@ -199,10 +200,8 @@ def test_chat_route_offers_the_page_tools_with_enums_from_the_content(client):
         "linkedin",
         "spotify",
         "portfolio.visit",
-        "portfolio.blog",
         "portfolio.code",
         "how-close.visit",
-        "how-close.blog",
     ]
     assert tools["close_overlay"] == {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
 
@@ -276,7 +275,7 @@ def test_chat_route_puts_the_desk_and_quiet_events_in_the_prompt(client, saved):
         "ui_state": {"overlay": "projects", "focused_project": "portfolio", "mode": "text"},
         "events": [
             {"source": "click", "action": "show_projects", "args": {"layout": "grid"}},
-            {"source": "click", "action": "open_link", "args": {"target": "portfolio.blog"}},
+            {"source": "click", "action": "open_post", "args": {"slug": "portfolio"}},
         ],
     })
 
@@ -445,7 +444,8 @@ def test_voice_route_offers_the_page_tools_and_end_voice(client):
 
     names = [tool["function"]["name"] for tool in sent(route)["tools"]]
     assert names == [
-        "open_document", "show_projects", "focus_project", "open_link", "download", "close_overlay", "end_voice",
+        "open_document", "show_projects", "focus_project", "open_post", "close_post",
+        "open_link", "download", "close_overlay", "end_voice",
     ]
     assert "start_voice" not in names
 
@@ -556,3 +556,33 @@ def test_both_routes_send_the_site_content(client, path):
     assert "SITE CONTENT (" in system
     assert "nearest of 3,400+ data center sites" in system
     assert "visit https://howclose.vercel.app" in system
+
+
+VOICE_H1 = "How I Built a Streaming Voice AI Pipeline End-to-End"
+HOW_CLOSE_H1 = "How I Built How Close: One Address, Several Public Datasets"
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    ("slug", "title", "other"),
+    [("portfolio", VOICE_H1, HOW_CLOSE_H1), ("how-close", HOW_CLOSE_H1, VOICE_H1)],
+)
+def test_an_open_post_is_on_screen_and_the_other_article_is_dropped(client, monkeypatch, slug, title, other):
+    import flows.chat
+
+    route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Ok.")))
+
+    async def retrieved(_message, k=4):
+        return f"{other}\n\nA retrieved chunk about the other post.", []
+
+    monkeypatch.setattr(flows.chat, "retrieve_context", retrieved)
+    response = client.post("/api/chat", json={
+        "message": "Summarize this post",
+        "ui_state": {"overlay": "post", "focused_project": None, "post": slug, "mode": "text"},
+    })
+    assert response.status_code == 200
+    system = sent(route)["messages"][0]["content"]
+    assert "POST ON SCREEN" in system
+    assert title in system
+    assert other not in system
+    assert f"- Post slug: {slug}" in system

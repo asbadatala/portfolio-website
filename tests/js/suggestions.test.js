@@ -32,11 +32,20 @@ test('each desk state has the brief’s list, with the frame’s How Close row f
     'Tell me about How Close',
     'Open the résumé',
   ]);
+  assert.deepEqual(texts({ kind: 'post', id: 'portfolio' }), [
+    'Summarize this post',
+    'What stack did he use?',
+    'Back to projects',
+  ]);
 });
 
 test('voice mode quotes the same suggestions', () => {
-  for (const kind of /** @type {const} */ (['none', 'document', 'projects'])) {
-    const overlay = kind === 'document' ? { kind, id: /** @type {const} */ ('resume') } : kind === 'projects' ? { kind, layout: /** @type {const} */ ('grid') } : { kind };
+  for (const overlay of /** @type {const} */ ([
+    { kind: 'none' },
+    { kind: 'document', id: 'resume' },
+    { kind: 'projects', layout: 'grid' },
+    { kind: 'post', id: 'portfolio' },
+  ])) {
     assert.deepEqual(
       suggestionsFor({ overlay }).map((suggestion) => quoted(suggestion.text)),
       suggestionsFor({ overlay }).map((suggestion) => `\u201C${suggestion.text}\u201D`),
@@ -77,7 +86,7 @@ test('only the summary, which has nothing to show on the desk, lacks a fallback'
     .flat()
     .filter((s) => !s.fallback)
     .map((s) => s.text);
-  assert.deepEqual(without, ['Summarize it in 3 lines']);
+  assert.deepEqual(without, ['Summarize it in 3 lines', 'Summarize this post', 'What stack did he use?']);
 });
 
 /**

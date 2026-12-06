@@ -9,18 +9,28 @@ const content = JSON.parse(readFileSync(new URL('../../public/content/portfolio.
 const [site, howClose, mobile] = content.projects;
 
 test('a card shows only the pills its project has, in frame 05’s order', () => {
+  const siteUrl = content.profile.links.site;
   assert.deepEqual(
-    projectPills(site).map((pill) => pill.label),
-    ['Visit', 'Blog', 'Code'],
-    'Demo stays hidden until the video exists',
+    projectPills(site, { site: siteUrl }).map((pill) => pill.label),
+    ["You're here", 'Blog', 'Code ↗'],
+    'Demo stays hidden until the video exists, and Visit of this site is not a link',
   );
-  assert.deepEqual(projectPills(howClose), [
-    { kind: 'visit', label: 'Visit', target: 'how-close.visit', href: 'https://howclose.vercel.app' },
+  assert.equal(projectPills(site, { site: siteUrl })[0].here, true);
+  assert.deepEqual(projectPills(howClose, { site: siteUrl }), [
+    {
+      kind: 'visit',
+      label: 'Visit ↗',
+      href: 'https://howclose.vercel.app',
+      target: 'how-close.visit',
+      external: true,
+      reader: null,
+    },
     {
       kind: 'blog',
       label: 'Blog',
-      target: 'how-close.blog',
-      href: '/blog/how-close-data-center-proximity.html',
+      href: '/projects/how-close/blog',
+      external: false,
+      reader: 'post',
     },
   ]);
   assert.deepEqual(projectPills(mobile), []);
@@ -32,10 +42,21 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
   ]);
 });
 
-test('every pill is a target the registry accepts', () => {
+test('a same-origin video demo reuses the reader; an https demo stays a new tab', () => {
+  const video = projectPills({ id: 'clips', links: { demo: '/demos/tour.webm' } });
+  assert.equal(video[0].reader, 'video');
+  assert.equal(video[0].label, 'Demo');
+  const remote = projectPills({ id: 'clips', links: { demo: 'https://example.com/demo' } });
+  assert.equal(remote[0].label, 'Demo ↗');
+  assert.equal(remote[0].target, 'clips.demo');
+});
+
+test('every external pill is a target the registry accepts', () => {
   const targets = linkTargets(content);
   for (const project of content.projects) {
-    for (const pill of projectPills(project)) assert.ok(targets.includes(pill.target), pill.target);
+    for (const pill of projectPills(project, { site: content.profile.links.site })) {
+      if (pill.target) assert.ok(targets.includes(pill.target), pill.target);
+    }
   }
 });
 

@@ -9,6 +9,7 @@ from typing import Literal, Optional
 
 from config import logger, jinja_env, CHAT_MODEL, VOICE_MODEL, ModelConfig
 from services.llm import LLMError, stream_completion
+from services.posts import article_for_slug, drop_other_articles, other_titles
 from services.retrieval import retrieve_context
 from services.session import get_session_history, save_session_messages, format_chat_history
 from services.tools import (
@@ -139,12 +140,18 @@ class ChatFlow:
 
         history = await history_task
         context, _ = await context_task
+        post = None
+        if self.ui_state.get("overlay") == "post" and self.portfolio:
+            post = article_for_slug(self.portfolio, self.ui_state.get("post"))
+            if post:
+                context = drop_other_articles(context, other_titles(self.portfolio, post["slug"]))
         tools_left = self.portfolio is not None and len(self.tool_results) < MAX_TOOL_ROUNDS
         system = jinja_env.get_template(self.mode.template).render(
             context=context,
             chat_history=format_chat_history(history + event_entries),
             portfolio=self.portfolio,
             desk=self.ui_state,
+            post=post,
             tools=tools_left,
         )
 
