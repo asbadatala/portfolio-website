@@ -625,51 +625,8 @@ button {
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding-top: 88px;
+  padding: 88px 0 0;
   container: desk / inline-size;
-}
-
-.reader-crumb {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: min(760px, 100%);
-  margin: 0 auto;
-  padding: 0 8px 14px;
-}
-
-.reader-back,
-.reader-newtab {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--ink);
-  font: 700 13px/1 var(--font-ui);
-  text-decoration: none;
-}
-
-.reader-newtab {
-  margin-left: auto;
-}
-
-.reader-back:hover,
-.reader-newtab:hover {
-  background: var(--card-warm);
-}
-
-.reader-trail {
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  color: var(--text-muted);
-  font: 500 13px/1.3 var(--font-ui);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .reader-sheet {
@@ -679,7 +636,7 @@ button {
   width: min(760px, 100%);
   min-height: 0;
   margin: 0 auto;
-  padding: 44px 70px 0;
+  padding: 44px 0 0;
   border-radius: 18px 18px 0 0;
   background: var(--card-warm);
   box-shadow: 0 18px 40px rgba(43, 38, 31, 0.12), 0 2px 6px rgba(43, 38, 31, 0.05);
@@ -690,7 +647,8 @@ button {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding-bottom: 28px;
+  padding: 0 70px 28px;
+  scrollbar-gutter: stable;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
 }
@@ -784,8 +742,12 @@ button {
 }
 
 @container desk (max-width: 760px) {
+  .reader-scroll {
+    padding-inline: 24px;
+  }
+
   .reader-sheet {
-    padding: 28px 24px 0;
+    padding-top: 28px;
   }
 
   .reader-title {
@@ -2060,37 +2022,15 @@ button {
     box-sizing: border-box;
   }
 
-  .reader-crumb {
-    flex-wrap: wrap;
-    gap: 10px 12px;
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 0 0 12px;
-  }
-
-  .reader-back {
-    flex: none;
-  }
-
-  .reader-newtab {
-    margin-left: auto;
-    max-width: 100%;
-  }
-
-  .reader-trail {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-
   .reader-sheet {
     width: 100%;
     max-width: none;
-    padding: 24px 20px 0;
+    padding-top: 24px;
     border-radius: 14px 14px 0 0;
   }
 
   .reader-scroll {
+    padding-inline: 20px;
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
     -webkit-mask-image: none;
     mask-image: none;

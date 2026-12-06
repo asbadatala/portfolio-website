@@ -1,14 +1,14 @@
 """
 The open blog post, as plain text for the system prompt.
 
-The HTML file under public/blog stays the canonical article. This reads the same
+The HTML file the project links at stays the source article. This reads the same
 skeleton the desk reader extracts: date, h1, subtitle and .blog-post-content.
 """
 import re
 from html.parser import HTMLParser
 from pathlib import Path
 
-BLOG_ROOT = Path(__file__).resolve().parent.parent / "public" / "blog"
+PUBLIC_ROOT = Path(__file__).resolve().parent.parent / "public"
 # Browsers read "//host" and "/\host" as another origin, not a path on this site.
 SITE_PATH = re.compile(r"^/(?![/\\])")
 _SKIP = {"script", "style", "noscript"}
@@ -106,10 +106,10 @@ def extract_article(html: str) -> dict | None:
 
 
 def _blog_file(href: str) -> Path | None:
-    if not href.startswith("/blog/") or ".." in href:
+    if not SITE_PATH.match(href) or ".." in href:
         return None
-    path = (BLOG_ROOT / href.removeprefix("/blog/")).resolve()
-    if not path.is_relative_to(BLOG_ROOT) or not path.is_file():
+    path = (PUBLIC_ROOT / href.removeprefix("/")).resolve()
+    if not path.is_relative_to(PUBLIC_ROOT) or not path.is_file():
         return None
     return path
 

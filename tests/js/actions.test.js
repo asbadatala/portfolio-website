@@ -221,7 +221,7 @@ test('open_post opens the reader and close_post returns to that card’s grid', 
   });
   const opened = await runAction('open_post', { slug: 'portfolio' }, { source: 'click' });
   assert.equal(opened.ok && opened.status, 'opened');
-  assert.deepEqual(prepared, ['/blog/streaming-voice-ai-pipeline.html']);
+  assert.deepEqual(prepared, ['/content/blog/streaming-voice-ai-pipeline.html']);
   assert.deepEqual(store.getState().overlay, { kind: 'post', id: 'portfolio' });
   assert.deepEqual(store.getState().pendingEvents, [
     { source: 'click', action: 'open_post', args: { slug: 'portfolio' } },

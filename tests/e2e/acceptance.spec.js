@@ -1,6 +1,11 @@
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { expect, test } from '@playwright/test';
 
 import { ask, installMocks, openHome } from './mock-api.js';
+
+const indexHtml = join(dirname(fileURLToPath(import.meta.url)), '../../public/index.html');
 
 const RESUME_CHIP = /open_document\("resume"\) · \d+ms/;
 
@@ -12,7 +17,11 @@ async function boxOf(locator) {
 }
 
 test('every page links a favicon that resolves', async ({ page }) => {
-  for (const path of ['/', '/blogs.html', '/blog/streaming-voice-ai-pipeline.html', '/blog/productivity-tools-2026.html']) {
+  await page.route('**/projects/*/blog', (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue();
+    return route.fulfill({ path: indexHtml, contentType: 'text/html' });
+  });
+  for (const path of ['/', '/blogs.html', '/projects/portfolio/blog', '/blog/productivity-tools-2026.html']) {
     await page.goto(path);
     const icon = page.locator('head link[rel="icon"]').first();
     await expect(icon).toHaveAttribute('href', /.+/);
@@ -305,12 +314,14 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
 
   await nav.getByRole('button', { name: 'Résumé' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'document');
+  await expect(page.locator('.click-note').last()).toHaveText('You clicked Résumé');
   await expect(page.locator('.tool-step').last()).toContainText('open_document("resume")');
   await expect(nav).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
   await nav.getByRole('button', { name: 'Projects' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'projects');
+  await expect(page.locator('.click-note').last()).toHaveText('You clicked Projects');
   await expect(page.locator('.tool-step').last()).toContainText('show_projects("grid")');
   await expect(nav).toBeVisible();
   await page.keyboard.press('Escape');

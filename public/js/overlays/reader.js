@@ -12,11 +12,8 @@ import { loadPost } from '../blog-extract.js';
  * @param {Store} options.store
  * @param {{projects: {id: string, title: string, links: Record<string, string>}[]}} options.content
  * @param {(title: string) => void} options.onOpen  Announces the opened post
- * @param {() => void} options.closePost  ‹ Projects, via the registry
  */
-export function createReader({ root, store, content, onOpen, closePost }) {
-  const trailTitle = /** @type {HTMLElement} */ (root.querySelector('.reader-trail-title'));
-  const newTab = /** @type {HTMLAnchorElement} */ (root.querySelector('.reader-newtab'));
+export function createReader({ root, store, content, onOpen }) {
   const meta = /** @type {HTMLElement} */ (root.querySelector('.reader-meta'));
   const title = /** @type {HTMLElement} */ (root.querySelector('.reader-title'));
   const intro = /** @type {HTMLElement} */ (root.querySelector('.reader-intro'));
@@ -27,13 +24,6 @@ export function createReader({ root, store, content, onOpen, closePost }) {
   let announced = '';
   /** A demo video is showing in this sheet without a store overlay. */
   let videoOnly = false;
-
-  root.addEventListener('click', (e) => {
-    const button = /** @type {HTMLElement} */ (e.target).closest('button[data-action="close"]');
-    if (!button) return;
-    if (videoOnly) closeVideo();
-    else closePost();
-  });
 
   /** @param {ExtractedPost} post @param {string} id */
   function fillPost(post, id) {
@@ -83,8 +73,6 @@ export function createReader({ root, store, content, onOpen, closePost }) {
     }
     root.inert = false;
     root.setAttribute('data-open', '');
-    trailTitle.textContent = project.title;
-    newTab.setAttribute('href', project.links.blog);
     // Loaded by open_post when the browser supplied preparePost; otherwise fetched here.
     loadPost(project.links.blog).then((post) => {
       const current = store.getState().overlay;
@@ -101,7 +89,7 @@ export function createReader({ root, store, content, onOpen, closePost }) {
   }
 
   /**
-   * A same-origin demo video uses this sheet and the same top row.
+   * A same-origin demo video uses this sheet; Esc closes it.
    * @param {{title: string, src: string}} demo
    */
   function openVideo(demo) {
@@ -110,8 +98,6 @@ export function createReader({ root, store, content, onOpen, closePost }) {
     if (desk instanceof HTMLElement) desk.dataset.reader = 'video';
     root.inert = false;
     root.setAttribute('data-open', '');
-    trailTitle.textContent = demo.title;
-    newTab.href = demo.src;
     meta.textContent = 'Demo';
     title.textContent = demo.title;
     intro.hidden = true;

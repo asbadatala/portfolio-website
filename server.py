@@ -46,6 +46,12 @@ async def projects_page():
     """Mirror vercel.json's redirect to the projects grid."""
     return RedirectResponse("/?view=projects", status_code=308)
 
+@app.get("/blog/streaming-voice-ai-pipeline")
+@app.get("/blog/streaming-voice-ai-pipeline.html")
+async def voice_post_redirect():
+    """The portfolio post lives in the desk reader only."""
+    return RedirectResponse("/projects/portfolio/blog", status_code=308)
+
 @app.get("/projects/{slug}/blog")
 async def project_blog(slug: str):
     """Open the desk. The client reads `slug` from the URL; this handler never opens a file by that name."""

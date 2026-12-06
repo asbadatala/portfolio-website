@@ -5,7 +5,9 @@
       }
     },
     "redirects": [
-      { "source": "/projects.html", "destination": "/?view=projects", "permanent": true }
+      { "source": "/projects.html", "destination": "/?view=projects", "permanent": true },
+      { "source": "/blog/streaming-voice-ai-pipeline", "destination": "/projects/portfolio/blog", "permanent": true },
+      { "source": "/blog/streaming-voice-ai-pipeline.html", "destination": "/projects/portfolio/blog", "permanent": true }
     ],
     "rewrites": [
       { "source": "/projects/:slug/blog", "destination": "/index.html" },

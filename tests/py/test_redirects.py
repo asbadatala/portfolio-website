@@ -9,9 +9,21 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 
 def test_vercel_redirects_the_old_projects_page_to_the_grid():
     config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    assert {"source": "/projects.html", "destination": "/?view=projects", "permanent": True} in config["redirects"]
+    redirects = config["redirects"]
+    assert {"source": "/projects.html", "destination": "/?view=projects", "permanent": True} in redirects
+    assert {
+        "source": "/blog/streaming-voice-ai-pipeline",
+        "destination": "/projects/portfolio/blog",
+        "permanent": True,
+    } in redirects
+    assert {
+        "source": "/blog/streaming-voice-ai-pipeline.html",
+        "destination": "/projects/portfolio/blog",
+        "permanent": True,
+    } in redirects
     assert not (ROOT / "public" / "projects.html").exists()
     assert not (ROOT / "public" / "projects").exists()
+    assert not (ROOT / "public" / "blog" / "streaming-voice-ai-pipeline.html").exists()
 
 
 def test_a_post_url_is_the_desk_and_the_function_can_read_the_articles():
@@ -32,6 +44,24 @@ def test_local_server_serves_the_desk_at_a_post_url(monkeypatch):
     response = asyncio.run(get())
     assert response.status_code == 200
     assert 'id="chat-input"' in response.text
+
+
+def test_local_server_redirects_the_old_voice_post(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    from server import app
+
+    async def run():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            html = await client.get("/blog/streaming-voice-ai-pipeline.html")
+            bare = await client.get("/blog/streaming-voice-ai-pipeline")
+            return html, bare
+
+    html, bare = asyncio.run(run())
+    assert html.status_code == 308
+    assert html.headers["location"] == "/projects/portfolio/blog"
+    assert bare.status_code == 308
+    assert bare.headers["location"] == "/projects/portfolio/blog"
 
 
 def test_local_server_mirrors_the_redirect(monkeypatch):

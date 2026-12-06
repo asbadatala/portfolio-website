@@ -7,6 +7,7 @@ import { isSitePath, isVideoPath } from '../actions.js';
 /** @typedef {import('../store.js').UiState} UiState */
 /** @typedef {import('../actions.js').createActions} CreateActions */
 /** @typedef {ReturnType<CreateActions>['runAction']} RunAction */
+/** @typedef {ReturnType<import('../actions.js').createUiClick>} RunUiClick */
 /**
  * @typedef {object} Project
  * @property {string} id
@@ -225,11 +226,10 @@ function card(project, site) {
  * @param {HTMLElement} options.root
  * @param {{projects: Project[], profile?: {links?: {site?: string}}}} options.content
  * @param {Store} options.store
- * @param {RunAction} options.runAction
- * @param {(id: string) => void} [options.onBlog]  Plain click on a site-path Blog pill
+ * @param {RunUiClick} options.runUiClick  Registry actions the visitor clicked
  * @param {(id: string, href: string) => void} [options.onVideo]  Plain click on a same-origin video Demo
  */
-export function createProjectsOverlay({ root, content, store, runAction, onBlog, onVideo }) {
+export function createProjectsOverlay({ root, content, store, runUiClick, onVideo }) {
   const board = /** @type {HTMLElement} */ (root.querySelector('.projects-board'));
   const grid = /** @type {HTMLElement} */ (root.querySelector('.projects-grid'));
   const site = content.profile?.links?.site ?? null;
@@ -245,7 +245,7 @@ export function createProjectsOverlay({ root, content, store, runAction, onBlog,
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       if (link.dataset.reader === 'post') {
         e.preventDefault();
-        if (link.dataset.project) onBlog?.(link.dataset.project);
+        if (link.dataset.project) runUiClick('open_post', { slug: link.dataset.project });
         return;
       }
       if (link.dataset.reader === 'video') {
@@ -255,11 +255,11 @@ export function createProjectsOverlay({ root, content, store, runAction, onBlog,
       }
       if (!link.dataset.target) return;
       e.preventDefault();
-      runAction('open_link', { target: link.dataset.target }, { source: 'click' });
+      runUiClick('open_link', { target: link.dataset.target ?? '' });
       return;
     }
     const button = /** @type {HTMLButtonElement | null} */ (target.closest('button[data-action="close"]'));
-    if (button) runAction('close_overlay', {}, { source: 'click' });
+    if (button) runUiClick('close_overlay', {});
   });
 
   /** @type {HTMLElement | null} */
