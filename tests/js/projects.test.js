@@ -16,6 +16,12 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
   );
   assert.deepEqual(projectPills(howClose), [
     { kind: 'visit', label: 'Visit', target: 'how-close.visit', href: 'https://howclose.vercel.app' },
+    {
+      kind: 'blog',
+      label: 'Blog',
+      target: 'how-close.blog',
+      href: '/blog/how-close-data-center-proximity.html',
+    },
   ]);
   assert.deepEqual(projectPills(mobile), []);
   assert.deepEqual(projectPills({ id: 'x', links: { code: '/c', demo: '/d', visit: '/v', blog: '/b' } }).map((p) => p.kind), [

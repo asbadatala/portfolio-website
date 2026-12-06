@@ -195,7 +195,14 @@ def test_chat_route_offers_the_page_tools_with_enums_from_the_content(client):
     assert tools["open_document"]["properties"]["id"]["enum"] == ["resume"]
     assert tools["focus_project"]["properties"]["id"]["enum"] == ["portfolio", "how-close", "mobile-app"]
     assert tools["open_link"]["properties"]["target"]["enum"] == [
-        "github", "linkedin", "spotify", "portfolio.visit", "portfolio.blog", "portfolio.code", "how-close.visit",
+        "github",
+        "linkedin",
+        "spotify",
+        "portfolio.visit",
+        "portfolio.blog",
+        "portfolio.code",
+        "how-close.visit",
+        "how-close.blog",
     ]
     assert tools["close_overlay"] == {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
 
