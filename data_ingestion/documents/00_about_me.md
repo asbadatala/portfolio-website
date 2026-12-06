@@ -6,15 +6,11 @@ Ankit Badatala is a Senior AI Engineer on the Core AI team at Strategy (formerly
 
 ## Education
 
-### Georgia Institute of Technology
-
-Master of Science in Computer Science, Machine Learning specialization (part-time, in progress).
-
-This is a computer science master's degree with a machine learning specialization — not a separate degree title that omits computer science.
-
 ### Ohio State University
 
 Bachelor of Science in Computer Science and Engineering, Machine Learning specialization.
+
+The knowledge base lists only this undergraduate degree. If a visitor asks about other schools or other degrees, say you have no information about that in the knowledge base.
 
 ## Skills
 

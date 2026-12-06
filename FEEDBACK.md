@@ -2,6 +2,10 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-06: Education scope — drop Georgia Tech / master's from the site
+
+Ankit asked to remove every Georgia Tech and master's-degree mention from the portfolio UI, KB sources, `portfolio.json`, and prompts (not to reword the degree). Education on the site lists Ohio State B.S. only. The bot must not mention Georgia Tech or a master's even when asked; prompts and KB say to report no information. The résumé PDF still lists Georgia Tech until his separate résumé refresh PR; the on-desk sheet follows `portfolio.json`, not the PDF text layer for education.
+
 ## 2026-12-06: Vercel Python bundle — `public/` not in the function
 
 Production logs showed `Site content unavailable… cannot read /var/task/public/content/portfolio.json`. Path resolution in `services/content.py` was correct; the file was never in the serverless bundle. Vercel serves `public/` from the CDN and excludes it from the Python function artifact (see Vercel Python runtime docs and 2025 FastAPI/static changes). The old `includeFiles: "public/content/**,public/blog/**"` string also used a comma without brace grouping, so it likely matched nothing even where `includeFiles` is honored.

@@ -3,16 +3,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 DOCS = ROOT / "data_ingestion" / "documents"
 
+FORBIDDEN_EDUCATION = (
+    "georgia institute of technology",
+    "georgia tech",
+    "omscs",
+    "master of science",
+    "master's",
+    "masters degree",
+    "m.s.",
+)
 
-def test_kb_education_describes_ms_cs_ml_specialization():
-    text = (DOCS / "00_about_me.md").read_text(encoding="utf-8")
-    assert "Master of Science in Computer Science, Machine Learning specialization" in text
-    assert "M.S. in Machine Learning" not in text
-    assert "6 years Python" not in text
-    assert "4 years Java" not in text
-    assert "HTML" not in text.split("## Languages")[1].split("##")[0]
-    for lang in ("Python", "Java", "SQL", "JavaScript", "Bash"):
-        assert lang in text
+
+def test_kb_education_lists_only_osu():
+    text = (DOCS / "00_about_me.md").read_text(encoding="utf-8").lower()
+    assert "ohio state university" in text
+    assert "bachelor of science in computer science and engineering" in text
+    for phrase in FORBIDDEN_EDUCATION:
+        assert phrase not in text, f"unexpected {phrase!r} in 00_about_me.md"
 
 
 def test_kb_employment_timeline():
