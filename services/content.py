@@ -10,8 +10,9 @@ from functools import lru_cache
 from pathlib import Path
 
 from config import logger
+from services.paths import public_root
 
-CONTENT_PATH = Path(__file__).resolve().parent.parent / "public" / "content" / "portfolio.json"
+CONTENT_PATH = public_root() / "content" / "portfolio.json"
 
 PROFILE_LINK_KEYS = ("site", "linkedin", "github", "spotify")
 PROJECT_LINK_KEYS = ("visit", "demo", "blog", "code")
@@ -157,6 +158,11 @@ def load_portfolio(path: Path | None = None) -> dict:
 @lru_cache(maxsize=1)
 def get_portfolio() -> dict:
     return load_portfolio()
+
+
+def require_site_content() -> dict:
+    """Load portfolio content or raise — use where missing content must fail loudly."""
+    return get_portfolio()
 
 
 def portfolio_for_prompt() -> dict | None:

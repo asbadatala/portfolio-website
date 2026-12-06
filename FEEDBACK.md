@@ -2,6 +2,14 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-06: Vercel Python bundle — `public/` not in the function
+
+Production logs showed `Site content unavailable… cannot read /var/task/public/content/portfolio.json`. Path resolution in `services/content.py` was correct; the file was never in the serverless bundle. Vercel serves `public/` from the CDN and excludes it from the Python function artifact (see Vercel Python runtime docs and 2025 FastAPI/static changes). The old `includeFiles: "public/content/**,public/blog/**"` string also used a comma without brace grouping, so it likely matched nothing even where `includeFiles` is honored.
+
+**Fix:** `node scripts/prepare-vercel-api-bundle.mjs` (wired as `buildCommand`) copies `public/content` and `public/blog` into `api_bundle/public/`; `vercel.json` sets `includeFiles: "api_bundle/public/**"`; `services/paths.py` reads from the bundle when present. On Vercel, `api/index.py` calls `require_site_content()` at import and `/api/health` reports project count so missing content fails loudly.
+
+**KB source:** `data_ingestion/documents/*.md` is now tracked in git (pipeline scripts stay ignored). Re-index Upstash after merge when Ankit is ready; this PR does not touch the live vector index.
+
 ## 2026-12-06: UI click transcript — one shape, no subtitle echo
 
 Chat logs UI clicks inconsistently: Projects nav shows only the tool chip; Blog adds a muted “You clicked…” line, the chip, and an assistant bubble with the post subtitle (sometimes duplicated). Route every UI-initiated tool through one shared path: always one muted `You clicked …` line plus the tool chip; never echo an assistant bubble for UI clicks. Fix the root cause of duplicate Blog lines, not post-hoc dedupe.

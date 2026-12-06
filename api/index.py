@@ -4,6 +4,11 @@ import os
 # Add repo root to path so we can import config/routes
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from services.content import require_site_content
+
+if os.getenv("VERCEL"):
+    require_site_content()
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -35,7 +40,14 @@ app.include_router(cron_router, prefix="/api")
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok"}
+    portfolio = require_site_content()
+    return {
+        "status": "ok",
+        "site_content": {
+            "projects": len(portfolio.get("projects", [])),
+            "profile": portfolio.get("profile", {}).get("name"),
+        },
+    }
 
 @app.get("/api/debug")
 async def debug():

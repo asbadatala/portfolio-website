@@ -1,22 +1,24 @@
 {
-    "functions": {
-      "api/index.py": {
-        "includeFiles": "public/content/**,public/blog/**"
-      }
-    },
-    "redirects": [
-      { "source": "/projects.html", "destination": "/?view=projects", "permanent": true },
-      { "source": "/blog/streaming-voice-ai-pipeline", "destination": "/projects/portfolio/blog", "permanent": true },
-      { "source": "/blog/streaming-voice-ai-pipeline.html", "destination": "/projects/portfolio/blog", "permanent": true }
-    ],
-    "rewrites": [
-      { "source": "/projects/:slug/blog", "destination": "/index.html" },
-      { "source": "/api/(.*)", "destination": "/api/index.py" }
-    ],
-    "crons": [
-      {
-        "path": "/api/cron/keep-alive",
-        "schedule": "0 12 * * *"
-      }
-    ]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node scripts/prepare-vercel-api-bundle.mjs",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "api_bundle/public/**"
+    }
+  },
+  "redirects": [
+    { "source": "/projects.html", "destination": "/?view=projects", "permanent": true },
+    { "source": "/blog/streaming-voice-ai-pipeline", "destination": "/projects/portfolio/blog", "permanent": true },
+    { "source": "/blog/streaming-voice-ai-pipeline.html", "destination": "/projects/portfolio/blog", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/projects/:slug/blog", "destination": "/index.html" },
+    { "source": "/api/(.*)", "destination": "/api/index.py" }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/keep-alive",
+      "schedule": "0 12 * * *"
+    }
+  ]
 }

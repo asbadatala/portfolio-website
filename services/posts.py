@@ -8,7 +8,9 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
-PUBLIC_ROOT = Path(__file__).resolve().parent.parent / "public"
+from services.paths import public_root
+
+PUBLIC_ROOT = public_root()
 # Browsers read "//host" and "/\host" as another origin, not a path on this site.
 SITE_PATH = re.compile(r"^/(?![/\\])")
 _SKIP = {"script", "style", "noscript"}

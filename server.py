@@ -31,7 +31,16 @@ app.include_router(voice_chat_router, prefix="/api")
 # --------------------------
 @app.get("/api/health")
 async def health():
-    return {"status": "ok"}
+    from services.content import require_site_content
+
+    portfolio = require_site_content()
+    return {
+        "status": "ok",
+        "site_content": {
+            "projects": len(portfolio.get("projects", [])),
+            "profile": portfolio.get("profile", {}).get("name"),
+        },
+    }
 
 # --------------------------
 # Static File Serving
