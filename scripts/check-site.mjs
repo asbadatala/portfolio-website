@@ -85,6 +85,14 @@ export function articleProblems(html, href) {
   return problems;
 }
 
+/** Desk blog URLs rewrite to index.html on Vercel and in server.py. */
+const READER_BLOG = /^\/projects\/[a-z0-9]+(?:-[a-z0-9]+)*\/blog\/?$/;
+
+/** @param {string} sitePath */
+function readerBlogResolves(sitePath) {
+  return READER_BLOG.test(sitePath) && existsSync(join(PUBLIC, 'index.html'));
+}
+
 /** @param {string} target */
 function exists(target) {
   if (!existsSync(target)) return false;
@@ -118,6 +126,7 @@ for (const file of files) {
     refCount += 1;
     const target = resolveRef(ref, file);
     const sitePath = '/' + relative(PUBLIC, target).split('\\').join('/');
+    if (readerBlogResolves(ref.split(/[?#]/)[0])) continue;
     if (!exists(target)) {
       errors.push(`${where}: "${ref}" does not resolve (${sitePath})`);
     }

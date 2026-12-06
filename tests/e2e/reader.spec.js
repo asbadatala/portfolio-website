@@ -14,7 +14,7 @@ test('extracts the real posts: an h1 and no script', async ({ page }) => {
   const posts = await page.evaluate(async () => {
     const spec = '/js/blog-extract.js';
     const { extractPost } = await import(spec);
-    const voice = extractPost(await (await fetch('/blog/streaming-voice-ai-pipeline.html')).text());
+    const voice = extractPost(await (await fetch('/content/blog/streaming-voice-ai-pipeline.html')).text());
     const close = extractPost(await (await fetch('/blog/how-close-data-center-proximity.html')).text());
     return { voice, close };
   });
@@ -22,6 +22,43 @@ test('extracts the real posts: an h1 and no script', async ({ page }) => {
   expect(posts.voice?.html ?? '').not.toMatch(/<script/i);
   expect(posts.close?.title).toBe('How I Built How Close: One Address, Several Public Datasets');
   expect(posts.close?.subtitle).toContain('One address fans out');
+});
+
+/** @param {import('@playwright/test').Page} page */
+async function lastUiClickShape(page) {
+  return page.evaluate(() => {
+    const note = document.querySelector('.click-note:last-of-type');
+    const chip = document.querySelector('.tool-step:last-of-type');
+    return {
+      note: note?.textContent ?? '',
+      chip: chip?.textContent ?? '',
+      noteClass: note?.className ?? '',
+      chipClass: chip?.className ?? '',
+    };
+  });
+}
+
+test('nav Projects and a Blog card click share the same transcript shape', async ({ page }) => {
+  await installMocks(page);
+  await openHome(page);
+  await page.locator('#desk-nav').getByRole('button', { name: 'Projects' }).click();
+  await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+  await expect(page.locator('.click-note').last()).toHaveText('You clicked Projects');
+  const projects = await lastUiClickShape(page);
+  expect(projects.note).toBe('You clicked Projects');
+  expect(projects.noteClass).toBe('click-note');
+  expect(projects.chip).toMatch(/show_projects\("grid"\) · \d+ms/);
+  expect(projects.chipClass).toContain('tool-step');
+
+  await page.locator('[data-project="portfolio"] a[data-kind="blog"]').click();
+  await expect(page.locator('.click-note').last()).toHaveText(`You clicked Blog on "${TITLE}"`);
+  const blog = await lastUiClickShape(page);
+  expect(blog.note).toBe(`You clicked Blog on "${TITLE}"`);
+  expect(blog.noteClass).toBe('click-note');
+  expect(blog.chip).toMatch(/open_post\("portfolio"\) · \d+ms/);
+  expect(blog.chipClass).toContain('tool-step');
+  expect(page.locator('.click-note')).toHaveCount(2);
+  await expect(page.locator('#chat-messages .bubble-agent', { hasText: SUBTITLE })).toHaveCount(0);
 });
 
 test('a Blog click, /blog and a mocked tool call open the same reader', async ({ page }) => {
@@ -33,16 +70,17 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
   await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
 
   await page.locator('[data-project="portfolio"] a[data-kind="blog"]').click();
+  await expect(page.locator('.click-note').last()).toHaveText(`You clicked Blog on "${TITLE}"`);
   const reader = page.locator('#reader-overlay');
   await expect(reader).toHaveAttribute('data-open', '');
   await expect(reader.locator('.reader-title')).toHaveText('How I Built a Streaming Voice AI Pipeline End-to-End');
-  await expect(page.locator('.click-note')).toHaveText(`You clicked Blog on "${TITLE}"`);
+  await expect(page.locator('.click-note').last()).toHaveText(`You clicked Blog on "${TITLE}"`);
   await expect(page.locator('.tool-step').last()).toHaveText(/open_post\("portfolio"\) · \d+ms/);
-  await expect(page.locator('.bubble-agent', { hasText: SUBTITLE })).toBeVisible();
+  await expect(page.locator('#chat-messages .bubble-agent', { hasText: SUBTITLE })).toHaveCount(0);
   await expect(page.locator('.bubble-agent').first()).toContainText('Hi — I’m Ankit’s agent');
   expect(api.chats).toEqual([]);
-  await expect(page.locator('.reader-newtab')).toHaveAttribute('href', '/blog/streaming-voice-ai-pipeline.html');
   await expect(page.locator('#desk-nav')).toBeVisible();
+  await expect(page.locator('.reader-crumb')).toHaveCount(0);
   await expect(page.locator('#chat-input')).toBeVisible();
 
   await page.keyboard.press('Escape');
@@ -53,8 +91,8 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
   await page.locator('#chat-send-btn').click();
   await expect(reader).toHaveAttribute('data-open', '');
   await expect(page.locator('.tool-step').last()).toHaveText(/open_post\("portfolio"\) · \d+ms/);
-  await expect(page.locator('.bubble-agent', { hasText: SUBTITLE })).toHaveCount(2);
-  await expect(page.locator('.click-note')).toHaveCount(1);
+  await expect(page.locator('.bubble-agent', { hasText: SUBTITLE })).toHaveCount(1);
+  await expect(page.locator('.click-note')).toHaveCount(2);
   expect(api.chats).toEqual([]);
 
   await page.keyboard.press('Escape');
@@ -63,7 +101,7 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
   await expect(reader).toHaveAttribute('data-open', '');
   await expect(page.locator('.tool-step').last()).toHaveText(/open_post\("portfolio"\) · \d+ms/);
   await expect(page.locator('.bubble-agent', { hasText: 'The post is on the desk.' })).toBeVisible();
-  await expect(page.locator('.bubble-agent', { hasText: SUBTITLE })).toHaveCount(2);
+  await expect(page.locator('.bubble-agent', { hasText: SUBTITLE })).toHaveCount(1);
 });
 
 test('a shared post URL shows the reader, and Back returns through the grid', async ({ page }) => {
@@ -107,22 +145,28 @@ async function assertMobileReader(page) {
     const viewport = window.innerWidth;
     const sheet = document.querySelector('.reader-sheet');
     const body = document.querySelector('.reader-body');
-    const crumb = document.querySelector('.reader-crumb');
     const scroll = document.querySelector('.reader-scroll');
     const paragraph = body?.querySelector('p');
     const sheetRect = sheet?.getBoundingClientRect();
-    const crumbRect = crumb?.getBoundingClientRect();
     const overlay = document.querySelector('#reader-overlay');
     const overlayBottom = overlay?.getBoundingClientRect().bottom ?? 0;
     const collapsed = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet-collapsed')) || 140;
     const paragraphRect = paragraph?.getBoundingClientRect();
     const scrollPad = scroll ? parseFloat(getComputedStyle(scroll).paddingBottom) : 0;
+    const scrollPadInline = scroll
+      ? parseFloat(getComputedStyle(scroll).paddingLeft) + parseFloat(getComputedStyle(scroll).paddingRight)
+      : 0;
+    const scrollClient = scroll?.clientWidth ?? 0;
+    const paragraphRight = paragraphRect?.right ?? 0;
+    const scrollRight = scroll?.getBoundingClientRect().right ?? 0;
     return {
       viewport,
       sheetWidth: sheetRect?.width ?? 0,
       scrollWidth: document.documentElement.scrollWidth,
-      crumbOverflow: crumb && crumbRect ? crumb.scrollWidth > crumbRect.width + 1 : false,
       paragraphWidth: paragraphRect?.width ?? 0,
+      textClearOfScrollbar: paragraphRight <= scrollRight - 4,
+      scrollPadInline,
+      scrollClient,
       readerAboveSheet: Math.abs(overlayBottom - (window.innerHeight - collapsed)) < 4,
       scrollPad,
       bodyFilter: body ? getComputedStyle(body).filter : '',
@@ -130,8 +174,9 @@ async function assertMobileReader(page) {
   });
   expect(metrics.sheetWidth / metrics.viewport).toBeGreaterThanOrEqual(0.9);
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.viewport);
-  expect(metrics.crumbOverflow).toBe(false);
   expect(metrics.paragraphWidth).toBeGreaterThan(100);
+  expect(metrics.textClearOfScrollbar).toBe(true);
+  expect(metrics.scrollPadInline).toBeGreaterThanOrEqual(32);
   expect(metrics.readerAboveSheet).toBe(true);
   expect(metrics.scrollPad).toBeGreaterThanOrEqual(16);
   expect(metrics.bodyFilter).toBe('none');

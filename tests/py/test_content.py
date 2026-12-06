@@ -97,7 +97,7 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
         "blog /blog/how-close-data-center-proximity.html" in prompt
     )
     assert (
-        "Links: visit https://ankitsdesk.vercel.app; blog /blog/streaming-voice-ai-pipeline.html; "
+        "Links: visit https://ankitsdesk.vercel.app; blog /content/blog/streaming-voice-ai-pipeline.html; "
         "code https://github.com/asbadatala/portfolio-website" in prompt
     )
     assert (

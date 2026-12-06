@@ -1,4 +1,4 @@
-import { blogSlugs, chipText, createActions, linkName } from './actions.js';
+import { blogSlugs, createActions, createUiClick, linkName } from './actions.js';
 import { loadPost } from './blog-extract.js';
 import { createChat, fallbackToRun, runTurn } from './chat.js';
 import { createDesk } from './desk.js';
@@ -79,6 +79,9 @@ const historyDesk = createDeskHistory({
 });
 const landed = historyDesk.seed(location.href);
 
+/** @type {ReturnType<typeof createUiClick>} */
+let runUiClick;
+
 const chat = createChat({
   messages: byId('chat-messages'),
   tryAsking: byId('try-asking'),
@@ -92,7 +95,7 @@ const chat = createChat({
   runTool: (call) => runAction(call.name, call.arguments, { source: 'llm' }),
   runFallback: ({ action, args }) => runAction(action, args, { source: 'fallback' }),
   describeLink: (target) => (content ? linkName(content, target) : target),
-  openLink: (target) => runAction('open_link', { target }, { source: 'click' }),
+  openLink: (target) => runUiClick('open_link', { target }),
   notify: notice.show,
   onSend: sheet.expand,
   getPortfolio: () => content,
@@ -206,7 +209,8 @@ async function startCall() {
   }
 }
 
-const { runAction } = createActions({
+/** @type {import('./actions.js').ActionEnv} */
+const actionEnv = {
   store,
   getContent: () => content,
   settle: (kind) => afterTransition(overlayRoots[kind]),
@@ -228,6 +232,13 @@ const { runAction } = createActions({
   endVoice: () => voice.hangUp(),
   showChip: chat.addToolStep,
   preparePost: (href) => loadPost(href).then(() => {}),
+};
+const { runAction } = createActions(actionEnv);
+runUiClick = createUiClick({
+  runAction,
+  getContent: () => content,
+  logClick: (text) => chat.addClickNote(text),
+  logChip: (text) => chat.addToolStep(text),
 });
 
 handleUtterance = async (transcript, speaker, signal) => {
@@ -333,26 +344,12 @@ const slash = createSlashMenu({
   },
 });
 
-/** The canned intro is the post's subtitle. Only a fresh open gets one. @param {string} id */
+/** The canned intro is the post's subtitle. Slash opens only; UI clicks stay note + chip. @param {string} id */
 async function saySubtitle(id) {
   const project = content?.projects.find((item) => item.id === id);
   if (!project?.links.blog) return;
   const post = await loadPost(project.links.blog).catch(() => null);
   if (post?.subtitle) chat.addMessage(post.subtitle, false);
-}
-
-/** A plain click on Blog: the note, the chip and the subtitle, with no model call. @param {string} id */
-async function openBlogFromCard(id) {
-  const project = content?.projects.find((item) => item.id === id);
-  if (!project) return;
-  chat.addClickNote(`You clicked Blog on "${project.title}"`);
-  const result = await runAction('open_post', { slug: id }, { source: 'click' });
-  if (!result.ok) {
-    notice.show('Couldn’t open that post just now. Please try again in a moment.', 6000);
-    return;
-  }
-  chat.addToolStep(chipText('open_post', { slug: id }, result.latencyMs));
-  if (result.status === 'opened') await saySubtitle(id);
 }
 
 const mobile = window.matchMedia(SHEET_QUERY);
@@ -390,13 +387,13 @@ store.subscribe((state, previous) => {
 
 function startVoice() {
   if (store.getState().mode === 'voice') return;
-  runAction('start_voice', {}, { source: 'click' });
+  runUiClick('start_voice', {});
 }
 
 talkBtn.addEventListener('click', startVoice);
 micBtn.addEventListener('click', startVoice);
-byId('end-call-btn').addEventListener('click', () => runAction('end_voice', {}, { source: 'click' }));
-byId('type-instead').addEventListener('click', () => runAction('end_voice', {}, { source: 'click' }));
+byId('end-call-btn').addEventListener('click', () => runUiClick('end_voice', {}));
+byId('type-instead').addEventListener('click', () => runUiClick('end_voice', {}));
 byId('all-commands').addEventListener('click', () => slash.openAll());
 
 // The desk nav runs the same registry actions as /resume, /work and the link
@@ -422,10 +419,7 @@ const NAV_ARG_KEYS = /** @type {Record<string, string>} */ ({ open_document: 'id
     if (!button || !action) return;
     args = { [NAV_ARG_KEYS[action]]: button.dataset.navArg ?? '' };
   }
-  const name = action;
-  runAction(name, args, { source: 'click' }).then((result) => {
-    if (result.ok) chat.addToolStep(chipText(name, args, result.latencyMs));
-  });
+  runUiClick(action, args);
 });
 
 document.addEventListener('keydown', (e) => {
@@ -437,7 +431,7 @@ document.addEventListener('keydown', (e) => {
   const kind = store.getState().overlay.kind;
   if (kind === 'none') return;
   e.preventDefault();
-  runAction(kind === 'post' ? 'close_post' : 'close_overlay', {}, { source: 'click' });
+  runUiClick(kind === 'post' ? 'close_post' : 'close_overlay', {});
 });
 
 // 'same-origin' is fetch()'s default; it is spelled out to stay in step with the preload's crossorigin="anonymous".
@@ -448,13 +442,12 @@ fetch('/content/portfolio.json', { credentials: 'same-origin' })
   })
   .then(async (data) => {
     content = data;
-    createResumeOverlay({ root: resumeRoot, content: data, store, runAction });
+    createResumeOverlay({ root: resumeRoot, content: data, store, runUiClick });
     createProjectsOverlay({
       root: projectsRoot,
       content: data,
       store,
-      runAction,
-      onBlog: (id) => openBlogFromCard(id),
+      runUiClick,
       onVideo: (id, href) => {
         const project = data.projects.find((/** @type {{id: string, title?: string}} */ item) => item.id === id);
         reader.openVideo({ title: project?.title ?? 'Demo', src: href });
@@ -465,7 +458,6 @@ fetch('/content/portfolio.json', { credentials: 'same-origin' })
       store,
       content: data,
       onOpen: (title) => chat.announce(`Opened blog post: ${title}`),
-      closePost: () => runAction('close_post', {}, { source: 'click' }),
     });
     if (landed.desk === 'post' && !blogSlugs(data).includes(landed.id ?? '')) {
       await historyDesk.backOne();

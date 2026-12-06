@@ -86,7 +86,7 @@ test('lists the site paths the content points at', () => {
   assert.deepEqual(contentSitePaths(portfolio), [
     '/objects/Ankits_Badatala_Resume.pdf',
     '/objects/projects/portfolio-card.webp',
-    '/blog/streaming-voice-ai-pipeline.html',
+    '/content/blog/streaming-voice-ai-pipeline.html',
     '/blog/how-close-data-center-proximity.html',
   ]);
 });

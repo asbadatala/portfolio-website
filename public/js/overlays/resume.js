@@ -5,6 +5,7 @@
 /** @typedef {import('../store.js').UiState} UiState */
 /** @typedef {import('../actions.js').createActions} CreateActions */
 /** @typedef {ReturnType<CreateActions>['runAction']} RunAction */
+/** @typedef {ReturnType<import('../actions.js').createUiClick>} RunUiClick */
 
 /** Profile links shown as clickable on the sheet; the site link is the page itself. */
 const SHEET_LINKS = ['linkedin', 'github'];
@@ -93,9 +94,9 @@ function resumeBody(content) {
 }
 
 /**
- * @param {{root: HTMLElement, content: any, store: Store, runAction: RunAction}} options
+ * @param {{root: HTMLElement, content: any, store: Store, runUiClick: RunUiClick}} options
  */
-export function createResumeOverlay({ root, content, store, runAction }) {
+export function createResumeOverlay({ root, content, store, runUiClick }) {
   const sheet = /** @type {HTMLElement} */ (root.querySelector('.resume-sheet'));
   const body = /** @type {HTMLElement} */ (root.querySelector('.resume-body'));
   const { profile } = content;
@@ -123,13 +124,13 @@ export function createResumeOverlay({ root, content, store, runAction }) {
       // Modified clicks keep the browser's own behaviour (new window, background tab).
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      runAction('open_link', { target: link.dataset.target }, { source: 'click' });
+      runUiClick('open_link', { target: link.dataset.target ?? '' });
       return;
     }
     const button = /** @type {HTMLButtonElement | null} */ (target.closest('button[data-action]'));
     if (!button) return;
-    if (button.dataset.action === 'download') runAction('download', { id: 'resume' }, { source: 'click' });
-    else runAction('close_overlay', {}, { source: 'click' });
+    if (button.dataset.action === 'download') runUiClick('download', { id: 'resume' });
+    else runUiClick('close_overlay', {});
   });
 
   /** @type {HTMLElement | null} */
