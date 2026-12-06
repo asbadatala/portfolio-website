@@ -195,7 +195,14 @@ def test_chat_route_offers_the_page_tools_with_enums_from_the_content(client):
     assert tools["open_document"]["properties"]["id"]["enum"] == ["resume"]
     assert tools["focus_project"]["properties"]["id"]["enum"] == ["portfolio", "how-close", "mobile-app"]
     assert tools["open_link"]["properties"]["target"]["enum"] == [
-        "github", "linkedin", "spotify", "portfolio.visit", "portfolio.blog", "portfolio.code", "how-close.visit",
+        "github",
+        "linkedin",
+        "spotify",
+        "portfolio.visit",
+        "portfolio.blog",
+        "portfolio.code",
+        "how-close.visit",
+        "how-close.blog",
     ]
     assert tools["close_overlay"] == {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
 
@@ -547,5 +554,5 @@ def test_both_routes_send_the_site_content(client, path):
 
     system = sent(route)["messages"][0]["content"]
     assert "SITE CONTENT (" in system
-    assert "nearest of 3,415 data center sites" in system
+    assert "nearest of 3,400+ data center sites" in system
     assert "visit https://howclose.vercel.app" in system

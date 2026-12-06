@@ -90,8 +90,10 @@ test('enums come from the content file', () => {
     'portfolio.blog',
     'portfolio.code',
     'how-close.visit',
+    'how-close.blog',
   ]);
   assert.equal(resolveLink(content, 'how-close.visit'), 'https://howclose.vercel.app');
+  assert.equal(resolveLink(content, 'how-close.blog'), '/blog/how-close-data-center-proximity.html');
   assert.equal(resolveLink(content, 'linkedin'), content.profile.links.linkedin);
 });
 
@@ -282,5 +284,6 @@ test('voice starts and ends once, and a failed start is a failed action', async 
 test('blocked links are named for the visitor', () => {
   assert.equal(linkName(content, 'linkedin'), 'LinkedIn');
   assert.equal(linkName(content, 'how-close.visit'), 'the site for How Close');
+  assert.equal(linkName(content, 'how-close.blog'), 'the blog post for How Close');
   assert.equal(linkName(content, 'portfolio.blog'), 'the blog post for AI-Powered Portfolio Website');
 });
