@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>How I Built How Close: One Address, Three Federal Datasets - Ankit Badatala</title>
+  <title>How I Built How Close: One Address, Several Public Datasets - Ankit Badatala</title>
   <link rel="stylesheet" href="/styles.css" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -28,23 +28,23 @@
   <article class="blog-post-container">
     <header class="blog-post-header">
       <span class="blog-post-date">December 2026</span>
-      <h1>How I Built How Close: One Address, Three Federal Datasets</h1>
+      <h1>How I Built How Close: One Address, Several Public Datasets</h1>
       <p class="blog-post-subtitle">One address fans out to the Census geocoder, EPA air monitors, and EPA impaired-water records, with a data-precision pipeline underneath.</p>
     </header>
 
     <div class="blog-post-content">
 
       <h2>What I Was Building</h2>
-      <p>How Close is a map app for US addresses. You type an address and it shows how far the nearest data centers are, then pulls in public EPA records for the same spot: the closest air monitor and impaired waters nearby. It's live at <a href="https://howclose.vercel.app">howclose.vercel.app</a>.</p>
+      <p>How Close is a map app for US addresses. You type an address and it shows how far the nearest data centers are, then pulls in public EPA records for the same spot: the closest air monitor and impaired waters nearby. These are public records near an address, not a finding about any data center. How Close is my own take on a space with several data center maps. It's live at <a href="https://howclose.vercel.app">howclose.vercel.app</a>.</p>
 
       <!-- IMAGE: Ashburn result card -->
       <!-- IMAGE: national map -->
 
       <p>I set three goals:</p>
       <ul>
-        <li><strong>A quick answer</strong>—the distance should show up before any slow service can matter</li>
-        <li><strong>Honest precision</strong>—data center locations vary in quality, and the UI should show that</li>
-        <li><strong>Survive other people's servers</strong>—four public services (Census, Photon, AirNow, ATTAINS) sit in the request path, and I run none of them</li>
+        <li><strong>A quick answer:</strong> the distance should show up before any slow service can matter</li>
+        <li><strong>Honest precision:</strong> data center locations vary in quality, and the UI should show that</li>
+        <li><strong>Survive other people's servers:</strong> four public services (Census, Photon, AirNow, ATTAINS) sit in the request path, and I run none of them</li>
       </ul>
 
       <p>The constraint that shaped everything: <strong>the registry changes about once a month, but the address changes on every request.</strong> That split decided what ships as static files and what stays live.</p>
@@ -68,7 +68,7 @@
                                       (hourly-file
                                        fallback)</code></pre>
 
-      <p>The key insight: <strong>the browser does the distance math.</strong> The pin file is just under 1 MB (about 171 KB gzipped, measured on the live site) and loads from the CDN. A haversine pass over 3,415 points is trivial for a browser, so the headline answer needs no server round trip. API routes exist where a service needs a key, a timeout, or a cache.</p>
+      <p>The core idea: <strong>the browser does the distance math.</strong> The pin file is just under 1 MB (about 171 KB gzipped, measured on the live site) and loads from the CDN. A haversine pass over 3,415 points is trivial for a browser, so the headline answer needs no server round trip. API routes exist where a service needs a key, a timeout, or a cache.</p>
 
       <h2>One Address, End to End</h2>
 
@@ -83,7 +83,7 @@ if (censusResult.status === "rejected" &amp;&amp; photonResult.status === "rejec
 
       <p>Pressing Enter resolves the typed text through <code>/api/geocode</code>, an 8-second call to the Census geocoder. If Census misses, the app falls back to a Photon suggestion, and it accepts a suggestion if it's the same street or the same place. A different street is never a guess, and a ZIP code never falls through to a street. ZIP searches use the Census ZIP area instead. A suggestion you pick carries its own coordinates.</p>
 
-      <p>"Use my location" skips all of this. That point is never sent to the geocoder, stored, or put in a URL.</p>
+      <p>"Use my location" skips the address lookup. The precise point is never sent to the geocoder, stored, or put in a URL. If location access is already granted, suggestions are biased with that position rounded to about a kilometer.</p>
 
       <h3>2. Nearest Data Centers</h3>
       <p>The browser measures a haversine distance to every pin and lists the five closest. Cancelled sites are left out of the ranking unless nothing else is showing. A site whose denial is still in court stays in, because that isn't a withdrawn project. Distances are straight lines to a map point, not driving distance, and the methodology page says so.</p>
@@ -91,7 +91,7 @@ if (censusResult.status === "rejected" &amp;&amp; photonResult.status === "rejec
       <h3>3. Nearest Air Monitor</h3>
       <p>EPA's annual AQS summaries for the last five years ship with the app as static JSON. For each pollutant (PM2.5 and NO2) the app picks the nearest monitor within 50 miles. Past 30 miles the reading is labeled regional. If nothing is in range, the row says so instead of stretching the radius.</p>
 
-      <p>Current AQI comes from AirNow through <code>/api/aqi</code>. Coordinates are rounded to a 0.05° grid, about 3.5 miles across, so nearby searches share one cache entry. AirNow already returns the nearest monitor within 50 miles, so the rounding costs no accuracy. Readings older than four hours are dropped.</p>
+      <p>Current AQI comes from AirNow through <code>/api/aqi</code>. Coordinates are rounded to a 0.05° grid, about 1.7 miles, so nearby searches share one cache entry. That costs little accuracy, and the current AQI row names the monitor. Readings older than four hours are dropped.</p>
 
       <!-- IMAGE: air quality panel -->
 
@@ -147,7 +147,7 @@ if (live.status === "unavailable" &amp;&amp;
   if (fallback.status === "ok") return reply(fallback);
 }</code></pre>
 
-      <p>Error responses are never cacheable, so a bad minute can't replace a good stale tile the CDN still holds. The suggestion route also has a per-IP rate cap and a descriptive User-Agent, since Photon is a shared public service.</p>
+      <p>Error responses are never cacheable, so a bad minute can't replace a good stale tile the CDN still holds. The suggestion route also has a best-effort per-IP rate cap and a descriptive User-Agent, since Photon is a shared public service.</p>
 
       <h2>Design Choices</h2>
 
@@ -156,6 +156,9 @@ if (live.status === "unavailable" &amp;&amp;
 
       <h3>MapLibre and OpenFreeMap</h3>
       <p>The map is MapLibre GL on OpenFreeMap tiles, so the app has no map API key and no map billing account. The project's keys are two optional server-side ones, for AirNow and for the newest ATTAINS assessment. The trade-off is relying on a community-run tile host, so the content security policy allowlists exactly two tile hosts (OpenFreeMap, plus Esri for satellite) and credits stay on the map.</p>
+
+      <h3>Optional Context Layers</h3>
+      <p>The map also has three optional layers, off by default: FEMA National Risk Index county ratings, WRI Aqueduct water stress, and HIFLD transmission lines. Each shows its source's own labels, and none is scored.</p>
 
       <h2>Data Precision: Merging the Registries</h2>
       <p>The base is the SueDataCenters.org US Data Center Registry (CC BY 4.0), with 2,535 rows. I merge three more open sources onto it, in a fixed order: Data Centers Near Me (ODbL 1.0), Epoch AI (CC BY 4.0), and OpenStreetMap (ODbL). The merge is deterministic: the same downloads produce byte-identical files.</p>
@@ -172,9 +175,9 @@ if (live.status === "unavailable" &amp;&amp;
  Monthly (GitHub Actions, 1st of the month):
  refetch ──▶ rebuild ──▶ tests + typecheck ──▶ pull request ──▶ a person merges ──▶ deploy</code></pre>
 
-      <p>That merge took the committed registry from 2,535 to 3,415 sites in 55 states and territories. Data Centers Near Me added 880 sites and sharpened 346 pins. Epoch AI and OpenStreetMap added capacity and sharper pins on sites already listed. Pins marked approximate are down to 1,316, and each one shows as a hollow ring with a ≈ before its distance.</p>
+      <p>That merge took the committed registry from 2,535 to 3,415 sites in 55 states and territories. Data Centers Near Me added 880 sites and sharpened 346 pins. Epoch AI filled capacity on 2 already-listed sites, and OpenStreetMap sharpened 11 pins. Pins marked approximate are down to 1,316, and a distance to one of them is marked ≈.</p>
 
-      <p>ODbL is share-alike on the database, so a dataset built from ODbL sources is published under ODbL too. The code stays MIT, and the dataset keeps its own license and credits.</p>
+      <p>ODbL is share-alike on the database, so a dataset built from ODbL sources is published under ODbL too. The dataset keeps its own license and credits.</p>
 
       <!-- IMAGE: precision tiers, hollow vs solid pins close-up -->
 
@@ -193,22 +196,22 @@ export function showsApproxDistance(precision: CoordinatePrecision): boolean {
   return precision === "approximate" || precision === "representative_multi_site";
 }</code></pre>
 
-      <p>The live data has 900 exact, 1,192 from a street address, 1,316 approximate, and 7 where one point stands for several sites. The UI carries that everywhere. From about zoom 5, approximate pins draw as hollow rings and precise ones as solid dots. Their distances get a ≈, and the detail view says "Map point is approximate." The registry doesn't say how rough an approximate point is, so the app doesn't claim "city-level."</p>
+      <p>The live data has 900 exact, 1,192 from a street address, 1,316 approximate, and 7 where one point stands for several sites. Every site is its own dot at every zoom. From about zoom 5, approximate pins and those shared points draw as hollow rings, and precise ones as solid dots. Farther out, every dot is filled, because a hollow ring would be smaller than the mark. Distances to approximate and shared points get a ≈, and the detail view says "Map point is approximate." The registry doesn't say how rough an approximate point is, so the app doesn't claim "city-level."</p>
 
-      <p>Street-address pins come from published addresses placed by the Census geocoder, kept if they land in the same state and county within 25 km of the registry pin. Checked against sites with known locations, 97% of those points fell within 500 m.</p>
+      <p>Street-address pins come from published addresses placed by the Census geocoder, kept if they land in the same state and county within 25 km of the registry pin. In a spot check against sites with known locations, 97% of those points fell within 500 m.</p>
 
       <h3>Monthly Refresh</h3>
-      <p>A GitHub Actions workflow runs on the 1st of each month. It refetches the registry CSV and the last five AQS annual files, rebuilds the data, runs the tests and type check, and opens a pull request. It never pushes to main and never merges, because merging deploys. It opens no PR at all if a schema check fails, a source comes back empty, or a count moves past a bound, such as sites down 10% or more than a quarter of sites changing status.</p>
+      <p>A GitHub Actions workflow runs on the 1st of each month. It refetches the Sue registry CSV, Data Centers Near Me, Epoch AI, OpenStreetMap, and the last five AQS annual files, then rebuilds the data, runs the tests and type check, and opens a pull request. It never pushes to main and never merges, because merging deploys. It opens no PR at all if a schema check fails, a source comes back empty, or a count moves past a bound, such as sites down more than 10% or more than a quarter of sites changing status.</p>
 
       <h2>A Neutral Number, on Purpose</h2>
       <p>Distance to the nearest data center appears as a plain number. There's no score, no grade, and no color scale implying "closer is worse." That was a product decision, and the spec lists a good-or-bad score as a non-goal.</p>
 
       <p>The reasoning is about what the data supports. A registry and a monitor give you a distance and a reading, not a verdict, and a grade would claim more than the datasets back. So nearly every site is the same orange-red pin (withdrawn sites are gray) and status shows in text. The methodology page says it plainly: "Being near a data center doesn't mean it caused any of these readings. Many sources affect air and water."</p>
 
-      <h2>Hard Problems I Solved</h2>
+      <h2>Problems I Had to Solve</h2>
 
       <h3>A Slow Source at Build Time</h3>
-      <p>OpenStreetMap building outlines come from the Overpass API, whose queries can run long. I set the client timeout above the query's server timeout (a POST with a 210-second limit). If Overpass is down, the build uses the last cached answer and logs its date loudly, and with no cache it fails. Pin upgrades never disappear unnoticed.</p>
+      <p>OpenStreetMap building outlines come from the Overpass API, whose queries can run long. I set a 180-second server limit and a 210-second client wait, so the client waits longer than the query is allowed to run. If Overpass is down, the build uses the last cached answer and logs its date loudly, and with no cache it fails. Pin upgrades never disappear unnoticed.</p>
 
       <h3>Coordinates a Source Withholds</h3>
       <p>One upstream dataset withholds some coordinates but still ships them in the file. The filter fails closed: any withheld flag means no point. A separate guard hashes every coordinate block that mentions a withheld flag, and a unit test fails if a published pin lands on one of those points. The tests also rename and move the flag to prove both checks still catch it.</p>
@@ -217,18 +220,17 @@ export function showsApproxDistance(precision: CoordinatePrecision): boolean {
       <p>I weighed a year-long immutable cache for the data files against revalidating on each load, and chose revalidation with ETags. Repeat visits are cheap 304s, and no unversioned file can get trapped in a browser. The JSON loader also throws on a non-JSON response, so a preview deployment's sign-in redirect can't be parsed as pins.</p>
 
       <h3>Testing Maps Without Flaky CI</h3>
-      <p>The Playwright suite drives real WebGL maps, which is slow and can fail falsely when many run at once. So CI runs the type check, lint, unit tests, and the build, and the browser suite runs locally against the area I touched.</p>
+      <p>The Playwright suite drives real WebGL maps, which is slow and can fail falsely when many run at once. I keep CI fast on purpose: it runs the type check, lint, unit tests, and the build. The browser suite runs locally against the area I touched, and the full suite before larger changes.</p>
 
       <h2>What I'd Build Next</h2>
       <ul>
-        <li><strong>Wider coverage and sharper pins</strong>—the review file is a ready-made work queue</li>
-        <li><strong>Quiet context layers</strong>—optional overlays from public datasets, off by default and labeled in each source's own words, with no scores</li>
-        <li><strong>Plain-language explanations</strong>—a server-built fact sheet that a model may phrase but never add numbers to</li>
-        <li><strong>Upstream contract tests</strong>—so a change in a government API's response shows up in a monthly pull request, not in a user's search</li>
+        <li><strong>Wider coverage and sharper pins:</strong> the review file is a ready-made work queue</li>
+        <li><strong>Plain-language explanations:</strong> a server-built fact sheet that a model may phrase but never add numbers to</li>
+        <li><strong>Upstream contract tests:</strong> so a change in a government API's response shows up in a monthly pull request, not in a user's search</li>
       </ul>
 
       <h2>Data and Credits</h2>
-      <p>Data centers: SueDataCenters.org US Data Center Registry (CC BY 4.0), Data Centers Near Me (ODbL 1.0), Epoch AI (CC BY 4.0), and OpenStreetMap contributors (ODbL). Air and water: EPA AQS, AirNow, and ATTAINS (U.S. government work). Addresses: Photon (OpenStreetMap) and the U.S. Census Bureau geocoder. Map: MapLibre, OpenFreeMap tiles (&copy; OpenMapTiles, data &copy; OpenStreetMap contributors), and Esri World Imagery. How Close is my own take on a space with several data center maps.</p>
+      <p>Data centers: SueDataCenters.org US Data Center Registry (CC BY 4.0), with base data from Compute Atlas (CC BY 4.0); Data Centers Near Me (ODbL 1.0), which includes DataCentersExposed (ODbL), OpenStreetMap, and AI GridWatch (CC BY 4.0); Epoch AI (CC BY 4.0); and OpenStreetMap contributors (ODbL). Air and water: EPA AQS, AirNow, and ATTAINS (U.S. government work). Context layers: FEMA National Risk Index (public domain), WRI Aqueduct 4.0 (CC BY 4.0), and HIFLD transmission lines (public domain). Addresses: Photon (OpenStreetMap) and the U.S. Census Bureau geocoder. Map: MapLibre, OpenFreeMap tiles (&copy; OpenMapTiles, data &copy; OpenStreetMap contributors), and Esri World Imagery. Full credits are on the <a href="https://howclose.vercel.app/methodology">How Close methodology page</a>.</p>
 
 
     </div>
