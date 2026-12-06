@@ -607,6 +607,8 @@ button {
 .overlay.reader-overlay {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
   padding: 0;
   background: rgba(242, 238, 229, 0.72);
   -webkit-backdrop-filter: blur(22px);
@@ -2049,6 +2051,53 @@ button {
 
   .overlay.reader-overlay {
     bottom: var(--sheet-collapsed, 140px);
+    overflow-x: clip;
+  }
+
+  .reader-frame {
+    width: 100%;
+    padding: calc(72px + env(safe-area-inset-top)) 16px 0;
+    box-sizing: border-box;
+  }
+
+  .reader-crumb {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0 0 12px;
+  }
+
+  .reader-back {
+    flex: none;
+  }
+
+  .reader-newtab {
+    margin-left: auto;
+    max-width: 100%;
+  }
+
+  .reader-trail {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .reader-sheet {
+    width: 100%;
+    max-width: none;
+    padding: 24px 20px 0;
+    border-radius: 14px 14px 0 0;
+  }
+
+  .reader-scroll {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .reader-title {
+    font-size: 32px;
   }
 
   /* A full-screen overlay has its own header; the pill would cover it. */
