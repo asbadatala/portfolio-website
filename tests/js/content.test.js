@@ -20,7 +20,7 @@ test('projects follow frame 05 and Ankit’s answers', () => {
   );
   const [site, howClose, mobile] = portfolio.projects;
   assert.equal(site.links.demo, undefined, 'Demo stays hidden until the video exists');
-  assert.match(howClose.description, /3,400\+ data center sites/);
+  assert.match(howClose.description, /3,415 data center sites/);
   assert.equal(howClose.links.visit, 'https://howclose.vercel.app');
   assert.equal(mobile.placeholder, true);
   assert.equal(mobile.description, 'Coming soon');
@@ -84,7 +84,7 @@ test('rejects protocol-relative paths that point at another host', () => {
 
 test('lists the site paths the content points at', () => {
   assert.deepEqual(contentSitePaths(portfolio), [
-    '/objects/Ankits_Badatala_Resume.pdf',
+    '/objects/Ankit_Badatala_Resume.pdf',
     '/objects/projects/portfolio-card.webp',
     '/content/blog/streaming-voice-ai-pipeline.html',
     '/blog/how-close-data-center-proximity.html',

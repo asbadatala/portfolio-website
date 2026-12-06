@@ -152,7 +152,7 @@ if (live.status === "unavailable" &amp;&amp;
       <h2>Design Choices</h2>
 
       <h3>Static JSON Instead of a Database</h3>
-      <p>The registry is about 3,400 rows that change monthly, not per request. A database would mostly be one more process that can fail. So the files in git are the dataset, a pull request diff is the version history, and production is whatever was merged.</p>
+      <p>The registry is 3,415 sites that change monthly, not per request. A database would mostly be one more process that can fail. So the files in git are the dataset, a pull request diff is the version history, and production is whatever was merged.</p>
 
       <h3>MapLibre and OpenFreeMap</h3>
       <p>The map is MapLibre GL on OpenFreeMap tiles, so the app has no map API key and no map billing account. The project's keys are two optional server-side ones, for AirNow and for the newest ATTAINS assessment. The trade-off is relying on a community-run tile host, so the content security policy allowlists exactly two tile hosts (OpenFreeMap, plus Esri for satellite) and credits stay on the map.</p>
@@ -161,7 +161,7 @@ if (live.status === "unavailable" &amp;&amp;
       <p>The map also has three optional layers, off by default: FEMA National Risk Index county ratings, WRI Aqueduct water stress, and HIFLD transmission lines. Each shows its source's own labels, and none is scored.</p>
 
       <h2>Data Precision: Merging the Registries</h2>
-      <p>The base is the SueDataCenters.org US Data Center Registry (CC BY 4.0), with 2,535 rows. I merge three more open sources onto it, in a fixed order: Data Centers Near Me (ODbL 1.0), Epoch AI (CC BY 4.0), and OpenStreetMap (ODbL). The merge is deterministic: the same downloads produce byte-identical files.</p>
+      <p>The base is the SueDataCenters.org US Data Center Registry (CC BY 4.0). I merge three more open sources onto it, in a fixed order: Data Centers Near Me (ODbL 1.0), Epoch AI (CC BY 4.0), and OpenStreetMap (ODbL). The merge is deterministic: the same downloads produce byte-identical files.</p>
 
       <pre><code> Sue registry (CSV) ──────────┐
  Data Centers Near Me ────────┤
@@ -175,7 +175,7 @@ if (live.status === "unavailable" &amp;&amp;
  Monthly (GitHub Actions, 1st of the month):
  refetch ──▶ rebuild ──▶ tests + typecheck ──▶ pull request ──▶ a person merges ──▶ deploy</code></pre>
 
-      <p>That merge took the committed registry from 2,535 to 3,415 sites in 55 states and territories. Data Centers Near Me added 880 sites and sharpened 346 pins. Epoch AI filled capacity on 2 already-listed sites, and OpenStreetMap sharpened 11 pins. Pins marked approximate are down to 1,316, and a distance to one of them is marked ≈.</p>
+      <p>That merge grew the committed registry to 3,415 sites in 55 states and territories. Data Centers Near Me added 880 sites and sharpened 346 pins. Epoch AI filled capacity on 2 already-listed sites, and OpenStreetMap sharpened 11 pins. Pins marked approximate are down to 1,316, and a distance to one of them is marked ≈.</p>
 
       <p>ODbL is share-alike on the database, so a dataset built from ODbL sources is published under ODbL too. The dataset keeps its own license and credits.</p>
 

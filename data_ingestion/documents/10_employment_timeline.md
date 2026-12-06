@@ -9,7 +9,19 @@ Ankit co-engineers enterprise AI products, voice AI for the Strategy mobile app,
 
 ## JPMorgan Chase
 
-**Software Engineer**  
+**Software Engineer, Personalization and Insights team**  
 **August 2023 – May 2025**
 
 Ankit worked on data retention, AWS cost optimization (EMR and S3), and large-scale ETL orchestration on the Personalization and Insights team.
+
+**Software Engineer Intern**  
+**Summer 2022**
+
+Ankit completed a software engineering internship on the Personalization and Insights team.
+
+## Strategy (formerly MicroStrategy)
+
+**Information Security Intern**  
+**May 2021 – January 2022**
+
+Ankit completed an information security internship before returning for his full-time role on Core AI.

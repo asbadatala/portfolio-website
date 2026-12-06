@@ -8,7 +8,7 @@ Ankit Badatala is a Senior AI Engineer on the Core AI team at Strategy (formerly
 
 ### Ohio State University
 
-Bachelor of Science in Computer Science and Engineering, Machine Learning specialization.
+B.S. in Computer Science and Engineering with a Machine Learning concentration, August 2019 to May 2023.
 
 The knowledge base lists only this undergraduate degree. If a visitor asks about other schools or other degrees, say you have no information about that in the knowledge base.
 

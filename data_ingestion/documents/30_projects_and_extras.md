@@ -8,7 +8,7 @@ He developed 15+ specialized agents and MCP tool-calling patterns in his enterpr
 
 ## How Close (howclose.vercel.app)
 
-How Close is Ankit's map application for US addresses. Visitors search an address and see distance to nearby data center sites and related public EPA context layers. The live app and engineering notes are linked from the portfolio project card.
+How Close is Ankit's map application for US addresses. Visitors search an address and see distance to nearby data center sites (3,415 in the merged registry) and related public EPA context layers. The live app and engineering notes are linked from the portfolio project card.
 
 ## Past Android work — MemoryLane
 

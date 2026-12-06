@@ -20,9 +20,27 @@ def test_portfolio_education_is_osu_only():
     education = get_portfolio()["documents"]["resume"]["education"]
     assert len(education) == 1
     assert education[0]["school"] == "Ohio State University"
+    assert "machine learning concentration" in education[0]["degree"].lower()
+    assert "aug 2019" in education[0]["degree"].lower()
     blob = json.dumps(education).lower()
     for phrase in FORBIDDEN:
         assert phrase not in blob
+
+
+def test_portfolio_experience_includes_internships():
+    jobs = get_portfolio()["documents"]["resume"]["experience"]
+    roles = [(j["org"], j["role"], j["dates"]) for j in jobs]
+    assert ("Strategy", "Senior AI Engineer", "May 2025 – Present") in [
+        (j["org"], j["role"], j["dates"]) for j in jobs
+    ]
+    assert any("Information Security Intern" in r[1] for r in roles)
+    assert any("Summer 2022" in r[2] for r in roles)
+
+
+def test_how_close_lists_3415_sites():
+    how_close = next(p for p in get_portfolio()["projects"] if p["id"] == "how-close")
+    assert "3,415" in how_close["description"]
+    assert "3,400" not in how_close["description"]
 
 
 @pytest.mark.parametrize("template_name", ["speaker_prompt.j2", "voice_prompt.j2"])
