@@ -101,6 +101,43 @@ test('summarize sends the open post, and a stack question leaves the reader open
   await expect(page.locator('#reader-overlay')).toHaveAttribute('data-open', '');
 });
 
+/** @param {import('@playwright/test').Page} page */
+async function assertMobileReader(page) {
+  const metrics = await page.evaluate(() => {
+    const viewport = window.innerWidth;
+    const sheet = document.querySelector('.reader-sheet');
+    const body = document.querySelector('.reader-body');
+    const crumb = document.querySelector('.reader-crumb');
+    const scroll = document.querySelector('.reader-scroll');
+    const paragraph = body?.querySelector('p');
+    const sheetRect = sheet?.getBoundingClientRect();
+    const crumbRect = crumb?.getBoundingClientRect();
+    const overlay = document.querySelector('#reader-overlay');
+    const overlayBottom = overlay?.getBoundingClientRect().bottom ?? 0;
+    const collapsed = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet-collapsed')) || 140;
+    const paragraphRect = paragraph?.getBoundingClientRect();
+    const scrollPad = scroll ? parseFloat(getComputedStyle(scroll).paddingBottom) : 0;
+    return {
+      viewport,
+      sheetWidth: sheetRect?.width ?? 0,
+      scrollWidth: document.documentElement.scrollWidth,
+      crumbOverflow: crumb && crumbRect ? crumb.scrollWidth > crumbRect.width + 1 : false,
+      paragraphWidth: paragraphRect?.width ?? 0,
+      readerAboveSheet: Math.abs(overlayBottom - (window.innerHeight - collapsed)) < 4,
+      scrollPad,
+      bodyFilter: body ? getComputedStyle(body).filter : '',
+    };
+  });
+  expect(metrics.sheetWidth / metrics.viewport).toBeGreaterThanOrEqual(0.9);
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.viewport);
+  expect(metrics.crumbOverflow).toBe(false);
+  expect(metrics.paragraphWidth).toBeGreaterThan(100);
+  expect(metrics.readerAboveSheet).toBe(true);
+  expect(metrics.scrollPad).toBeGreaterThanOrEqual(16);
+  expect(metrics.bodyFilter).toBe('none');
+  await expect(page.locator('.reader-body p').first()).toBeVisible();
+}
+
 test('below 1024px the reader leaves the chat usable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installMocks(page);
@@ -117,4 +154,15 @@ test('below 1024px the reader leaves the chat usable', async ({ page }) => {
   });
   expect(hitsPanel).toBe(true);
   await expect(page.locator('#desk-nav')).toBeVisible();
+  await assertMobileReader(page);
+});
+
+test('at 768px the mobile reader fills the desk without horizontal scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await installMocks(page);
+  await openHome(page);
+  await page.locator('#chat-input').fill('/blog portfolio');
+  await page.locator('#chat-send-btn').click();
+  await expect(page.locator('#reader-overlay')).toHaveAttribute('data-open', '');
+  await assertMobileReader(page);
 });
