@@ -91,7 +91,7 @@ if (censusResult.status === "rejected" &amp;&amp; photonResult.status === "rejec
       <h3>3. Nearest Air Monitor</h3>
       <p>EPA's annual AQS summaries for the last five years ship with the app as static JSON. For each pollutant (PM2.5 and NO2) the app picks the nearest monitor within 50 miles. Past 30 miles the reading is labeled regional. If nothing is in range, the row says so instead of stretching the radius.</p>
 
-      <p>Current AQI comes from AirNow through <code>/api/aqi</code>. Coordinates are rounded to a 0.05° grid, about 1.7 miles, so nearby searches share one cache entry. That costs little accuracy, and the current AQI row names the monitor. Readings older than four hours are dropped.</p>
+      <p>Current AQI comes from AirNow through <code>/api/aqi</code>. Coordinates are rounded to a 0.05° grid, about 3.5 miles north-south, so nearby searches share one cache entry. A point moves by at most about two miles. That costs little accuracy, and the current AQI row names the monitor. Readings older than four hours are dropped.</p>
 
       <!-- IMAGE: air quality panel -->
 

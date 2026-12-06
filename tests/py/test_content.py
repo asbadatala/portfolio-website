@@ -93,7 +93,7 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
     assert '- Résumé (id "resume"): one page, downloadable as a PDF.' in prompt
     assert (
         '- How Close (id "how-close") · Live: Search any US address and see the nearest '
-        "of 3,415 data center sites.\n  Links: visit https://howclose.vercel.app; "
+        "of 3,400+ data center sites.\n  Links: visit https://howclose.vercel.app; "
         "blog /blog/how-close-data-center-proximity.html" in prompt
     )
     assert (

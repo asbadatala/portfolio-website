@@ -121,7 +121,7 @@
       "id": "how-close",
       "title": "How Close",
       "status": "Live",
-      "description": "Search any US address and see the nearest of 3,415 data center sites.",
+      "description": "Search any US address and see the nearest of 3,400+ data center sites.",
       "image": { "placeholder": { "tint": "#E6EAE3", "icon": "map" } },
       "links": {
         "visit": "https://howclose.vercel.app",
