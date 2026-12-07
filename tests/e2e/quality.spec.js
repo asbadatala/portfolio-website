@@ -39,7 +39,7 @@ test('reduced motion removes transitions and animations', async ({ page }) => {
   for (const part of duration.split(',')) expect(parseFloat(part)).toBeLessThan(0.05);
 });
 
-test('hit areas are at least 44px, except the résumé links line', async ({ page }) => {
+test('hit areas are at least 44px, except the résumé’s inline links', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 810 });
   await installMocks(page);
   await page.goto('/?view=resume');

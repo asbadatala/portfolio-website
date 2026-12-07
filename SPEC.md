@@ -58,8 +58,8 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 One registry serves LLM tool calls, slash commands, suggestion fallbacks and overlay buttons: `open_document`, `show_projects`, `focus_project`, `open_post`, `close_post`, `open_link`, `download`, `close_overlay`, `start_voice`, `end_voice`. One reducer owns UI state. Direct clicks add quiet events to the conversation so "tell me more about this one" works.
 
 ### Overlays
-- **Résumé:** a ~470px paper sheet rotated −1.5° over a lightly faded desk, with the PDF's content, Download PDF and Put it back.
-- **Projects:** a grid over a 22px-blurred desk with a 72% cream scrim; 3/2/1 columns by desk width; "Projects" with a count and Back to desk. Cards show picture, status, title, description and only the Visit / Demo / Blog / Code pills that exist. The focused card has a 2px taupe outline.
+- **Résumé:** a blog-style reading card (up to 760px wide, 16px body text) over the blurred desk, with Download PDF at the top and the PDF's content below. The whole overlay scrolls. The home icon in the quick-links pill, or Esc, closes it.
+- **Projects:** a grid over a 22px-blurred desk with a 72% cream scrim; 3/2/1 columns by desk width; no visible heading ("Projects" is screen-reader only); the home icon in the quick-links pill closes it. Cards show picture, status, title, description and only the Visit / Demo / Blog / Code pills that exist. The focused card has a 2px taupe outline.
 - Opening an overlay moves focus into it; Esc closes it.
 
 ### Slash commands

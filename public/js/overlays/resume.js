@@ -1,5 +1,6 @@
-// The résumé overlay: a paper sheet on the desk, laid out like frame 02, with
-// the text from public/content/portfolio.json. Built with textContent only.
+// The résumé overlay: a blog-style reading card over the blurred desk, with the
+// text from public/content/portfolio.json. Built with textContent only. The
+// whole overlay scrolls; the desk nav's home icon (or Esc) closes it.
 
 /** @typedef {import('../store.js').Store} Store */
 /** @typedef {import('../store.js').UiState} UiState */
@@ -50,10 +51,22 @@ function bullets(items) {
   return list;
 }
 
-/** @param {string} lead @param {string} rest */
+/**
+ * A plain link that opens in a new tab.
+ * @param {string} url
+ */
+function newTabLink(url) {
+  const a = el('a', undefined, displayUrl(url));
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  return a;
+}
+
+/** @param {string} lead @param {string | Node} rest */
 function leadLine(lead, rest) {
   const p = el('p', 'resume-line');
-  p.append(el('strong', undefined, lead), ` — ${rest}`);
+  p.append(el('strong', undefined, lead), ' — ', rest);
   return p;
 }
 
@@ -75,7 +88,7 @@ function resumeBody(content) {
 
   const projects = section('Projects');
   for (const project of resume.projects) {
-    projects.append(leadLine(project.title, displayUrl(project.url)), bullets(project.highlights));
+    projects.append(leadLine(project.title, newTabLink(project.url)), bullets(project.highlights));
   }
 
   const skills = section('Skills');
@@ -104,7 +117,7 @@ export function createResumeOverlay({ root, content, store, runUiClick }) {
   /** @type {HTMLElement} */ (root.querySelector('.resume-name')).textContent = profile.name;
   /** @type {HTMLElement} */ (root.querySelector('.resume-title')).textContent = profile.title;
   const links = /** @type {HTMLElement} */ (root.querySelector('.resume-links'));
-  links.replaceChildren(el('span', undefined, displayUrl(profile.links.site)));
+  links.replaceChildren(newTabLink(profile.links.site));
   for (const key of SHEET_LINKS) {
     const url = profile.links[key];
     if (!url) continue;
@@ -128,9 +141,7 @@ export function createResumeOverlay({ root, content, store, runUiClick }) {
       return;
     }
     const button = /** @type {HTMLButtonElement | null} */ (target.closest('button[data-action]'));
-    if (!button) return;
-    if (button.dataset.action === 'download') runUiClick('download', { id: 'resume' });
-    else runUiClick('close_overlay', {});
+    if (button?.dataset.action === 'download') runUiClick('download', { id: 'resume' });
   });
 
   /** @type {HTMLElement | null} */
@@ -144,7 +155,7 @@ export function createResumeOverlay({ root, content, store, runUiClick }) {
       returnFocus = /** @type {HTMLElement | null} */ (document.activeElement);
       root.inert = false;
       root.setAttribute('data-open', '');
-      body.scrollTop = 0;
+      root.scrollTop = 0;
       sheet.focus({ preventScroll: true });
     } else {
       const hadFocus = root.contains(document.activeElement);

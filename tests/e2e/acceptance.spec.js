@@ -260,12 +260,15 @@ test('injected body siblings do not shrink the shell; the desk video spans the d
     if (size.width === 1024) {
       await page.goto('/?view=resume');
       await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
+      // The card is taller than the desk and scrolls inside the overlay, so
+      // only the overlay has to fit the desk; the card fits its width.
       const sheet = await boxOf(page.locator('.resume-sheet'));
+      const resume = await boxOf(page.locator('#resume-overlay'));
       const desk = await boxOf(page.locator('#desk'));
       expect(sheet.x).toBeGreaterThanOrEqual(desk.x - 1);
-      expect(sheet.y).toBeGreaterThanOrEqual(desk.y - 1);
       expect(sheet.x + sheet.width).toBeLessThanOrEqual(desk.x + desk.width + 1);
-      expect(sheet.y + sheet.height).toBeLessThanOrEqual(desk.y + desk.height + 1);
+      expect(resume.y).toBeGreaterThanOrEqual(desk.y - 1);
+      expect(resume.y + resume.height).toBeLessThanOrEqual(desk.y + desk.height + 1);
       await page.goto('/?view=projects');
       await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
       const board = await boxOf(page.locator('.projects-board'));
@@ -307,10 +310,19 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
     await (await popup).close();
     await expect(page.locator('.tool-step').last()).toContainText(`open_link("${name.toLowerCase()}")`);
   }
+  // The pill is centred on the subject (chair back to desk edge, 60.5% across
+  // the frame), as on a phone.
   const navBox = await boxOf(nav);
   const deskBox = await boxOf(page.locator('#desk'));
-  expect(Math.round(navBox.x - deskBox.x)).toBe(32);
+  const video = await boxOf(page.locator('.desk-video-stack'));
+  expect(Math.abs(navBox.x + navBox.width / 2 - (video.x + 0.605 * video.width))).toBeLessThan(2);
   expect(Math.round(navBox.y - deskBox.y)).toBe(24);
+  // The résumé card shares the pill's centre line.
+  await page.goto('/?view=resume');
+  await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
+  const card = await boxOf(page.locator('.resume-sheet'));
+  expect(Math.abs(card.x + card.width / 2 - (navBox.x + navBox.width / 2))).toBeLessThan(2);
+  await openHome(page);
 
   await nav.getByRole('button', { name: 'Résumé' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'document');
@@ -366,7 +378,7 @@ test('typing, /resume, and the suggestion open the résumé with the same chip',
   await expectResume();
 });
 
-test('the projects grid opens on a blurred desk, its pills are real links, and Back to desk closes it', async ({ page }) => {
+test('the projects grid opens on a blurred desk, its pills are real links, and the home icon closes it', async ({ page }) => {
   await installMocks(page);
   await openHome(page);
   await page.locator('#chat-input').click();
@@ -391,7 +403,7 @@ test('the projects grid opens on a blurred desk, its pills are real links, and B
   await expect(overlay.locator('[data-project="how-close"] a.pill')).toHaveText(['Visit ↗', 'Blog']);
   await expect(overlay.locator('[data-project="mobile-app"] a.pill')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Back to desk' }).click();
+  await page.getByRole('button', { name: 'Home' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
   await expect(overlay).not.toHaveAttribute('data-open', '');
 });
@@ -556,19 +568,25 @@ test('below 1024px the chat is a bottom sheet and overlays are full screen', asy
   const below = sheet.y - (scene.y + 0.85 * scene.height);
   expect(Math.abs(above - below)).toBeLessThan(2);
   expect(above).toBeGreaterThan(20);
+  // The subject (chair back to desk edge, 35%-86% of the frame's width) is
+  // centred left to right; the shadow to its left doesn't count.
+  const leftGap = scene.x + 0.35 * scene.width;
+  const rightGap = 390 - (scene.x + 0.86 * scene.width);
+  expect(Math.abs(leftGap - rightGap)).toBeLessThan(2);
 
   await page.goto('/?view=resume');
   await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
-  await expect(page.locator('#resume-overlay .overlay-close')).toBeVisible();
-  // The whole sheet scrolls, so a swipe that starts on the name still moves it,
-  // and the close button stays on screen.
+  // The home icon in the pill stays on screen over the résumé, and Download
+  // PDF sits at the top of the card, below the pill.
+  const home = await boxOf(page.getByRole('button', { name: 'Home' }));
+  const download = await boxOf(page.locator('#resume-overlay [data-action="download"]'));
+  expect(download.y).toBeGreaterThan(home.y + home.height);
+  expect(download.y).toBeLessThan(200);
+  // The whole overlay scrolls, so a swipe that starts on the name still moves it.
   await page.waitForTimeout(300);
-  await page.mouse.move(120, 60);
+  await page.mouse.move(120, 160);
   await page.mouse.wheel(0, 400);
-  await expect.poll(() => page.locator('.resume-sheet').evaluate((el) => el.scrollTop)).toBeGreaterThan(300);
-  const close = await boxOf(page.locator('#resume-overlay .overlay-close'));
-  expect(close.y).toBeGreaterThanOrEqual(0);
-  expect(close.y).toBeLessThan(80);
+  await expect.poll(() => page.locator('#resume-overlay').evaluate((el) => el.scrollTop)).toBeGreaterThan(300);
   const resume = await page.locator('#resume-overlay').boundingBox();
   expect(resume?.width ?? 0).toBeGreaterThan(380);
   expect(resume?.height ?? 0).toBeGreaterThan(800);
