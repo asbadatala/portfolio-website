@@ -56,3 +56,19 @@ def test_bundle_layout_matches_shipped_content(tmp_path, monkeypatch):
             "CONTENT_PATH",
             public_root() / "content" / "portfolio.json",
         )
+
+def test_the_build_bundles_the_knowledge_base_and_the_api_reads_it(tmp_path):
+    """Option A reads every KB document per turn, so the Vercel function must ship them."""
+    import shutil
+    import subprocess
+
+    from services.content import knowledge_base
+
+    root = ROOT
+    subprocess.run(["node", "scripts/prepare-vercel-api-bundle.mjs"], cwd=root, check=True, capture_output=True)
+    try:
+        bundled = sorted(p.name for p in (root / "api_bundle" / "kb").glob("*.md"))
+        assert bundled == sorted(p.name for p in (root / "data_ingestion" / "documents").glob("*.md"))
+        assert bundled and all(f"=== {name} ===" in knowledge_base() for name in bundled)
+    finally:
+        shutil.rmtree(root / "api_bundle", ignore_errors=True)

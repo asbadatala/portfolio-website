@@ -22,7 +22,7 @@ def render(template_name: str, portfolio) -> str:
     from config import jinja_env
 
     return jinja_env.get_template(template_name).render(
-        context="", chat_history="", portfolio=portfolio
+        chat_history="", portfolio=portfolio
     )
 
 
@@ -116,7 +116,7 @@ def test_voice_prompt_reads_the_mobile_app_project_as_the_card(portfolio):
     assert (
         "“The mobile app project” means the site’s mobile-app card. Answer in one sentence: "
         "“It’s coming soon, and I can’t share details about it.” Don’t give it a name, and don’t mention "
-        "any other project, even if CONTEXT has one. "
+        "any other project, even if the KNOWLEDGE BASE has one. "
         "Bring up MemoryLane only when the visitor asks about past or Android work." in prompt
     )
     assert (
@@ -155,7 +155,7 @@ def test_chat_prompt_says_coming_soon_and_keeps_memorylane_to_past_work(portfoli
     assert (
         "\"The mobile app project\" means the site's mobile-app card. Answer in one or two sentences, "
         "with no bullets and no follow-up offer: it's coming soon, in those words, and no details are public yet. "
-        "Don't mention any other project, even if CONTEXT has one; "
+        "Don't mention any other project, even if the KNOWLEDGE BASE has one; "
         "bring up MemoryLane only when the visitor asks about past or Android work." in prompt
     )
     assert "never call a card a stand-in, template or example" in prompt
@@ -176,7 +176,6 @@ def test_voice_prompt_gets_the_desk_and_voice_tool_rules():
     from config import jinja_env
 
     prompt = jinja_env.get_template("voice_prompt.j2").render(
-        context="",
         chat_history="",
         portfolio=None,
         desk={"overlay": "projects", "focused_project": "how-close", "mode": "voice"},
@@ -217,8 +216,8 @@ def test_both_prompts_carry_the_open_resume_only_when_given(template_name, portf
     from services.content import resume_text
 
     template = jinja_env.get_template(template_name)
-    shown = template.render(context="", chat_history="", portfolio=portfolio, resume=resume_text(portfolio))
+    shown = template.render(chat_history="", portfolio=portfolio, resume=resume_text(portfolio))
     assert "RÉSUMÉ ON SCREEN" in shown
     assert portfolio["documents"]["resume"]["experience"][0]["highlights"][0]["text"] in shown
-    hidden = template.render(context="", chat_history="", portfolio=portfolio, resume=None)
+    hidden = template.render(chat_history="", portfolio=portfolio, resume=None)
     assert "RÉSUMÉ ON SCREEN (" not in hidden

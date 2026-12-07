@@ -3,7 +3,7 @@
   "buildCommand": "node scripts/prepare-vercel-api-bundle.mjs",
   "functions": {
     "api/index.py": {
-      "includeFiles": "api_bundle/public/**"
+      "includeFiles": "api_bundle/**"
     }
   },
   "redirects": [
