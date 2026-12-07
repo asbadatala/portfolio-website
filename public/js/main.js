@@ -236,8 +236,6 @@ const actionEnv = {
 const { runAction } = createActions(actionEnv);
 runUiClick = createUiClick({
   runAction,
-  getContent: () => content,
-  logClick: (text) => chat.addClickNote(text),
   logChip: (text) => chat.addToolStep(text),
 });
 

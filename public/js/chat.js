@@ -470,19 +470,6 @@ export function createChat({
     spokenBubble = null;
   }
 
-  /**
-   * A centred mono line for something the visitor did on the desk, such as
-   * `You clicked Blog on "How Close"`. It is not a bubble and it doesn't call the model.
-   * @param {string} text
-   */
-  function addClickNote(text) {
-    const line = document.createElement('p');
-    line.className = 'click-note';
-    line.textContent = text;
-    messages.appendChild(line);
-    scrollToEnd();
-  }
-
   /** @param {string} text  e.g. `open_document("resume") · 140ms` */
   function addToolStep(text) {
     const chip = document.createElement('div');
@@ -657,7 +644,6 @@ export function createChat({
 
   return {
     addMessage,
-    addClickNote,
     addToolStep,
     announce,
     addDivider,

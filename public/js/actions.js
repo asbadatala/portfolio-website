@@ -119,55 +119,12 @@ export function chipText(name, args, latencyMs) {
 }
 
 /**
- * The centred mono line for a UI click. Returns null when the action shouldn't log.
- * @param {Content | null} content
- * @param {string} name
- * @param {Args} args
- */
-export function clickNoteText(content, name, args) {
-  switch (name) {
-    case 'show_projects':
-      return 'You clicked Projects';
-    case 'open_document':
-      return args.id === 'resume' ? 'You clicked Résumé' : `You clicked ${args.id}`;
-    case 'open_post': {
-      const title = content?.projects.find((project) => project.id === args.slug)?.title ?? args.slug;
-      return `You clicked Blog on "${title}"`;
-    }
-    case 'open_link': {
-      const target = args.target ?? '';
-      const [projectId, kind] = target.split('.');
-      if (!kind) return `You clicked ${LINK_NAMES[target] ?? target}`;
-      const title = content?.projects.find((project) => project.id === projectId)?.title ?? projectId;
-      /** @type {Record<string, string>} */
-      const pill = { visit: 'Visit', demo: 'Demo', blog: 'Blog', code: 'Code' };
-      const label = pill[kind] ?? kind;
-      return `You clicked ${label} on "${title}"`;
-    }
-    case 'close_overlay':
-      return 'You clicked Home';
-    case 'close_post':
-      return 'You clicked Back to projects';
-    case 'download':
-      return 'You clicked Download résumé PDF';
-    case 'start_voice':
-      return 'You clicked Talk to the agent';
-    case 'end_voice':
-      return 'You clicked End call';
-    default:
-      return null;
-  }
-}
-
-/**
- * UI-initiated registry runs: one muted click note and one tool chip, no assistant bubble.
+ * UI-initiated registry runs: one tool chip, no click note and no assistant bubble.
  * @param {object} options
  * @param {ReturnType<typeof createActions>['runAction']} options.runAction
- * @param {() => Content | null} options.getContent
- * @param {(text: string) => void} options.logClick
  * @param {(text: string) => void} options.logChip
  */
-export function createUiClick({ runAction, getContent, logClick, logChip }) {
+export function createUiClick({ runAction, logChip }) {
   /**
    * @param {string} name
    * @param {Args} args
@@ -176,8 +133,6 @@ export function createUiClick({ runAction, getContent, logClick, logChip }) {
   return async function runUiClick(name, args) {
     const result = await runAction(name, args, { source: 'click' });
     if (!result.ok) return result;
-    const note = clickNoteText(getContent(), name, args);
-    if (note) logClick(note);
     logChip(chipText(name, args, result.latencyMs));
     return result;
   };

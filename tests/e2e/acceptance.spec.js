@@ -326,16 +326,15 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
 
   await nav.getByRole('button', { name: 'Résumé' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'document');
-  await expect(page.locator('.click-note').last()).toHaveText('You clicked Résumé');
   await expect(page.locator('.tool-step').last()).toContainText('open_document("resume")');
   await expect(nav).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
   await nav.getByRole('button', { name: 'Projects' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'projects');
-  await expect(page.locator('.click-note').last()).toHaveText('You clicked Projects');
   await expect(page.locator('.tool-step').last()).toContainText('show_projects("grid")');
   await expect(nav).toBeVisible();
+  await expect(page.locator('#chat-messages')).not.toContainText('You clicked');
   await page.keyboard.press('Escape');
 
   await expect(page.locator('#chat-input')).toHaveAttribute('placeholder', 'Ask anything, or type / for commands');
