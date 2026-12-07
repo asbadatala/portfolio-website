@@ -145,7 +145,7 @@ export function clickNoteText(content, name, args) {
       return `You clicked ${label} on "${title}"`;
     }
     case 'close_overlay':
-      return 'You clicked Back to desk';
+      return 'You clicked Home';
     case 'close_post':
       return 'You clicked Back to projects';
     case 'download':

@@ -90,11 +90,6 @@
       "certifications": ["AWS Cloud Practitioner"],
       "education": [
         {
-          "school": "Georgia Institute of Technology",
-          "degree": "Master of Science in Computer Science, Machine Learning",
-          "note": "In progress"
-        },
-        {
           "school": "Ohio State University",
           "degree": "Bachelor of Science in Computer Science and Engineering, Machine Learning"
         }

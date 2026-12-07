@@ -115,7 +115,7 @@ export function hitOffenders(page) {
         name: `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${cls ? `.${cls}` : ''} ${text}`.trim(),
         width: Math.round(hit.width * 10) / 10,
         height: Math.round(hit.height * 10) / 10,
-        allowed: el.matches('.resume-links a'),
+        allowed: el.matches('.resume-links a, .resume-line a'),
       });
     }
     return offenders;

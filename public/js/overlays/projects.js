@@ -233,7 +233,6 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
   const board = /** @type {HTMLElement} */ (root.querySelector('.projects-board'));
   const grid = /** @type {HTMLElement} */ (root.querySelector('.projects-grid'));
   const site = content.profile?.links?.site ?? null;
-  /** @type {HTMLElement} */ (root.querySelector('.projects-count')).textContent = String(content.projects.length);
   grid.replaceChildren(...content.projects.map((project) => card(project, site)));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -256,10 +255,7 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
       if (!link.dataset.target) return;
       e.preventDefault();
       runUiClick('open_link', { target: link.dataset.target ?? '' });
-      return;
     }
-    const button = /** @type {HTMLButtonElement | null} */ (target.closest('button[data-action="close"]'));
-    if (button) runUiClick('close_overlay', {});
   });
 
   /** @type {HTMLElement | null} */

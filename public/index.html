@@ -51,6 +51,13 @@
     </div>
 
     <nav class="desk-nav" id="desk-nav" aria-label="Quick links">
+      <button class="desk-nav-icon desk-nav-home" type="button" data-nav-action="close_overlay" aria-label="Home" title="Home">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9" />
+        </svg>
+      </button>
+      <span class="desk-nav-rule" aria-hidden="true"></span>
       <button class="desk-nav-text" type="button" data-nav-action="open_document" data-nav-arg="resume">Résumé</button>
       <button class="desk-nav-text" type="button" data-nav-action="show_projects" data-nav-arg="grid">Projects</button>
       <span class="desk-nav-rule" aria-hidden="true"></span>
@@ -77,35 +84,27 @@
 
     <div class="overlay resume-overlay" id="resume-overlay" role="dialog" aria-labelledby="resume-name" inert>
       <article class="resume-sheet" tabindex="-1">
-        <button class="overlay-close" type="button" data-action="close" aria-label="Put the résumé back">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </button>
         <header class="resume-head">
+          <div class="resume-head-top">
+            <span class="resume-kicker">Résumé</span>
+            <button class="sheet-btn sheet-btn-ink resume-download" type="button" data-action="download">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+              </svg>
+              Download PDF
+            </button>
+          </div>
           <h2 class="resume-name" id="resume-name"></h2>
           <p class="resume-title"></p>
           <p class="resume-links"></p>
         </header>
-        <div class="resume-body" role="region" aria-label="Résumé text" tabindex="0"></div>
-        <div class="resume-actions">
-          <button class="sheet-btn sheet-btn-ink" type="button" data-action="download">Download PDF</button>
-          <button class="sheet-btn sheet-btn-outline" type="button" data-action="close">Put it back</button>
-        </div>
+        <div class="resume-body"></div>
       </article>
     </div>
 
     <div class="overlay projects-overlay" id="projects-overlay" role="dialog" aria-labelledby="projects-title" inert>
       <section class="projects-board" tabindex="-1">
-        <header class="projects-head">
-          <h2 class="projects-title" id="projects-title">Projects <sup class="projects-count"></sup></h2>
-          <button class="back-btn" type="button" data-action="close">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-            Back to desk
-          </button>
-        </header>
+        <h2 class="sr-only" id="projects-title">Projects</h2>
         <ul class="projects-grid"></ul>
       </section>
     </div>

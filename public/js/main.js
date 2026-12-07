@@ -417,7 +417,9 @@ const NAV_ARG_KEYS = /** @type {Record<string, string>} */ ({ open_document: 'id
     const button = /** @type {HTMLButtonElement | null} */ (target.closest('button[data-nav-action]'));
     action = button?.dataset.navAction;
     if (!button || !action) return;
-    args = { [NAV_ARG_KEYS[action]]: button.dataset.navArg ?? '' };
+    // Home closes whatever is open; on the bare desk it has nothing to do.
+    if (action === 'close_overlay' && store.getState().overlay.kind === 'none') return;
+    args = action in NAV_ARG_KEYS ? { [NAV_ARG_KEYS[action]]: button.dataset.navArg ?? '' } : {};
   }
   runUiClick(action, args);
 });
