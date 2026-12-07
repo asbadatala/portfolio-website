@@ -5,6 +5,8 @@ import httpx
 import pytest
 import respx
 
+from services.content import get_portfolio
+
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 
 
@@ -84,13 +86,8 @@ def saved(monkeypatch):
 
 @pytest.fixture
 def client(monkeypatch, saved):
-    import flows.chat
     from api.index import app
 
-    async def fake_retrieve_context(query, k=6):
-        return "Ankit built this portfolio.", []
-
-    monkeypatch.setattr(flows.chat, "retrieve_context", fake_retrieve_context)
     return Client(app)
 
 
@@ -289,6 +286,32 @@ def test_chat_route_puts_the_desk_and_quiet_events_in_the_prompt(client, saved):
         {"role": "event", "content": '[user clicked: Blog on project "portfolio"]'},
         {"role": "user", "content": "tell me more about this one"},
     ]
+
+
+@respx.mock
+def test_chat_route_puts_the_whole_open_resume_in_the_prompt(client):
+    route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Here's the gist.")))
+    resume = get_portfolio()["documents"]["resume"]
+
+    client.post("/api/chat", json={
+        "message": "summarize this",
+        "session_id": "s1",
+        "ui_state": {"overlay": "resume", "focused_project": None, "mode": "text"},
+    })
+    system = sent(route)["messages"][0]["content"]
+    assert "- Open: the résumé sheet" in system
+    assert "RÉSUMÉ ON SCREEN (" in system
+    for job in resume["experience"]:
+        assert job["highlights"][-1]["text"] in system
+    assert resume["skills"][-1]["items"] in system
+
+    route.calls.reset()
+    client.post("/api/chat", json={
+        "message": "summarize this",
+        "session_id": "s1",
+        "ui_state": {"overlay": "projects", "focused_project": None, "mode": "text"},
+    })
+    assert "RÉSUMÉ ON SCREEN (" not in sent(route)["messages"][0]["content"]
 
 
 @pytest.mark.parametrize(
@@ -567,15 +590,9 @@ HOW_CLOSE_H1 = "How I Built How Close: One Address, Several Public Datasets"
     ("slug", "title", "other"),
     [("portfolio", VOICE_H1, HOW_CLOSE_H1), ("how-close", HOW_CLOSE_H1, VOICE_H1)],
 )
-def test_an_open_post_is_on_screen_and_the_other_article_is_dropped(client, monkeypatch, slug, title, other):
-    import flows.chat
-
+def test_an_open_post_is_on_screen_and_no_other_post_is(client, slug, title, other):
     route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Ok.")))
 
-    async def retrieved(_message, k=4):
-        return f"{other}\n\nA retrieved chunk about the other post.", []
-
-    monkeypatch.setattr(flows.chat, "retrieve_context", retrieved)
     response = client.post("/api/chat", json={
         "message": "Summarize this post",
         "ui_state": {"overlay": "post", "focused_project": None, "post": slug, "mode": "text"},
@@ -586,3 +603,34 @@ def test_an_open_post_is_on_screen_and_the_other_article_is_dropped(client, monk
     assert title in system
     assert other not in system
     assert f"- Post slug: {slug}" in system
+
+
+@respx.mock
+@pytest.mark.parametrize("path", ["/api/chat", "/api/voice/chat"])
+def test_every_turn_carries_the_whole_knowledge_base_before_the_desk(client, path):
+    """Option A: no retrieval. The knowledge base is in every prompt, ahead of anything per request."""
+    from services.content import KB_DIR
+
+    route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Ok.")))
+    client.post(path, json={
+        "message": "hello",
+        "ui_state": {"overlay": "resume", "focused_project": None, "mode": "text"},
+    })
+    system = sent(route)["messages"][0]["content"]
+    for doc in sorted(KB_DIR.glob("*.md")):
+        assert f"=== {doc.name} ===" in system
+    # The per-request blocks come after every fixed block, so the fixed part caches as one prefix.
+    last_fixed = max(system.index("KNOWLEDGE BASE ("), system.index("SITE CONTENT ("))
+    assert last_fixed < system.index("DESK RIGHT NOW") < system.index("RÉSUMÉ ON SCREEN (")
+
+
+@respx.mock
+def test_the_fixed_prefix_is_identical_across_visitors_and_screens(client):
+    route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Ok.")))
+    prompts = []
+    for state in ({"overlay": "none"}, {"overlay": "projects"}, {"overlay": "resume"}):
+        client.post("/api/chat", json={"message": "hi", "ui_state": {"focused_project": None, "mode": "text", **state}})
+        prompts.append(sent(route)["messages"][0]["content"])
+    prefix = prompts[0][: prompts[0].index("DESK RIGHT NOW")]
+    assert len(prefix) > 20_000
+    assert all(prompt.startswith(prefix) for prompt in prompts)

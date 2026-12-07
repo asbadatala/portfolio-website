@@ -48,7 +48,6 @@ def test_prompts_forbid_georgia_tech_and_masters(template_name):
     from config import jinja_env
 
     prompt = jinja_env.get_template(template_name).render(
-        context="",
         chat_history="",
         portfolio=get_portfolio(),
     ).lower()

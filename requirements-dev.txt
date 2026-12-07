@@ -3,3 +3,4 @@ pytest>=8.3
 respx>=0.22
 ruff>=0.8
 pypdf>=5.0
+langsmith>=0.4

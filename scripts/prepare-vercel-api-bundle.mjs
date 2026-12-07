@@ -16,5 +16,7 @@ mkdirSync(join(DEST, 'blog'), { recursive: true });
 
 cpSync(join(ROOT, 'public', 'content'), join(DEST, 'content'), { recursive: true });
 cpSync(join(ROOT, 'public', 'blog'), join(DEST, 'blog'), { recursive: true });
+// The knowledge base goes into every prompt (services/content.py knowledge_base()).
+cpSync(join(ROOT, 'data_ingestion', 'documents'), join(ROOT, 'api_bundle', 'kb'), { recursive: true });
 
 console.log('Prepared api_bundle/public for Vercel Python function');

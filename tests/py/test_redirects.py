@@ -29,7 +29,8 @@ def test_vercel_redirects_the_old_projects_page_to_the_grid():
 def test_a_post_url_is_the_desk_and_the_function_can_read_the_articles():
     config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
     assert config["rewrites"][0] == {"source": "/projects/:slug/blog", "destination": "/index.html"}
-    assert config["functions"]["api/index.py"]["includeFiles"] == "api_bundle/public/**"
+    # api_bundle/ holds public/content, public/blog and the knowledge base (api_bundle/kb).
+    assert config["functions"]["api/index.py"]["includeFiles"] == "api_bundle/**"
     assert config.get("buildCommand") == "node scripts/prepare-vercel-api-bundle.mjs"
 
 

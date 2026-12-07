@@ -1,6 +1,7 @@
 """
 Chat flow - one conversation turn for text chat and for voice.
-Orchestrates retrieval, the LLM call with page tools, and session history.
+Builds the prompt (the whole knowledge base, site content and what is on screen),
+runs the LLM call with page tools, and keeps session history.
 """
 import json
 import asyncio
@@ -9,8 +10,8 @@ from typing import Literal, Optional
 
 from config import logger, jinja_env, CHAT_MODEL, VOICE_MODEL, ModelConfig
 from services.llm import LLMError, stream_completion
-from services.posts import article_for_slug, drop_other_articles, other_titles
-from services.retrieval import retrieve_context
+from services.content import knowledge_base, resume_text
+from services.posts import article_for_slug
 from services.session import get_session_history, save_session_messages, format_chat_history
 from services.tools import (
     MAX_TOOL_ROUNDS, TEXT_TOOLS, VOICE_TOOLS, describe_call, describe_event, tool_schemas, validate_call,
@@ -130,7 +131,6 @@ class ChatFlow:
             f"ChatFlow (session: {self.session_id}, round {len(self.tool_results) + 1}): {message[:100]}..."
         )
         history_task = asyncio.create_task(self._history(message))
-        context_task = asyncio.create_task(retrieve_context(message, k=4))
 
         event_entries = [{"role": "event", "content": describe_event(e)} for e in self.events]
         if self.session_id and not self.tool_results:
@@ -139,19 +139,19 @@ class ChatFlow:
             )
 
         history = await history_task
-        context, _ = await context_task
         post = None
         if self.ui_state.get("overlay") == "post" and self.portfolio:
             post = article_for_slug(self.portfolio, self.ui_state.get("post"))
-            if post:
-                context = drop_other_articles(context, other_titles(self.portfolio, post["slug"]))
+        # The open résumé goes in whole, as the open post does, so "summarize this" reads the sheet.
+        resume = resume_text(self.portfolio) if self.ui_state.get("overlay") == "resume" and self.portfolio else None
         tools_left = self.portfolio is not None and len(self.tool_results) < MAX_TOOL_ROUNDS
         system = jinja_env.get_template(self.mode.template).render(
-            context=context,
+            knowledge=knowledge_base(),
             chat_history=format_chat_history(history + event_entries),
             portfolio=self.portfolio,
             desk=self.ui_state,
             post=post,
+            resume=resume,
             tools=tools_left,
         )
 
