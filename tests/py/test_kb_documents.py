@@ -14,10 +14,11 @@ FORBIDDEN_EDUCATION = (
 )
 
 
-def test_kb_education_lists_only_osu():
+def test_kb_education_lists_only_osu_with_dates_and_concentration():
     text = (DOCS / "00_about_me.md").read_text(encoding="utf-8").lower()
     assert "ohio state university" in text
-    assert "bachelor of science in computer science and engineering" in text
+    assert "machine learning concentration" in text
+    assert "august 2019" in text and "may 2023" in text
     for phrase in FORBIDDEN_EDUCATION:
         assert phrase not in text, f"unexpected {phrase!r} in 00_about_me.md"
 
@@ -32,11 +33,16 @@ def test_kb_employment_timeline():
     assert "JPMorgan Chase" in text
     assert "August 2023" in text
     assert "May 2025" in text
+    assert "Information Security Intern" in text
+    assert "May 2021" in text and "January 2022" in text
+    assert "Software Engineer Intern" in text
+    assert "Summer 2022" in text
 
 
 def test_kb_projects_fixes_agent_count_and_typo():
     text = (DOCS / "30_projects_and_extras.md").read_text(encoding="utf-8")
     assert "15+" in text
     assert "20+" not in text
+    assert "3,415" in text
     assert "Nano Banana Pro" in text
     assert "Nan Banana 3 Pro" not in text

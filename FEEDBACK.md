@@ -4,7 +4,7 @@ Ankit's answers and review feedback on the redesign, newest first. Decisions tha
 
 ## 2026-12-06: Education scope — drop Georgia Tech / master's from the site
 
-Ankit asked to remove every Georgia Tech and master's-degree mention from the portfolio UI, KB sources, `portfolio.json`, and prompts (not to reword the degree). Education on the site lists Ohio State B.S. only. The bot must not mention Georgia Tech or a master's even when asked; prompts and KB say to report no information. The résumé PDF still lists Georgia Tech until his separate résumé refresh PR; the on-desk sheet follows `portfolio.json`, not the PDF text layer for education.
+Ankit asked to remove every Georgia Tech and master's-degree mention from the portfolio UI, KB sources, `portfolio.json`, prompts, and résumé PDF. Education on the site lists Ohio State B.S. only (Aug 2019–May 2023, ML concentration). The bot must not mention Georgia Tech or a master's even when asked; prompts and KB say to report no information.
 
 ## 2026-12-06: Vercel Python bundle — `public/` not in the function
 

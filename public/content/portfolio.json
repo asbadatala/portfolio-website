@@ -12,7 +12,7 @@
   "documents": {
     "resume": {
       "title": "Résumé",
-      "pdf": "/objects/Ankits_Badatala_Resume.pdf",
+      "pdf": "/objects/Ankit_Badatala_Resume.pdf",
       "experience": [
         {
           "org": "Strategy",
@@ -68,6 +68,30 @@
               "details": []
             }
           ]
+        },
+        {
+          "org": "JPMorgan Chase",
+          "role": "Software Engineer Intern",
+          "team": "Personalization and Insights team",
+          "dates": "Summer 2022",
+          "highlights": [
+            {
+              "text": "Software engineering internship on the Personalization and Insights team.",
+              "details": []
+            }
+          ]
+        },
+        {
+          "org": "Strategy",
+          "role": "Information Security Intern",
+          "team": "Information Security",
+          "dates": "May 2021 – Jan 2022",
+          "highlights": [
+            {
+              "text": "Information security internship (formerly MicroStrategy).",
+              "details": []
+            }
+          ]
         }
       ],
       "projects": [
@@ -91,7 +115,7 @@
       "education": [
         {
           "school": "Ohio State University",
-          "degree": "Bachelor of Science in Computer Science and Engineering, Machine Learning"
+          "degree": "B.S. in Computer Science and Engineering, Machine Learning concentration (Aug 2019 – May 2023)"
         }
       ]
     }
@@ -116,7 +140,7 @@
       "id": "how-close",
       "title": "How Close",
       "status": "Live",
-      "description": "Search any US address and see the nearest of 3,400+ data center sites.",
+      "description": "Search any US address and see the nearest of 3,415 data center sites.",
       "image": { "placeholder": { "tint": "#E6EAE3", "icon": "map" } },
       "links": {
         "visit": "https://howclose.vercel.app",

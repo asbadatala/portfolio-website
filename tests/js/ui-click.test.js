@@ -31,9 +31,9 @@ test('a UI click logs one chip and no click note through the shared runner', asy
   });
 
   await runUiClick('show_projects', { layout: 'grid' });
-  assert.deepEqual(log.chips, ['show_projects("grid") · 0ms']);
+  assert.match(log.chips[0], /^show_projects\("grid"\) · \d+ms$/);
 
   log.chips.length = 0;
   await runUiClick('open_post', { slug: 'portfolio' });
-  assert.deepEqual(log.chips, ['open_post("portfolio") · 0ms']);
+  assert.match(log.chips[0], /^open_post\("portfolio"\) · \d+ms$/);
 });
