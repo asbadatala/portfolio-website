@@ -172,3 +172,57 @@ def portfolio_for_prompt() -> dict | None:
     except ContentError as e:
         logger.error(f"Site content unavailable; prompts render without it: {e}")
         return None
+
+
+def _display_url(url: str) -> str:
+    """"https://www.example.com/" → "example.com", as the résumé sheet shows it."""
+    return re.sub(r"/$", "", re.sub(r"^www\.", "", re.sub(r"^https?://", "", url)))
+
+
+def resume_text(portfolio: dict) -> str:
+    """
+    The résumé as plain text, in the order the sheet shows it, for the prompt when
+    the visitor has the résumé open. Built from the same portfolio.json entries the
+    browser renders, so it can't drift from what is on screen.
+    """
+    profile = portfolio["profile"]
+    resume = portfolio["documents"]["resume"]
+    links = profile.get("links", {})
+    lines = [profile["name"], profile["title"]]
+    shown = [_display_url(links[key]) for key in ("site", "linkedin", "github") if links.get(key)]
+    if shown:
+        lines.append(" · ".join(shown))
+
+    def bullets(items, indent=""):
+        for item in items:
+            text = item if isinstance(item, str) else item["text"]
+            lines.append(f"{indent}- {text}")
+            if not isinstance(item, str):
+                bullets(item.get("details") or [], indent + "  ")
+
+    lines += ["", "EXPERIENCE"]
+    for job in resume.get("experience", []):
+        lines.append(f"{job['org']} — {job['role']} ({job['dates']})")
+        if job.get("team"):
+            lines.append(job["team"])
+        bullets(job.get("highlights", []))
+        lines.append("")
+
+    lines.append("PROJECTS")
+    for project in resume.get("projects", []):
+        lines.append(f"{project['title']} — {_display_url(project['url'])}")
+        bullets(project.get("highlights", []))
+        lines.append("")
+
+    lines.append("SKILLS")
+    lines += [f"- {skill['label']}: {skill['items']}" for skill in resume.get("skills", [])]
+
+    if resume.get("certifications"):
+        lines += ["", "CERTIFICATIONS"]
+        lines += [f"- {name}" for name in resume["certifications"]]
+
+    lines += ["", "EDUCATION"]
+    for school in resume.get("education", []):
+        degree = f"{school['degree']} ({school['note']})" if school.get("note") else school["degree"]
+        lines.append(f"- {school['school']} — {degree}")
+    return "\n".join(lines).strip()

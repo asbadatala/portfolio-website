@@ -5,6 +5,8 @@ import httpx
 import pytest
 import respx
 
+from services.content import get_portfolio
+
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 
 
@@ -289,6 +291,32 @@ def test_chat_route_puts_the_desk_and_quiet_events_in_the_prompt(client, saved):
         {"role": "event", "content": '[user clicked: Blog on project "portfolio"]'},
         {"role": "user", "content": "tell me more about this one"},
     ]
+
+
+@respx.mock
+def test_chat_route_puts_the_whole_open_resume_in_the_prompt(client):
+    route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Here's the gist.")))
+    resume = get_portfolio()["documents"]["resume"]
+
+    client.post("/api/chat", json={
+        "message": "summarize this",
+        "session_id": "s1",
+        "ui_state": {"overlay": "resume", "focused_project": None, "mode": "text"},
+    })
+    system = sent(route)["messages"][0]["content"]
+    assert "- Open: the résumé sheet" in system
+    assert "RÉSUMÉ ON SCREEN (" in system
+    for job in resume["experience"]:
+        assert job["highlights"][-1]["text"] in system
+    assert resume["skills"][-1]["items"] in system
+
+    route.calls.reset()
+    client.post("/api/chat", json={
+        "message": "summarize this",
+        "session_id": "s1",
+        "ui_state": {"overlay": "projects", "focused_project": None, "mode": "text"},
+    })
+    assert "RÉSUMÉ ON SCREEN (" not in sent(route)["messages"][0]["content"]
 
 
 @pytest.mark.parametrize(

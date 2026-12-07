@@ -188,3 +188,37 @@ def test_voice_prompt_gets_the_desk_and_voice_tool_rules():
     assert "Only after \"ok\": true may you say it’s on the desk" in prompt
     assert "end_voice hangs up" in prompt
     assert "PAGE TOOLS" not in jinja_env.get_template("voice_prompt.j2").render(portfolio=None, tools=False)
+
+
+def test_resume_text_covers_every_section_in_sheet_order(portfolio):
+    from services.content import resume_text
+
+    text = resume_text(portfolio)
+    resume = portfolio["documents"]["resume"]
+    order = [text.index(heading) for heading in ("EXPERIENCE", "PROJECTS", "SKILLS", "EDUCATION")]
+    assert order == sorted(order)
+    assert text.startswith(f"{portfolio['profile']['name']}\n{portfolio['profile']['title']}")
+    for job in resume["experience"]:
+        assert f"{job['org']} — {job['role']} ({job['dates']})" in text
+        for highlight in job["highlights"]:
+            assert f"- {highlight['text']}" in text
+            for detail in highlight.get("details", []):
+                assert f"  - {detail}" in text
+    for skill in resume["skills"]:
+        assert f"- {skill['label']}: {skill['items']}" in text
+    for school in resume["education"]:
+        assert school["school"] in text
+    assert "ankitsdesk.vercel.app" in text
+
+
+@pytest.mark.parametrize("template_name", ["speaker_prompt.j2", "voice_prompt.j2"])
+def test_both_prompts_carry_the_open_resume_only_when_given(template_name, portfolio):
+    from config import jinja_env
+    from services.content import resume_text
+
+    template = jinja_env.get_template(template_name)
+    shown = template.render(context="", chat_history="", portfolio=portfolio, resume=resume_text(portfolio))
+    assert "RÉSUMÉ ON SCREEN" in shown
+    assert portfolio["documents"]["resume"]["experience"][0]["highlights"][0]["text"] in shown
+    hidden = template.render(context="", chat_history="", portfolio=portfolio, resume=None)
+    assert "RÉSUMÉ ON SCREEN (" not in hidden

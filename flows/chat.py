@@ -9,6 +9,7 @@ from typing import Literal, Optional
 
 from config import logger, jinja_env, CHAT_MODEL, VOICE_MODEL, ModelConfig
 from services.llm import LLMError, stream_completion
+from services.content import resume_text
 from services.posts import article_for_slug, drop_other_articles, other_titles
 from services.retrieval import retrieve_context
 from services.session import get_session_history, save_session_messages, format_chat_history
@@ -145,6 +146,8 @@ class ChatFlow:
             post = article_for_slug(self.portfolio, self.ui_state.get("post"))
             if post:
                 context = drop_other_articles(context, other_titles(self.portfolio, post["slug"]))
+        # The open résumé goes in whole, as the open post does, so "summarize this" reads the sheet.
+        resume = resume_text(self.portfolio) if self.ui_state.get("overlay") == "resume" and self.portfolio else None
         tools_left = self.portfolio is not None and len(self.tool_results) < MAX_TOOL_ROUNDS
         system = jinja_env.get_template(self.mode.template).render(
             context=context,
@@ -152,6 +155,7 @@ class ChatFlow:
             portfolio=self.portfolio,
             desk=self.ui_state,
             post=post,
+            resume=resume,
             tools=tools_left,
         )
 
