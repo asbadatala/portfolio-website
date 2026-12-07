@@ -2,9 +2,9 @@
 
 ## AI-Powered Portfolio Website (ankitsdesk.vercel.app)
 
-Ankit built this site with a RAG-powered chatbot and real-time voice AI so visitors can ask career questions grounded in his knowledge base. The chat model is OpenAI GPT-5.6 Terra; voice uses the same stack with Deepgram Flux (STT) and Aura (TTS). Retrieval uses Upstash Vector with header-aware chunking so project details do not bleed across chunks. The agent can operate the page through browser-side tools (résumé, project grid, links) validated against `portfolio.json`.
+Ankit built this site with an AI chatbot and real-time voice AI so visitors can ask career questions grounded in his knowledge base. The chat model is OpenAI GPT-5.6 Terra; voice uses the same stack with Deepgram Flux (STT) and Aura (TTS). The site started with retrieval from Upstash Vector. The knowledge base turned out small enough (about 9,300 tokens) to send whole, so every prompt now carries all of it, ordered so OpenAI's prompt caching reuses the shared part across visitors; that answered more questions correctly and cut time to first token by about a third. He measures every change with an eval set in LangSmith: 23 golden questions scored by rule-based checks and an LLM judge. The agent can operate the page through browser-side tools (résumé, project grid, links) validated against `portfolio.json`.
 
-He developed 15+ specialized agents and MCP tool-calling patterns in his enterprise work; this site is a focused public example of RAG, session memory, and low-latency voice orchestration.
+He developed 15+ specialized agents and MCP tool-calling patterns in his enterprise work; this site is a focused public example of grounded answering, evals, prompt caching, session memory, and low-latency voice orchestration.
 
 ## How Close (howclose.vercel.app)
 

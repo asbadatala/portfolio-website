@@ -1,5 +1,5 @@
 # AI-Powered Portfolio with Chatbot + Voice Assistant
-A portfolio website with two AI interfaces: a **streaming RAG chatbot** and a **real-time voice assistant** with ultra low latency. Both can answer questions about my experience using only a personally curated knowledge base to avoid hallucinations.
+A portfolio website with two AI interfaces: a **streaming chatbot** and a **real-time voice assistant** with ultra low latency. Both answer questions about my experience using only a personally curated knowledge base, sent whole in every prompt and prompt-cached, to avoid hallucinations. An eval set in LangSmith measures every change to the agent.
 
 Learn about me through natural conversation, not skimming a PDF.
 
@@ -13,8 +13,8 @@ Demo (2/6/2026):
 |---|---|
 | Backend | FastAPI, deployed as Vercel serverless functions |
 | LLM | OpenAI `gpt-5.6-terra` for chat and voice (streaming chat completions; both call page tools, voice also hangs up) |
-| Embeddings | OpenAI `text-embedding-3-small` (1536 dims) |
-| Vector DB | Upstash Vector via LangChain |
+| Knowledge | `data_ingestion/documents/*.md`, the whole set in every prompt (no retrieval), with OpenAI prompt caching |
+| Evals | LangSmith: golden set, rule-based checks and an LLM judge (`evals/`) |
 | Sessions | Upstash Redis (shared between chat and voice) |
 | Voice STT | Deepgram Flux (WebSocket, client-side) |
 | Voice TTS | Deepgram Aura (WebSocket, client-side) |
@@ -25,11 +25,11 @@ Demo (2/6/2026):
 ```
 Browser                          Vercel (Serverless)              External APIs
 ┌──────────────────┐             ┌──────────────────┐             ┌─────────────────┐
-│                  │   POST      │                  │   Embed +   │                 │
-│  Chat UI ────────┼────────────>│  /api/chat       │───Query────>│  Upstash Vector │
-│  (SSE stream)    │<────────────│  (RAG + LLM)     │             │                 │
-│                  │   SSE       │                  │   Stream    │  OpenAI GPT-5.6 │
-│                  │             │                  │────────────>│  (completions)  │
+│                  │   POST      │                  │   Stream    │                 │
+│  Chat UI ────────┼────────────>│  /api/chat       │────────────>│  OpenAI GPT-5.6 │
+│  (SSE stream)    │<────────────│  (prompt + KB    │  (cached    │  (completions)  │
+│                  │   SSE       │   + LLM)         │   prefix)   │                 │
+│                  │             │                  │             │                 │
 ├──────────────────┤             ├──────────────────┤             ├─────────────────┤
 │                  │   GET       │                  │   Mint key  │                 │
 │  Voice UI ───────┼────────────>│  /api/token      │────────────>│  Deepgram API   │
@@ -41,7 +41,7 @@ Browser                          Vercel (Serverless)              External APIs
 │       └──────────┤  transcript │                  │             ├─────────────────┤
 │       ┌──────────┤   POST      │                  │             │                 │
 │       │ Speaker──┼─────────────┤  /api/voice/chat │────────────>│  OpenAI GPT-5.6 │
-│       │          │<────────────┤  (RAG + LLM)     │   SSE       │  (completions)  │
+│       │          │<────────────┤  (prompt + LLM)  │   SSE       │  (completions)  │
 │       └──────────┤   WSS       │                  │             ├─────────────────┤
 │       ┌──────────┼─────────────┼──────────────────┼────────────>│  Deepgram Aura  │
 │       │ Audio out│<────────────┼──────────────────┼─────────────│  (TTS)          │
@@ -66,9 +66,17 @@ The chat model operates the page through six tools (open the résumé, show or o
 
 Typing `/` in the chat input opens a command list (`/resume`, `/work`, `/github`, `/linkedin`, `/spotify`, `/call`, `/download`, `/reset`). A command runs straight through the action registry with source `slash`: it shows the same tool-step chip an LLM call would, and the next chat request reports it as a quiet event. No model is involved, so the commands keep working when the LLM is slow or down. The list is an ARIA combobox and listbox: focus stays in the input, ↑/↓ move, Enter runs and Esc closes. During a call, "All commands" opens the same list and moves focus onto it.
 
-### RAG: Chunking for Accuracy
+### Knowledge: The Whole Knowledge Base in Every Prompt, Prompt-Cached
 
-Documents are split at `#` and `##` header boundaries only (not `###`), keeping entire project descriptions in single chunks. This prevents the LLM from conflating details across projects — e.g., attributing one project's team size to another.
+The knowledge base is about 9,300 tokens, small enough to send whole, so there is no retrieval step. Every chat and voice prompt carries every file in `data_ingestion/documents/`, plus `portfolio.json` and, when one is open, the full résumé or blog post. Editing a doc reaches the agent on the next deploy, with no re-index and no stale chunks, and the model always sees the section it needs.
+
+The site used to retrieve the top 4 chunks from Upstash Vector. On the golden set that missed the internships in every run (65/69 runs passing); sending everything passes 69/69, and the median time to the first token fell from 1,234ms to 833ms.
+
+The prompt is ordered for **prompt caching**: the rules, site content, knowledge base and tool rules are identical for every visitor and come first, about 11,000 tokens. What is on screen and the chat history come last. OpenAI caches that shared prefix, so repeat requests read it at a fraction of the input price and start faster. Anything that changes per request has to stay below that line, or the cache stops matching.
+
+### Evals: A Golden Set in LangSmith
+
+`evals/golden_set.json` holds 23 cases: facts, "summarize this" on each page, tool calls (for example "Open up his LinkedIn" must call `open_link("linkedin")`) and guardrails. `evals/run.py` sends each one through the real agent and scores it with rule-based checks (required and banned phrases, the right tool and arguments) and, for four cases, an LLM judge with a rubric. Each run is a LangSmith experiment, so two versions of a prompt or setup compare side by side. Run it before and after a change to the prompt, content or model; see [evals/README.md](evals/README.md).
 
 ### Voice: Client-Side WebSocket Architecture
 
@@ -95,7 +103,7 @@ All endpoints are rate-limited per IP via Upstash Redis.
 | Endpoint | Method | Description | Rate Limit |
 |---|---|---|---|
 | `/api/session` | POST | Create a new chat session | -- |
-| `/api/chat` | POST | Stream a RAG-augmented LLM response (SSE: `content`, `tool_call`, `error`, `[DONE]`); continuations carry `tool_results` | 20/min |
+| `/api/chat` | POST | Stream an LLM response grounded in the knowledge base (SSE: `content`, `tool_call`, `error`, `[DONE]`); continuations carry `tool_results` | 20/min |
 | `/api/deepgram-token` | GET | Mint a short-lived Deepgram key (60s TTL) | 5/min |
 | `/api/voice/chat` | POST | Stream a voice turn (SSE: `content`, `tool_call`, `error`, `[DONE]`), including `end_voice` | 20/min |
 | `/api/health` | GET | Health check | -- |
@@ -108,16 +116,16 @@ website/
 ├── server.py                    # Local dev server (static files + API)
 ├── config.py                    # Environment, clients, one model config per route
 ├── routes/
-│   ├── chat.py                  # POST /api/chat — streaming RAG chat
+│   ├── chat.py                  # POST /api/chat — streaming chat
 │   ├── voice_chat.py            # POST /api/voice/chat — voice turns on the shared chat flow
 │   └── token.py                 # GET /api/deepgram-token — ephemeral keys
 ├── flows/
-│   └── chat.py                  # Chat turns: retrieval, tools, continuations, session history
+│   └── chat.py                  # Chat turns: prompt, tools, continuations, session history
 ├── services/
-│   ├── retrieval.py             # Upstash Vector similarity search
+│   ├── retrieval.py             # Upstash Vector search (unused since the knowledge base went into the prompt)
 │   ├── session.py               # Redis session read/write
 │   ├── rate_limit.py            # Per-IP rate limiter (Redis-backed)
-│   ├── content.py               # Loads and validates public/content/portfolio.json
+│   ├── content.py               # portfolio.json, the résumé as text, and the knowledge base for the prompt
 │   ├── tools.py                 # Page-tool schemas; validates desk state, quiet events and tool results
 │   └── llm.py                   # stream_completion(): one streaming OpenAI call for both routes
 ├── prompts/
@@ -150,15 +158,19 @@ website/
 │   ├── styles.css               # Blog page styles
 │   └── components/              # Reusable JS (social links, back button)
 ├── data_ingestion/
-│   ├── build_embeddings_upstash.py  # Markdown chunking + embedding pipeline
-│   └── documents/               # Source markdown files
+│   └── documents/               # The knowledge base: every file goes into every prompt
+├── evals/
+│   ├── golden_set.json          # The eval set: questions, screen state and expected behaviour
+│   ├── run.py                   # Runs the agent on it and records a LangSmith experiment
+│   └── README.md                # How evals work here, and how to add a case
+├── scripts/prepare-vercel-api-bundle.mjs  # Build: copies content, blog and knowledge base for the API
 ├── requirements.txt
 └── vercel.json                  # Function config, /projects.html redirect, cron
 ```
 
 ## Development
 
-The site has no build step: Vercel serves `public/` as-is and runs `api/index.py` as a Python function. Node is only used for checks.
+Vercel serves `public/` as-is and runs `api/index.py` as a Python function. The one build step copies `public/content`, `public/blog` and the knowledge base into `api_bundle/` so the function can read them. Otherwise Node is only used for checks.
 
 ```bash
 # Python 3.12
@@ -170,7 +182,7 @@ python server.py       # http://localhost:3001, reads .env
 npm ci
 ```
 
-`.env` needs `OPENAI_API_KEY`, `DEEPGRAM_API_KEY`, `DEEPGRAM_PROJECT_ID`, `UPSTASH_VECTOR_REST_URL`, `UPSTASH_VECTOR_REST_TOKEN`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Set `ALLOWED_ORIGINS=http://localhost:3001` for local CORS.
+`.env` needs `OPENAI_API_KEY`, `DEEPGRAM_API_KEY`, `DEEPGRAM_PROJECT_ID`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Set `ALLOWED_ORIGINS=http://localhost:3001` for local CORS. `LANGSMITH_API_KEY` is only needed to upload eval runs. `UPSTASH_VECTOR_REST_URL` and `UPSTASH_VECTOR_REST_TOKEN` are still read at startup and by the keep-alive cron until the vector index is removed.
 
 ### Checks
 
@@ -185,7 +197,8 @@ CI (`.github/workflows/ci.yml`) runs these on every pull request; run them local
 | `npm run check` | all four above |
 | `npm run test:e2e` | Playwright against `public/` with `/api` and the Deepgram sockets mocked: the acceptance checklist, contrast of the rendered text, reduced motion and 44px hit areas. Install the browser once with `npx playwright install chromium` |
 | `ruff check .` | Python lint |
-| `pytest` | `tests/py/`: an `api.index` import smoke test and respx-mocked tests of the chat and voice streams (including `tool_call` events and continuations), the tool validators, the content loader and prompt rendering, and the `/projects.html` redirect; no network or secrets needed |
+| `pytest` | `tests/py/`: an `api.index` import smoke test and respx-mocked tests of the chat and voice streams (including `tool_call` events and continuations), the tool validators, the content loader and prompt rendering (the knowledge base in every prompt, ahead of the per-request part), the API bundle, and the `/projects.html` redirect; no network or secrets needed |
+| `python -m evals.run` | Not in CI: the golden set against the real model, recorded in LangSmith (needs `OPENAI_API_KEY`, and `LANGSMITH_API_KEY` to upload). See [evals/README.md](evals/README.md) |
 
 Product behaviour is specified in [SPEC.md](SPEC.md), design decisions are in [DECISIONS.md](DECISIONS.md), and review feedback is in [FEEDBACK.md](FEEDBACK.md).
 
