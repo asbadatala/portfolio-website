@@ -59,11 +59,14 @@ dmypy.json
 *.bak
 *.cache
 
-# Data ingestion (not needed for deployment)
-data_ingestion/
+# Data ingestion pipeline output (source markdown is tracked under documents/)
+data_ingestion/*
+!data_ingestion/documents/
+!data_ingestion/documents/**
 
 # Vercel
 .vercel/
+api_bundle/
 
 # Node (dev tooling only)
 node_modules/

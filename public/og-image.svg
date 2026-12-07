@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Ankit Badatala — Senior AI Engineer portfolio">
+  <rect width="1200" height="630" fill="#FBF8F1"/>
+  <rect x="72" y="72" width="1056" height="486" rx="24" fill="#FDFBF7" stroke="#E2D9C6" stroke-width="2"/>
+  <text x="120" y="250" font-family="Georgia, 'Times New Roman', serif" font-size="72" fill="#2B261F">Ankit Badatala</text>
+  <text x="120" y="320" font-family="system-ui, sans-serif" font-size="34" font-weight="600" fill="#5D5142">Senior AI Engineer · Strategy</text>
+  <text x="120" y="390" font-family="ui-monospace, monospace" font-size="24" fill="#7B6A54">RAG chat · Voice AI · ankitsdesk.vercel.app</text>
+  <circle cx="1040" cy="160" r="56" fill="#2B261F"/>
+  <text x="1040" y="178" text-anchor="middle" font-family="Georgia, serif" font-size="56" fill="#FBF8F1">A</text>
+</svg>

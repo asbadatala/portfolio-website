@@ -1,0 +1,44 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from services.content import get_portfolio
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+FORBIDDEN = (
+    "georgia institute of technology",
+    "georgia tech",
+    "omscs",
+    "master of science",
+    "master's",
+    "m.s.",
+)
+
+
+def test_portfolio_education_is_osu_only():
+    education = get_portfolio()["documents"]["resume"]["education"]
+    assert len(education) == 1
+    assert education[0]["school"] == "Ohio State University"
+    blob = json.dumps(education).lower()
+    for phrase in FORBIDDEN:
+        assert phrase not in blob
+
+
+@pytest.mark.parametrize("template_name", ["speaker_prompt.j2", "voice_prompt.j2"])
+def test_prompts_forbid_georgia_tech_and_masters(template_name):
+    from config import jinja_env
+
+    prompt = jinja_env.get_template(template_name).render(
+        context="",
+        chat_history="",
+        portfolio=get_portfolio(),
+    ).lower()
+    assert "never mention georgia tech" in prompt
+    assert "omscs" in prompt
+
+
+def test_shipped_portfolio_json_has_no_georgia_tech():
+    raw = (ROOT / "public" / "content" / "portfolio.json").read_text(encoding="utf-8").lower()
+    for phrase in FORBIDDEN:
+        assert phrase not in raw, f"portfolio.json still contains {phrase!r}"
