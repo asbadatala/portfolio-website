@@ -7,7 +7,6 @@ import { installMocks, openHome } from './mock-api.js';
 
 const indexHtml = join(dirname(fileURLToPath(import.meta.url)), '../../public/index.html');
 const SUBTITLE = 'Real-time speech recognition, LLM inference, and text-to-speech with interruption support and ultra low latency.';
-const TITLE = 'AI-Powered Portfolio Website';
 
 test('extracts the real posts: an h1 and no script', async ({ page }) => {
   await page.goto('/');
@@ -24,40 +23,16 @@ test('extracts the real posts: an h1 and no script', async ({ page }) => {
   expect(posts.close?.subtitle).toContain('One address fans out');
 });
 
-/** @param {import('@playwright/test').Page} page */
-async function lastUiClickShape(page) {
-  return page.evaluate(() => {
-    const note = document.querySelector('.click-note:last-of-type');
-    const chip = document.querySelector('.tool-step:last-of-type');
-    return {
-      note: note?.textContent ?? '',
-      chip: chip?.textContent ?? '',
-      noteClass: note?.className ?? '',
-      chipClass: chip?.className ?? '',
-    };
-  });
-}
-
-test('nav Projects and a Blog card click share the same transcript shape', async ({ page }) => {
+test('nav Projects and a Blog card click show a chip and no click note', async ({ page }) => {
   await installMocks(page);
   await openHome(page);
   await page.locator('#desk-nav').getByRole('button', { name: 'Projects' }).click();
   await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
-  await expect(page.locator('.click-note').last()).toHaveText('You clicked Projects');
-  const projects = await lastUiClickShape(page);
-  expect(projects.note).toBe('You clicked Projects');
-  expect(projects.noteClass).toBe('click-note');
-  expect(projects.chip).toMatch(/show_projects\("grid"\) · \d+ms/);
-  expect(projects.chipClass).toContain('tool-step');
+  await expect(page.locator('.tool-step').last()).toHaveText(/show_projects\("grid"\) · \d+ms/);
 
   await page.locator('[data-project="portfolio"] a[data-kind="blog"]').click();
-  await expect(page.locator('.click-note').last()).toHaveText(`You clicked Blog on "${TITLE}"`);
-  const blog = await lastUiClickShape(page);
-  expect(blog.note).toBe(`You clicked Blog on "${TITLE}"`);
-  expect(blog.noteClass).toBe('click-note');
-  expect(blog.chip).toMatch(/open_post\("portfolio"\) · \d+ms/);
-  expect(blog.chipClass).toContain('tool-step');
-  expect(page.locator('.click-note')).toHaveCount(2);
+  await expect(page.locator('.tool-step').last()).toHaveText(/open_post\("portfolio"\) · \d+ms/);
+  await expect(page.locator('#chat-messages')).not.toContainText('You clicked');
   await expect(page.locator('#chat-messages .bubble-agent', { hasText: SUBTITLE })).toHaveCount(0);
 });
 
@@ -70,11 +45,9 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
   await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
 
   await page.locator('[data-project="portfolio"] a[data-kind="blog"]').click();
-  await expect(page.locator('.click-note').last()).toHaveText(`You clicked Blog on "${TITLE}"`);
   const reader = page.locator('#reader-overlay');
   await expect(reader).toHaveAttribute('data-open', '');
   await expect(reader.locator('.reader-title')).toHaveText('How I Built a Streaming Voice AI Pipeline End-to-End');
-  await expect(page.locator('.click-note').last()).toHaveText(`You clicked Blog on "${TITLE}"`);
   await expect(page.locator('.tool-step').last()).toHaveText(/open_post\("portfolio"\) · \d+ms/);
   await expect(page.locator('#chat-messages .bubble-agent', { hasText: SUBTITLE })).toHaveCount(0);
   await expect(page.locator('.bubble-agent').first()).toContainText('Hi — I’m Ankit’s agent');
@@ -92,7 +65,6 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
   await expect(reader).toHaveAttribute('data-open', '');
   await expect(page.locator('.tool-step').last()).toHaveText(/open_post\("portfolio"\) · \d+ms/);
   await expect(page.locator('.bubble-agent', { hasText: SUBTITLE })).toHaveCount(1);
-  await expect(page.locator('.click-note')).toHaveCount(2);
   expect(api.chats).toEqual([]);
 
   await page.keyboard.press('Escape');
