@@ -147,7 +147,8 @@
       },
       "links": {
         "visit": "https://howclose.vercel.app",
-        "blog": "/blog/how-close-data-center-proximity.html"
+        "blog": "/blog/how-close-data-center-proximity.html",
+        "code": "https://github.com/asbadatala/data-center-proximity"
       }
     },
     {
