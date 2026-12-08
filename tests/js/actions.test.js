@@ -91,6 +91,7 @@ test('enums come from the content file', () => {
     'portfolio.visit',
     'portfolio.code',
     'how-close.visit',
+    'how-close.code',
   ]);
   assert.equal(resolveLink(content, 'how-close.visit'), 'https://howclose.vercel.app');
   assert.equal(resolveLink(content, 'how-close.blog'), '/blog/how-close-data-center-proximity.html');

@@ -399,7 +399,7 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   const portfolio = overlay.locator('[data-project="portfolio"]');
   await expect(portfolio.locator('.pill-here')).toHaveText("You're here");
   await expect(portfolio.locator('a.pill')).toHaveText(['Blog', 'Code ↗']);
-  await expect(overlay.locator('[data-project="how-close"] a.pill')).toHaveText(['Visit ↗', 'Blog']);
+  await expect(overlay.locator('[data-project="how-close"] a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
   await expect(overlay.locator('[data-project="mobile-app"] a.pill')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Home' }).click();

@@ -199,6 +199,7 @@ def test_chat_route_offers_the_page_tools_with_enums_from_the_content(client):
         "portfolio.visit",
         "portfolio.code",
         "how-close.visit",
+        "how-close.code",
     ]
     assert tools["close_overlay"] == {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
 

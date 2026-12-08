@@ -32,6 +32,14 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
       external: false,
       reader: 'post',
     },
+    {
+      kind: 'code',
+      label: 'Code ↗',
+      href: 'https://github.com/asbadatala/data-center-proximity',
+      target: 'how-close.code',
+      external: true,
+      reader: null,
+    },
   ]);
   assert.deepEqual(projectPills(mobile), []);
   assert.deepEqual(projectPills({ id: 'x', links: { code: '/c', demo: '/d', visit: '/v', blog: '/b' } }).map((p) => p.kind), [

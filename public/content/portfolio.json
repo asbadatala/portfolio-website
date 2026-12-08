@@ -141,10 +141,14 @@
       "title": "How Close",
       "status": "Live",
       "description": "Search any US address and see the nearest of 3,415 data center sites.",
-      "image": { "placeholder": { "tint": "#E6EAE3", "icon": "map" } },
+      "image": {
+        "src": "/objects/projects/how-close-card.webp",
+        "alt": "Map of US data center sites"
+      },
       "links": {
         "visit": "https://howclose.vercel.app",
-        "blog": "/blog/how-close-data-center-proximity.html"
+        "blog": "/blog/how-close-data-center-proximity.html",
+        "code": "https://github.com/asbadatala/data-center-proximity"
       }
     },
     {
