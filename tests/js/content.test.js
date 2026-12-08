@@ -87,6 +87,7 @@ test('lists the site paths the content points at', () => {
     '/objects/Ankit_Badatala_Resume.pdf',
     '/objects/projects/portfolio-card.webp',
     '/content/blog/streaming-voice-ai-pipeline.html',
+    '/objects/projects/how-close-card.webp',
     '/blog/how-close-data-center-proximity.html',
   ]);
 });
