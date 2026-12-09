@@ -42,18 +42,18 @@ def test_reports_duplicate_ids_and_bad_links(portfolio):
 
 
 def test_reports_unfilled_template_text(portfolio):
-    portfolio["projects"][2]["description"] = "[ONE-LINE DESCRIPTION]"
-    assert validate_portfolio(portfolio) == ["projects[2].description is unfilled template text"]
+    portfolio["projects"][3]["description"] = "[ONE-LINE DESCRIPTION]"
+    assert validate_portfolio(portfolio) == ["projects[3].description is unfilled template text"]
 
 
 def test_reports_missing_fields(portfolio):
-    portfolio["projects"][2]["image"] = {}
-    del portfolio["projects"][2]["title"]
+    portfolio["projects"][3]["image"] = {}
+    del portfolio["projects"][3]["title"]
     del portfolio["documents"]["resume"]["pdf"]
     assert validate_portfolio(portfolio) == [
         "documents.resume.pdf must be a site path",
-        "projects[2].title must be a non-empty string",
-        "projects[2].image needs either src and alt, or a placeholder",
+        "projects[3].title must be a non-empty string",
+        "projects[3].image needs either src and alt, or a placeholder",
     ]
 
 
@@ -95,6 +95,11 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
         '- How Close (id "how-close") · Live: Search any US address and see the nearest '
         "of 3,415 data center sites.\n  Links: visit https://howclose.vercel.app; "
         "blog /blog/how-close-data-center-proximity.html" in prompt
+    )
+    assert (
+        '- Living DC (id "living-dc") · Open source · Built on Living Boston: '
+        "A miniature 3D Washington, DC with Metro trains, buses, and city layers on real open data.\n  "
+        "Links: code https://github.com/asbadatala/living-dc" in prompt
     )
     assert (
         "Links: visit https://ankitsdesk.vercel.app; blog /content/blog/streaming-voice-ai-pipeline.html; "
@@ -140,7 +145,7 @@ def test_chat_prompt_gives_each_live_project_its_link(portfolio):
 
 
 def test_live_links_follow_the_content_file(portfolio):
-    portfolio["projects"][2]["links"]["visit"] = "https://example.com/app/"
+    portfolio["projects"][3]["links"]["visit"] = "https://example.com/app/"
     assert "- Building a Mobile App: [example.com/app](https://example.com/app/)" in render(
         "speaker_prompt.j2", portfolio
     )

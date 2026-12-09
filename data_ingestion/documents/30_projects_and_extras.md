@@ -10,6 +10,12 @@ He developed 15+ specialized agents and MCP tool-calling patterns in his enterpr
 
 How Close is Ankit's map application for US addresses. Visitors search an address and see distance to nearby data center sites (3,415 in the merged registry) and related public EPA context layers. The live app and engineering notes are linked from the portfolio project card.
 
+## Living DC (github.com/asbadatala/living-dc)
+
+Living DC is Ankit's Washington, DC port of the open-source Living Boston engine (MIT; Philip Anderson). It is a WebGL miniature city fed by real public data: baked OpenStreetMap and landmark tiles, city layers, and live Metro rail positions when WMATA credentials are configured. One Node.js process serves the page, keeps SQLite history, polls feed adapters, and streams updates over SSE. The repo credits Living Boston; there is no public deployment yet—the portfolio card links to GitHub only.
+
+Tech stack: Node.js, TypeScript, Vite, WebGL, SQLite, SSE; city plug-in under `cities/dc/`.
+
 ## Past Android work — MemoryLane
 
 MemoryLane is a past Android project Ankit worked on. It is separate from the "Building a Mobile App" placeholder card on the portfolio grid, which is coming soon with no public details.

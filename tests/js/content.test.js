@@ -16,12 +16,15 @@ test('the shipped content file is valid', () => {
 test('projects follow frame 05 and Ankit’s answers', () => {
   assert.deepEqual(
     portfolio.projects.map((/** @type {any} */ p) => p.id),
-    ['portfolio', 'how-close', 'mobile-app'],
+    ['portfolio', 'how-close', 'living-dc', 'mobile-app'],
   );
-  const [site, howClose, mobile] = portfolio.projects;
+  const [site, howClose, livingDc, mobile] = portfolio.projects;
   assert.equal(site.links.demo, undefined, 'Demo stays hidden until the video exists');
   assert.match(howClose.description, /3,415 data center sites/);
   assert.equal(howClose.links.visit, 'https://howclose.vercel.app');
+  assert.equal(livingDc.links.visit, undefined);
+  assert.equal(livingDc.links.code, 'https://github.com/asbadatala/living-dc');
+  assert.match(livingDc.status, /Living Boston/);
   assert.equal(mobile.placeholder, true);
   assert.equal(mobile.description, 'Coming soon');
   assert.deepEqual(mobile.links, {});
@@ -52,17 +55,17 @@ test('reports unknown link kinds and non-https URLs', () => {
 
 test('reports unfilled template text', () => {
   const data = copy();
-  data.projects[2].description = '[ONE-LINE DESCRIPTION]';
-  assert.deepEqual(validatePortfolio(data), ['projects[2].description is unfilled template text']);
+  data.projects[3].description = '[ONE-LINE DESCRIPTION]';
+  assert.deepEqual(validatePortfolio(data), ['projects[3].description is unfilled template text']);
 });
 
 test('reports a project with neither an image nor a placeholder', () => {
   const data = copy();
-  data.projects[2].image = {};
-  delete data.projects[2].title;
+  data.projects[3].image = {};
+  delete data.projects[3].title;
   assert.deepEqual(validatePortfolio(data), [
-    'projects[2].title must be a non-empty string',
-    'projects[2].image needs either src and alt, or a placeholder',
+    'projects[3].title must be a non-empty string',
+    'projects[3].image needs either src and alt, or a placeholder',
   ]);
 });
 
@@ -89,5 +92,6 @@ test('lists the site paths the content points at', () => {
     '/content/blog/streaming-voice-ai-pipeline.html',
     '/objects/projects/how-close-card.webp',
     '/blog/how-close-data-center-proximity.html',
+    '/objects/projects/living-dc-card.webp',
   ]);
 });

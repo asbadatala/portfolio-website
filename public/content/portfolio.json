@@ -152,6 +152,19 @@
       }
     },
     {
+      "id": "living-dc",
+      "title": "Living DC",
+      "status": "Open source · Built on Living Boston",
+      "description": "A miniature 3D Washington, DC with Metro trains, buses, and city layers on real open data.",
+      "image": {
+        "src": "/objects/projects/living-dc-card.webp",
+        "alt": "Stylized 3D view of Washington, DC from the Living DC poster art"
+      },
+      "links": {
+        "code": "https://github.com/asbadatala/living-dc"
+      }
+    },
+    {
       "id": "mobile-app",
       "title": "Building a Mobile App",
       "status": "In progress",

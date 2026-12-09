@@ -83,7 +83,9 @@ test('enums come from the content file', () => {
   assert.deepEqual(registry.open_document.params(content), { id: ['resume'] });
   assert.deepEqual(registry.download.params(content), { id: ['resume'] });
   assert.deepEqual(registry.show_projects.params(content), { layout: ['grid'] });
-  assert.deepEqual(registry.focus_project.params(content), { id: ['portfolio', 'how-close', 'mobile-app'] });
+  assert.deepEqual(registry.focus_project.params(content), {
+    id: ['portfolio', 'how-close', 'living-dc', 'mobile-app'],
+  });
   assert.deepEqual(linkTargets(content), [
     'github',
     'linkedin',
@@ -92,6 +94,7 @@ test('enums come from the content file', () => {
     'portfolio.code',
     'how-close.visit',
     'how-close.code',
+    'living-dc.code',
   ]);
   assert.equal(resolveLink(content, 'how-close.visit'), 'https://howclose.vercel.app');
   assert.equal(resolveLink(content, 'how-close.blog'), '/blog/how-close-data-center-proximity.html');

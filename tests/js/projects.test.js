@@ -6,7 +6,7 @@ import { projectPills } from '../../public/js/overlays/projects.js';
 import { linkTargets } from '../../public/js/actions.js';
 
 const content = JSON.parse(readFileSync(new URL('../../public/content/portfolio.json', import.meta.url), 'utf8'));
-const [site, howClose, mobile] = content.projects;
+const [site, howClose, livingDc, mobile] = content.projects;
 
 test('a card shows only the pills its project has, in frame 05’s order', () => {
   const siteUrl = content.profile.links.site;
@@ -37,6 +37,16 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
       label: 'Code ↗',
       href: 'https://github.com/asbadatala/data-center-proximity',
       target: 'how-close.code',
+      external: true,
+      reader: null,
+    },
+  ]);
+  assert.deepEqual(projectPills(livingDc, { site: siteUrl }), [
+    {
+      kind: 'code',
+      label: 'Code ↗',
+      href: 'https://github.com/asbadatala/living-dc',
+      target: 'living-dc.code',
       external: true,
       reader: null,
     },
