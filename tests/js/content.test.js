@@ -43,6 +43,10 @@ test('projects follow frame 05 and Ankit’s answers', () => {
   assert.equal(livingDc.links.visit, 'https://living-dc.fly.dev');
   assert.equal(livingDc.links.blog, '/blog/living-dc-many-public-data-feeds-one-3d-map.html');
   assert.equal(livingDc.links.code, 'https://github.com/asbadatala/living-dc');
+  assert.equal(
+    livingDc.image.alt,
+    'Living DC 3D view of the Jefferson Memorial on the Tidal Basin',
+  );
   assert.equal(livingDc.status, 'Live');
   assert.match(livingDc.description, /70\+ live data sources/);
   assert.match(livingDc.description, /Metro trains, buses, weather and radar/);
