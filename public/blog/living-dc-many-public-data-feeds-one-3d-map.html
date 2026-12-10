@@ -36,7 +36,7 @@
 
       <h2>What I Was Building</h2>
       <p>Living DC is a 3D miniature of Washington, DC and its Virginia side, driven by public data. Planes fly into Reagan National, the sun and weather follow the real ones, and Metro trains and regional buses come from live transit feeds (WMATA's need a free API key). The Capitol, the Monument and the Pentagon are modeled as their own buildings. The code is at <a href="https://github.com/asbadatala/living-dc">asbadatala/living-dc</a>.</p>
-      <p>It's built on Philip Anderson's open-source Living Boston engine (MIT), and the license keeps his notice next to mine. It isn't deployed publicly yet, so there's no live link in this post.</p>
+      <p>It's built on Philip Anderson's open-source Living Boston engine (MIT), and the license keeps his notice next to mine. You can explore it live at <a href="https://living-dc.fly.dev">living-dc.fly.dev</a>.</p>
       <p>I set three goals:</p>
       <ul>
         <li><strong>One map, many sources:</strong> every feed lands in the same coordinate frame and entity shape</li>
@@ -67,6 +67,7 @@
 
       <h2>Many Sources, One Scene</h2>
       <p>The sources arrive in very different forms: aircraft as JSON, Metrorail as track circuit ids, buses as GTFS-realtime, radar as an image, weather as a model. This is how they end up on one map.</p>
+      <p>The core machinery in this section comes from Philip Anderson's Living Boston engine, which I forked: the adapter contract, the scheduler and backoff, the shared HTTP layer, the in-memory store and its deltas, and the Server-Sent Events fan-out. What I built on top of it for DC is written as 'I' below.</p>
 
       <pre><code> source              cadence       adapter ──▶ shape
  adsb.fi (adsb.lol)  5 s           aircraft   ─┐
@@ -127,7 +128,7 @@
       <p>The static network is cached for six hours, so each 12-second poll is one call. Positions come from live WMATA data and aren't stored.</p>
 
       <h3>Buses Through One GTFS-Realtime Adapter</h3>
-      <p>ART, Fairfax Connector and Metrobus all publish GTFS-realtime. I extended the shared transit adapter so each agency is one entry in <code>city.json</code>, with optional trip updates, a key read from the environment, and a join on vehicle id where needed. Bus shapes are baked into the tiles so vehicles follow streets, and the next three stops ride along on the same poll. Metrobus's extra BusPositions call is limited to once a minute.</p>
+      <p>ART, Fairfax Connector and Metrobus all publish GTFS-realtime. I extended the shared transit adapter, which already treats each agency as one entry in <code>city.json</code>, adding optional trip updates, a key read from the environment, and a join on vehicle id where needed. Bus shapes are baked into the tiles so vehicles follow streets, and the next three stops ride along on the same poll. Metrobus's extra BusPositions call is limited to once a minute.</p>
       <p>Living DC is an independent hobby project. WMATA, Arlington Transit and Fairfax Connector have not endorsed it or partnered on it. Data: WMATA. Arrival times are estimates and may change.</p>
 
       <h2>The Bake: Pinned Inputs, Audited Output</h2>
@@ -163,7 +164,7 @@
       <p>The Capitol dome is a surface of revolution from a profile in an override file, and the Monument is a dimensioned obelisk, because the OSM footprint read as a windowed tower.</p>
 
       <h2>Where It Stands and What's Next</h2>
-      <p>DC is listed on the Living World globe as "building," with me as maintainer. The deploy setup is in the repo: a small VPS with Docker Compose and Cloudflare in front. I'm planning to open the project to developers in the DC area, starting with a contributing guide and starter issues. That plan isn't in place yet.</p>
+      <p>DC is listed on the Living World globe as "building," with me as maintainer. It's live at <a href="https://living-dc.fly.dev">living-dc.fly.dev</a> and runs on Fly.io, which the repo recommends for DC. The repo also includes a Docker Compose setup. I'm planning to open the project to developers in the DC area, starting with a contributing guide and starter issues. That plan isn't in place yet.</p>
 
       <h2>Data and Credits</h2>
       <p>City form: DC Buildings 3D Scene 2024 (CC BY 4.0) and OpenStreetMap contributors (ODbL). Landmarks: OpenStreetMap and, where noted, the District of Columbia Office of Planning with CyberCity3D (credit requested). Other base map: Overture Maps Foundation. Terrain and canopy: USGS 3DEP LiDAR (public domain) via Microsoft Planetary Computer, and AWS Terrarium (Mapzen) elevation tiles outside the LiDAR. Aircraft: adsb.fi (personal, non-commercial) with adsb.lol (ODbL) fallback. Ships: Open Waters AIS. Bikeshare: Capital Bikeshare / Lyft GBFS. Weather: Open-Meteo (CC BY 4.0), National Weather Service and Iowa Environmental Mesonet. Water: NOAA CO-OPS and USGS. Civic: District of Columbia Open Data (crime and 311 aggregates) and DDOT Vision Zero crash data (CC BY 4.0). Buses: Arlington Transit and Fairfax Connector. Data: WMATA, under the WMATA Transit Data Terms of Use. Times are estimates and may change. Positions are not stored and are not for navigation. No WMATA logo is used, and WMATA has not endorsed this project. Full credits are in the app's About panel and <code>DATA_LICENSES.md</code>.</p>
