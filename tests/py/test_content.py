@@ -92,9 +92,11 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
     assert "SITE CONTENT (" in prompt
     assert '- Résumé (id "resume"): one page, downloadable as a PDF.' in prompt
     assert (
-        '- Living DC (id "living-dc") · Open source: '
-        "A 3D interactive model of Washington, DC with 60+ live data connectors—Metro trains, buses, and city layers on real-world data.\n  "
-        "Links: visit https://living-dc.fly.dev; code https://github.com/asbadatala/living-dc" in prompt
+        '- Living DC (id "living-dc") · Live: '
+        "A 3D model of DC with live planes, Metro trains, buses, weather and radar, "
+        "plus 70+ live data sources layered onto it.\n  "
+        "Links: visit https://living-dc.fly.dev; blog /blog/living-dc-many-public-data-feeds-one-3d-map.html; "
+        "code https://github.com/asbadatala/living-dc" in prompt
     )
     assert (
         '- How Close (id "how-close") · Live: US map: enter an address, see the nearest '
@@ -191,7 +193,8 @@ def test_resume_text_covers_every_section_in_sheet_order(portfolio):
         assert f"- {skill['label']}: {skill['items']}" in text
     for school in resume["education"]:
         assert school["school"] in text
-    assert "ankitsdesk.vercel.app" in text
+    assert portfolio["profile"]["email"] in text
+    assert "U.S. Patent Application No. 19/561,107" in text
 
 
 @pytest.mark.parametrize("template_name", ["speaker_prompt.j2", "voice_prompt.j2"])

@@ -98,6 +98,7 @@ test('enums come from the content file', () => {
     'how-close.code',
   ]);
   assert.equal(resolveLink(content, 'how-close.visit'), 'https://howclose.vercel.app');
+  assert.equal(resolveLink(content, 'living-dc.blog'), '/blog/living-dc-many-public-data-feeds-one-3d-map.html');
   assert.equal(resolveLink(content, 'how-close.blog'), '/blog/how-close-data-center-proximity.html');
   assert.equal(resolveLink(content, 'linkedin'), content.profile.links.linkedin);
 });
@@ -319,7 +320,7 @@ test('download fetches the résumé PDF', async () => {
   const { runAction, log } = setup();
   const result = await runAction('download', { id: 'resume' }, { source: 'click' });
   assert.equal(result.ok && result.status, 'started');
-  assert.deepEqual(log.downloads, ['/objects/Ankit_Badatala_Resume.pdf']);
+  assert.deepEqual(log.downloads, ['/objects/Ankit_Badatala_Resume_Dec_7.pdf']);
 });
 
 test('voice starts and ends once, and a failed start is a failed action', async () => {
@@ -343,6 +344,7 @@ test('voice starts and ends once, and a failed start is a failed action', async 
 test('blocked links are named for the visitor', () => {
   assert.equal(linkName(content, 'linkedin'), 'LinkedIn');
   assert.equal(linkName(content, 'how-close.visit'), 'the site for How Close');
+  assert.equal(linkName(content, 'living-dc.blog'), 'the blog post for Living DC');
   assert.equal(linkName(content, 'how-close.blog'), 'the blog post for How Close');
   assert.equal(linkName(content, 'portfolio.blog'), 'the blog post for AI-Powered Portfolio Website');
 });

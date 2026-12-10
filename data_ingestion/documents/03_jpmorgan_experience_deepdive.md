@@ -13,6 +13,7 @@ timeline: Aug 2023 – May 2025
 I was a Software Engineer on JPMorgan Chase’s Personalization & Insights team, working on **backend + data engineering** systems that power data-driven personalization and insights at enterprise scale.
 
 **Headline impact:**
+- Engineered **20+ distributed data pipelines** that process **terabytes of data daily**, serving **85M+ end users**.
 - Enforced a large-scale **data retention policy** impacting **100,000+ customers** using **Terraform, Python, AWS, Spinnaker**.
 - Built a Python application to optimize **EMR** cluster runtimes and detect over-fitted instance types, saving **~$120K/year**.
 - Built a Python application to identify and clean **400+ TB** of **noncurrent S3 versioned data**, saving **~$72K/year**.

@@ -12,7 +12,7 @@ Production logs showed `Site content unavailable… cannot read /var/task/public
 
 **Fix:** `node scripts/prepare-vercel-api-bundle.mjs` (wired as `buildCommand`) copies `public/content` and `public/blog` into `api_bundle/public/`; `vercel.json` sets `includeFiles: "api_bundle/public/**"`; `services/paths.py` reads from the bundle when present. On Vercel, `api/index.py` calls `require_site_content()` at import and `/api/health` reports project count so missing content fails loudly.
 
-**KB source:** `data_ingestion/documents/*.md` is now tracked in git (pipeline scripts stay ignored). Re-index Upstash after merge when Ankit is ready; this PR does not touch the live vector index.
+**KB source:** `data_ingestion/documents/*.md` is now tracked in git (pipeline scripts stay ignored). Re-index Upstash after merge when Ankit is ready; this PR does not touch the live vector index. *(Superseded by PR 32: the knowledge base now goes into every prompt and is bundled into `api_bundle/kb`, so there is no re-index step.)*
 
 ## 2026-12-06: UI click transcript — one shape, no subtitle echo
 

@@ -3,16 +3,20 @@ from services.posts import article_for_slug, drop_other_articles, extract_articl
 
 
 def test_site_blogs_are_the_project_ids_with_a_path_on_this_site():
-    assert site_blog_slugs(get_portfolio()) == ["portfolio", "how-close"]
+    assert site_blog_slugs(get_portfolio()) == ["portfolio", "living-dc", "how-close"]
 
 
 def test_the_real_posts_extract_without_scripts():
     portfolio = get_portfolio()
     voice = article_for_slug(portfolio, "portfolio")
+    living_dc = article_for_slug(portfolio, "living-dc")
     close = article_for_slug(portfolio, "how-close")
     assert voice["title"] == "How I Built a Streaming Voice AI Pipeline End-to-End"
     assert voice["subtitle"].startswith("Real-time speech recognition")
     assert "How I Built How Close" not in voice["body"]
+    assert living_dc["title"] == "How I Built Living DC: Many Public Data Feeds, One 3D Map"
+    assert living_dc["subtitle"].startswith("How I layered live planes")
+    assert "<script" not in living_dc["body"]
     assert close["title"] == "How I Built How Close: One Address, Several Public Datasets"
     assert close["subtitle"].startswith("One address fans out")
     assert "<script" not in voice["body"]

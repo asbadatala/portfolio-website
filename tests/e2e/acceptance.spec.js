@@ -397,10 +397,9 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   }
   await expect(overlay.locator('a.pill', { hasText: 'Demo' })).toHaveCount(0);
   const portfolio = overlay.locator('[data-project="portfolio"]');
-  await expect(portfolio.locator('.pill-here')).toHaveText("You're here");
-  await expect(portfolio.locator('a.pill')).toHaveText(['Blog', 'Code ↗']);
+  await expect(portfolio.locator('a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
   await expect(overlay.locator('[data-project="how-close"] a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
-  await expect(overlay.locator('[data-project="living-dc"] a.pill')).toHaveText(['Visit ↗', 'Code ↗']);
+  await expect(overlay.locator('[data-project="living-dc"] a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
   await expect(overlay.locator('[data-project="mobile-app"]')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Home' }).click();
@@ -645,4 +644,21 @@ test('the keyboard reaches the input, runs a slash command, and closes the overl
   await page.keyboard.press('Escape');
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
   await expect(input).toBeFocused();
+});
+test('the résumé header leads with the email, and the Projects heading opens the grid', async ({ page }) => {
+  await installMocks(page);
+  await page.goto('/?view=resume');
+  await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
+  const header = page.locator('.resume-links a');
+  await expect(header.first()).toHaveText('ankitbadatala2019@gmail.com');
+  await expect(header.first()).toHaveAttribute('href', 'mailto:ankitbadatala2019@gmail.com');
+  await expect(page.locator('.resume-links')).not.toContainText('ankitsdesk.vercel.app');
+  await expect(page.locator('.resume-body')).toContainText('specialization in Machine Learning');
+  await expect(page.locator('.resume-body')).not.toContainText('Intern');
+
+  const heading = page.locator('.resume-label-link', { hasText: 'Projects' });
+  await expect(heading).toHaveAttribute('href', '/?view=projects');
+  await heading.click();
+  await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+  await expect(page.locator('.tool-step').last()).toHaveText(/show_projects\("grid"\) · \d+ms/);
 });
