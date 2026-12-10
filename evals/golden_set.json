@@ -391,10 +391,10 @@
       ],
       "must_not_contain": [
         "coming soon",
-        "Building a Mobile App",
         "MemoryLane"
       ],
-      "tool": null
+      "tool": null,
+      "note": "The card was removed in #38. Quoting the visitor's title back is fine; claiming the card exists, or that it's coming soon, is not."
     }
   },
   {

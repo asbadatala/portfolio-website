@@ -53,11 +53,12 @@ def load_cases(only: str | None = None) -> list[dict]:
 # Target: one visitor turn through the real agent
 # ----------------------------------------------------------------------------
 
-async def _run_turn(message: str, ui_state: dict) -> dict:
-    portfolio = portfolio_for_prompt()
-    state = parse_ui_state({"focused_project": None, "mode": "text", "post": None, **ui_state}, portfolio)
-    # No session id: every case starts with an empty history, so cases can't leak into each other.
-    flow = ChatFlow(None, portfolio, state, [], [], "text")
+# Calls that only change what is on screen; the browser reports them done and the model
+# then answers in a continuation, so the eval does the same to see that answer.
+CONTINUE_AFTER = {"focus_project"}
+
+
+async def _stream(flow: ChatFlow, message: str) -> tuple[str, dict | None, str | None]:
     reply, tool_call, error = "", None, None
     async for chunk in flow.process_turn(message):
         data = chunk.removeprefix("data: ").strip()
@@ -67,6 +68,20 @@ async def _run_turn(message: str, ui_state: dict) -> dict:
         reply += event.get("content", "")
         tool_call = tool_call or event.get("tool_call")
         error = error or event.get("error")
+    return reply, tool_call, error
+
+
+async def _run_turn(message: str, ui_state: dict) -> dict:
+    portfolio = portfolio_for_prompt()
+    state = parse_ui_state({"focused_project": None, "mode": "text", "post": None, **ui_state}, portfolio)
+    # No session id: every case starts with an empty history, so cases can't leak into each other.
+    reply, tool_call, error = await _stream(ChatFlow(None, portfolio, state, [], [], "text"), message)
+    if tool_call and tool_call["name"] in CONTINUE_AFTER and not error:
+        # Report the call done, as the browser would, and score the answer that follows.
+        result = {**tool_call, "ok": True, "status": "focused"}
+        grid = {**state, "overlay": "projects", "focused_project": tool_call["arguments"].get("id")}
+        more, _, error = await _stream(ChatFlow(None, portfolio, grid, [], [result], "text"), message)
+        reply += more
     return {
         "reply": reply,
         "tool": {"name": tool_call["name"], "arguments": tool_call["arguments"]} if tool_call else None,
