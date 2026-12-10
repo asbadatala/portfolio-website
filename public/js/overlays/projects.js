@@ -42,8 +42,9 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 /** @type {Record<string, [string, Record<string, string>][]>} */
 const ICONS = {
   visit: [
-    ['path', { d: 'M14 4h6v6M20 4l-9 9' }],
-    ['path', { d: 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5' }],
+    ['circle', { cx: '12', cy: '12', r: '10' }],
+    ['path', { d: 'M2 12h20' }],
+    ['path', { d: 'M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z' }],
   ],
   demo: [['path', { d: 'M7 4.5v15l12-7.5z' }]],
   blog: [
@@ -62,40 +63,18 @@ const ICONS = {
 };
 
 /**
- * Same site, ignoring a trailing slash. Used to turn the portfolio card's Visit into "You're here".
- * @param {string} href
- * @param {string} site
- */
-function sameSite(href, site) {
-  try {
-    const left = new URL(href);
-    const right = new URL(site);
-    const path = (/** @type {URL} */ value) => value.pathname.replace(/\/$/, '') || '/';
-    return left.origin === right.origin && path(left) === path(right) && left.search === right.search;
-  } catch {
-    return href.replace(/\/$/, '') === site.replace(/\/$/, '');
-  }
-}
-
-/**
  * The pills a card shows, in frame 05's order.
  * A site-path blog opens in the reader. A same-origin video demo reuses that sheet.
- * https Visit, Demo and Code open in a new tab and wear ↗. Visit of this site is "You're here".
+ * https Visit, Demo and Code open in a new tab and wear ↗.
  * @param {Pick<Project, 'id' | 'links'>} project
- * @param {{site?: string | null}} [options]
  * @returns {Pill[]}
  */
-export function projectPills(project, options = {}) {
-  const site = options.site ?? null;
+export function projectPills(project) {
   /** @type {Pill[]} */
   const pills = [];
   for (const [kind, label] of PILLS) {
     const href = project.links[kind];
     if (!href) continue;
-    if (kind === 'visit' && site && sameSite(href, site)) {
-      pills.push({ kind, label: "You're here", here: true });
-      continue;
-    }
     if (kind === 'blog' && isSitePath(href)) {
       pills.push({
         kind,
@@ -176,8 +155,8 @@ function art(project) {
   return tile;
 }
 
-/** @param {Project} project @param {string | null} site */
-function card(project, site) {
+/** @param {Project} project */
+function card(project) {
   const titleId = `project-${project.id}-title`;
   const article = el('article', 'project-card');
   article.dataset.project = project.id;
@@ -188,7 +167,7 @@ function card(project, site) {
   article.append(art(project), el('p', 'project-status', project.status), title);
   article.append(el('p', 'project-description', project.description));
 
-  const pills = projectPills(project, { site });
+  const pills = projectPills(project);
   if (pills.length) {
     const list = el('ul', 'project-pills');
     for (const pill of pills) {
@@ -232,9 +211,34 @@ function card(project, site) {
 export function createProjectsOverlay({ root, content, store, runUiClick, onVideo }) {
   const board = /** @type {HTMLElement} */ (root.querySelector('.projects-board'));
   const grid = /** @type {HTMLElement} */ (root.querySelector('.projects-grid'));
-  const site = content.profile?.links?.site ?? null;
-  grid.replaceChildren(...content.projects.map((project) => card(project, site)));
+  grid.replaceChildren(...content.projects.map((project) => card(project)));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function equalizeCardHeights() {
+    const cards = /** @type {HTMLElement[]} */ ([...grid.querySelectorAll('.project-card')]);
+    for (const node of cards) node.style.minHeight = '';
+    if (cards.length < 2) return;
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
+    if (columns < 2) return;
+    const tallest = Math.max(...cards.map((node) => node.getBoundingClientRect().height));
+    const minHeight = `${Math.ceil(tallest)}px`;
+    for (const node of cards) node.style.minHeight = minHeight;
+  }
+
+  function scheduleEqualize() {
+    requestAnimationFrame(equalizeCardHeights);
+  }
+
+  for (const img of grid.querySelectorAll('img.project-art')) {
+    const image = /** @type {HTMLImageElement} */ (img);
+    if (image.complete) continue;
+    image.addEventListener('load', scheduleEqualize, { once: true });
+  }
+  window.addEventListener('resize', scheduleEqualize);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(scheduleEqualize).observe(grid);
+  }
+  scheduleEqualize();
 
   root.addEventListener('click', (e) => {
     const target = /** @type {HTMLElement} */ (e.target);
@@ -286,6 +290,7 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
       root.setAttribute('data-open', '');
       root.scrollTop = 0;
       board.focus({ preventScroll: true });
+      scheduleEqualize();
     } else if (!open && wasOpen) {
       const hadFocus = root.contains(document.activeElement);
       root.removeAttribute('data-open');

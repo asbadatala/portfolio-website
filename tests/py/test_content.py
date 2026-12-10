@@ -92,37 +92,27 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
     assert "SITE CONTENT (" in prompt
     assert '- Résumé (id "resume"): one page, downloadable as a PDF.' in prompt
     assert (
-        '- How Close (id "how-close") · Live: Search any US address and see the nearest '
-        "of 3,415 data center sites.\n  Links: visit https://howclose.vercel.app; "
+        '- Living DC (id "living-dc") · Live: '
+        "A 3D model of DC with live planes, Metro trains, buses, weather and radar, "
+        "plus 70+ live data sources layered onto it.\n  "
+        "Links: visit https://living-dc.fly.dev; blog /blog/living-dc-many-public-data-feeds-one-3d-map.html; "
+        "code https://github.com/asbadatala/living-dc" in prompt
+    )
+    assert (
+        '- How Close (id "how-close") · Live: US map: enter an address, see the nearest '
+        "of 3,415 data center sites from public registry data.\n  Links: visit https://howclose.vercel.app; "
         "blog /blog/how-close-data-center-proximity.html" in prompt
     )
+    assert prompt.index("Living DC") < prompt.index("How Close")
     assert (
         "Links: visit https://ankitsdesk.vercel.app; blog /content/blog/streaming-voice-ai-pipeline.html; "
         "code https://github.com/asbadatala/portfolio-website" in prompt
     )
-    assert (
-        '- Building a Mobile App (id "mobile-app") · In progress: Coming soon. No details are public yet. '
-        "When asked about it, say it's coming soon, in those words, and add nothing else about it. "
-        "Never tie it to MemoryLane or any other project." in prompt
-    )
+    assert "mobile-app" not in prompt
+    assert "Building a Mobile App" not in prompt
     assert "placeholder" not in prompt.lower()
     assert "[ONE-LINE DESCRIPTION]" not in prompt
-    assert "Links: none yet" in prompt
     assert "linkedin https://www.linkedin.com/in/ankit-badatala/" in prompt
-
-
-def test_voice_prompt_reads_the_mobile_app_project_as_the_card(portfolio):
-    prompt = render("voice_prompt.j2", portfolio)
-    assert (
-        "“The mobile app project” means the site’s mobile-app card. Answer in one sentence: "
-        "“It’s coming soon, and I can’t share details about it.” Don’t give it a name, and don’t mention "
-        "any other project, even if the KNOWLEDGE BASE has one. "
-        "Bring up MemoryLane only when the visitor asks about past or Android work." in prompt
-    )
-    assert (
-        "When you say the mobile app is coming soon, don’t imply a date or timeline "
-        "(no “shortly”, “yet”, “once it’s live”, “in the coming weeks” or “more to share soon”)." in prompt
-    )
 
 
 def test_chat_prompt_gives_each_live_project_its_link(portfolio):
@@ -130,9 +120,10 @@ def test_chat_prompt_gives_each_live_project_its_link(portfolio):
     assert (
         "LIVE LINKS (each project's live site, as a ready-to-paste markdown link):\n"
         "- AI-Powered Portfolio Website: [ankitsdesk.vercel.app](https://ankitsdesk.vercel.app)\n"
+        "- Living DC: [living-dc.fly.dev](https://living-dc.fly.dev)\n"
         "- How Close: [howclose.vercel.app](https://howclose.vercel.app)\n" in prompt
     )
-    assert "- Building a Mobile App:" not in prompt
+    assert "Building a Mobile App" not in prompt
     assert (
         "When the answer is about a project listed under LIVE LINKS, end with one line giving its live link "
         "exactly as written there" in prompt
@@ -140,8 +131,8 @@ def test_chat_prompt_gives_each_live_project_its_link(portfolio):
 
 
 def test_live_links_follow_the_content_file(portfolio):
-    portfolio["projects"][2]["links"]["visit"] = "https://example.com/app/"
-    assert "- Building a Mobile App: [example.com/app](https://example.com/app/)" in render(
+    portfolio["projects"][1]["links"]["visit"] = "https://example.com/dc/"
+    assert "- Living DC: [example.com/dc](https://example.com/dc/)" in render(
         "speaker_prompt.j2", portfolio
     )
 
@@ -150,16 +141,11 @@ def test_voice_prompt_reads_no_markdown_links(portfolio):
     assert "](https://" not in render("voice_prompt.j2", portfolio)
 
 
-def test_chat_prompt_says_coming_soon_and_keeps_memorylane_to_past_work(portfolio):
+def test_chat_prompt_describes_site_content_without_placeholder_wording(portfolio):
     prompt = render("speaker_prompt.j2", portfolio)
-    assert (
-        "\"The mobile app project\" means the site's mobile-app card. Answer in one or two sentences, "
-        "with no bullets and no follow-up offer: it's coming soon, in those words, and no details are public yet. "
-        "Don't mention any other project, even if the KNOWLEDGE BASE has one; "
-        "bring up MemoryLane only when the visitor asks about past or Android work." in prompt
-    )
     assert "never call a card a stand-in, template or example" in prompt
     assert "placeholder" not in prompt.lower()
+    assert "mobile-app" not in prompt
 
 
 def test_voice_prompt_speaks_as_ankits_agent_in_the_third_person(portfolio):
@@ -207,7 +193,8 @@ def test_resume_text_covers_every_section_in_sheet_order(portfolio):
         assert f"- {skill['label']}: {skill['items']}" in text
     for school in resume["education"]:
         assert school["school"] in text
-    assert "ankitsdesk.vercel.app" in text
+    assert portfolio["profile"]["email"] in text
+    assert "U.S. Patent Application No. 19/561,107" in text
 
 
 @pytest.mark.parametrize("template_name", ["speaker_prompt.j2", "voice_prompt.j2"])

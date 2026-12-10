@@ -15,12 +15,15 @@ test('extracts the real posts: an h1 and no script', async ({ page }) => {
     const { extractPost } = await import(spec);
     const voice = extractPost(await (await fetch('/content/blog/streaming-voice-ai-pipeline.html')).text());
     const close = extractPost(await (await fetch('/blog/how-close-data-center-proximity.html')).text());
-    return { voice, close };
+    const livingDc = extractPost(await (await fetch('/blog/living-dc-many-public-data-feeds-one-3d-map.html')).text());
+    return { voice, close, livingDc };
   });
   expect(posts.voice?.title).toBe('How I Built a Streaming Voice AI Pipeline End-to-End');
   expect(posts.voice?.html ?? '').not.toMatch(/<script/i);
   expect(posts.close?.title).toBe('How I Built How Close: One Address, Several Public Datasets');
   expect(posts.close?.subtitle).toContain('One address fans out');
+  expect(posts.livingDc?.title).toBe('How I Built Living DC: Many Public Data Feeds, One 3D Map');
+  expect(posts.livingDc?.subtitle).toContain('pinned and audited bake');
 });
 
 test('nav Projects and a Blog card click show a chip and no click note', async ({ page }) => {
@@ -74,6 +77,29 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
   await expect(page.locator('.tool-step').last()).toHaveText(/open_post\("portfolio"\) · \d+ms/);
   await expect(page.locator('.bubble-agent', { hasText: 'The post is on the desk.' })).toBeVisible();
   await expect(page.locator('.bubble-agent', { hasText: SUBTITLE })).toHaveCount(1);
+});
+
+test('Living DC blog opens from the grid and from a shared post URL', async ({ page }) => {
+  const LIVING_DC_TITLE = 'How I Built Living DC: Many Public Data Feeds, One 3D Map';
+  await page.route('**/projects/*/blog', (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue();
+    return route.fulfill({ path: indexHtml, contentType: 'text/html' });
+  });
+  const api = await installMocks(page);
+  await openHome(page);
+  await page.locator('#chat-input').click();
+  await page.keyboard.type('/work');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-project="living-dc"] a[data-kind="blog"]').click();
+  const reader = page.locator('#reader-overlay');
+  await expect(reader).toHaveAttribute('data-open', '');
+  await expect(reader.locator('.reader-title')).toHaveText(LIVING_DC_TITLE);
+  expect(api.chats).toEqual([]);
+
+  await page.keyboard.press('Escape');
+  await page.goto('/projects/living-dc/blog');
+  await expect(reader).toHaveAttribute('data-open', '');
+  await expect(reader.locator('.reader-title')).toHaveText(LIVING_DC_TITLE);
 });
 
 test('a shared post URL shows the reader, and Back returns through the grid', async ({ page }) => {

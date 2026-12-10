@@ -540,6 +540,34 @@ button {
   letter-spacing: -0.005em;
 }
 
+/* Drawn at the heading's height, hit at 44px: the pad reaches 4px above and below.
+   It keeps the other headings' ink in every state, visited included. */
+.resume-label-link,
+.resume-label-link:link,
+.resume-label-link:visited,
+.resume-label-link:hover,
+.resume-label-link:active {
+  color: var(--ink);
+}
+
+.resume-label-link {
+  position: relative;
+  text-decoration: underline;
+  text-decoration-color: var(--border-input);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.resume-label-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.resume-label-link::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
 .resume-entry + .resume-entry {
   margin-top: 28px;
 }
@@ -828,11 +856,16 @@ button {
 .projects-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: start;
+  align-items: stretch;
   gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.projects-grid > li {
+  display: flex;
+  min-width: 0;
 }
 
 @container desk (min-width: 560px) {
@@ -877,6 +910,10 @@ button {
 }
 
 .project-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
   padding: 16px;
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-card);
@@ -917,6 +954,10 @@ button {
   margin: 10px 0 0;
   font: 400 23px/28px var(--font-display);
   letter-spacing: -0.005em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .project-description {
@@ -924,6 +965,10 @@ button {
   color: var(--text-secondary);
   font-size: 13px;
   line-height: 21px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
 
 /* 36px pills on a 44px row pitch; ::after takes each hit area to 44px without overlapping. */
@@ -931,8 +976,9 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 17px 0 0;
-  padding: 0;
+  align-content: flex-end;
+  margin: auto 0 0;
+  padding: 12px 0 0;
   list-style: none;
 }
 
