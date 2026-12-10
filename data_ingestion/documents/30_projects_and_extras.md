@@ -16,7 +16,7 @@ How Close is Ankit's map application for US addresses. Visitors search an addres
 
 ## Living DC (living-dc.fly.dev)
 
-Living DC is Ankit's 3D interactive model of Washington, DC: a WebGL city with 60+ live data connectors over baked OpenStreetMap and landmark tiles. Metro trains, buses, and city layers run on real-world public data. One Node.js process serves the page, keeps SQLite history, polls feed adapters, and streams updates over SSE. The live app and engineering notes are linked from the portfolio project card.
+Living DC is Ankit's 3D interactive model of Washington, DC: a WebGL city with 60+ live data connectors over baked OpenStreetMap and landmark tiles. Metro trains, buses, and city layers run on real-world public data. One Node.js process serves the page, keeps SQLite history, polls feed adapters, and streams updates over SSE. The live app is at https://living-dc.fly.dev; source is on GitHub.
 
 Tech stack: Node.js, TypeScript, Vite, WebGL, SQLite, SSE; city plug-in under `cities/dc/`.
 
