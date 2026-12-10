@@ -92,6 +92,7 @@ test('enums come from the content file', () => {
     'spotify',
     'portfolio.visit',
     'portfolio.code',
+    'living-dc.visit',
     'living-dc.code',
     'how-close.visit',
     'how-close.code',

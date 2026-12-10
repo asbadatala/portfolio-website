@@ -43,6 +43,14 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
   ]);
   assert.deepEqual(projectPills(livingDc, { site: siteUrl }), [
     {
+      kind: 'visit',
+      label: 'Visit ↗',
+      href: 'https://living-dc.fly.dev',
+      target: 'living-dc.visit',
+      external: true,
+      reader: null,
+    },
+    {
       kind: 'code',
       label: 'Code ↗',
       href: 'https://github.com/asbadatala/living-dc',

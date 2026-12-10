@@ -143,9 +143,10 @@
       "description": "A 3D interactive model of Washington, DC with 60+ live data connectors—Metro trains, buses, and city layers on real-world data.",
       "image": {
         "src": "/objects/projects/living-dc-card.webp",
-        "alt": "Screenshot of Living DC over the National Mall and the U.S. Capitol"
+        "alt": "Living DC 3D view of the Jefferson Memorial on the Tidal Basin"
       },
       "links": {
+        "visit": "https://living-dc.fly.dev",
         "code": "https://github.com/asbadatala/living-dc"
       }
     },
