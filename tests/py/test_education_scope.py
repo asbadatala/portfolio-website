@@ -20,21 +20,20 @@ def test_portfolio_education_is_osu_only():
     education = get_portfolio()["documents"]["resume"]["education"]
     assert len(education) == 1
     assert education[0]["school"] == "Ohio State University"
-    assert "machine learning concentration" in education[0]["degree"].lower()
-    assert "aug 2019" in education[0]["degree"].lower()
+    # Worded as on the Dec 7 PDF; the knowledge base keeps the dates (Aug 2019 – May 2023).
+    assert "specialization in machine learning" in education[0]["degree"].lower()
     blob = json.dumps(education).lower()
     for phrase in FORBIDDEN:
         assert phrase not in blob
 
 
-def test_portfolio_experience_includes_internships():
+def test_portfolio_experience_matches_the_pdf_without_internships():
+    """The sheet follows the one-page PDF: full-time roles only. The internships live in the knowledge base."""
     jobs = get_portfolio()["documents"]["resume"]["experience"]
-    roles = [(j["org"], j["role"], j["dates"]) for j in jobs]
-    assert ("Strategy", "Senior AI Engineer", "May 2025 – Present") in [
-        (j["org"], j["role"], j["dates"]) for j in jobs
+    assert [(j["org"], j["role"]) for j in jobs] == [
+        ("Strategy (formerly MicroStrategy)", "Senior AI Engineer"),
+        ("JPMorgan Chase", "Software Engineer"),
     ]
-    assert any("Information Security Intern" in r[1] for r in roles)
-    assert any("Summer 2022" in r[2] for r in roles)
 
 
 def test_how_close_lists_3415_sites():

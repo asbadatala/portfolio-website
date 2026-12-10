@@ -13,16 +13,27 @@ timeline: May 2025 – Present
 I’m a Senior AI Engineer on Strategy’s Core AI team. My work centers on building **production-grade AI systems**—RAG + multi agentic workflows, low-latency voice inference, and computer vision pipelines—while optimizing for **quality, latency, cost, and enterprise readiness**.
 
 **Headline impact:**
-- Built an enterprise AI product that supports **100GB+** customer uploads and answers questions via a chatbot; helped drive adoption from **0 → 25 companies** (e.g., Cisco, Pfizer) in ~**3 quarters**.
+- Built an **AI-powered GTM platform** that replaced **6 SaaS tools** (Marketo, Salesloft, Cvent), saving **$5M annually**; its trigger-based sales agents drove **3× more prospect meetings** and the **highest prospect registration quarter in company history**, adopted by **500+ employees**.
+- Co-engineered an enterprise AI platform that lets businesses query **200GB+** of structured data in natural language; helped drive adoption from **0 → 25 Fortune 500 companies** (e.g., Cisco, Pfizer) in ~**3 quarters**.
 - Shipped a **Voice AI** feature for Strategy’s mobile app serving **~4,000 DAU**, achieving **< 500ms Time to First Audio (TTFA)** and **8× cost reduction (−87.5%)** through GPU utilization improvements.
-- Led a **global team of 15** to deliver a sketch-to-dashboard computer vision pipeline; trained **RF-DETR** detection (COCO **mAP@0.50:0.95 = 0.55**), built a lightweight **feature extractor + RBF-SVM** classifier (**ROC-AUC 1.0**, **F1 0.984**), and migrated inference from **PyTorch → ONNX Runtime** for deployability.
+- Led a **global team of 15** to deliver a sketch-to-dashboard computer vision pipeline that cut build time from **40 minutes to 2 (20× faster)**, now **U.S. Patent Application No. 19/561,107**; trained **RF-DETR** detection (COCO **mAP@0.50:0.95 = 0.55**), built a lightweight **feature extractor + RBF-SVM** classifier (**ROC-AUC 1.0**, **F1 0.984**), and migrated inference from **PyTorch → ONNX Runtime** for deployability.
 
 ---
 
-## Project 1 — Enterprise AI Product (100GB+ uploads + Chatbot Insights)
+## Project 0 — AI-Powered GTM Platform
+
+What is documented about it (no further detail is in this knowledge base):
+- Replaced **6 SaaS tools** (including Marketo, Salesloft and Cvent), saving **$5M annually**.
+- **Trigger-based sales AI agents** drawing on **25+ live data sources** with CRM integrations; drove **3× more prospect meetings** and the **highest prospect registration quarter in company history**.
+- A **human-in-the-loop** system learns each sales rep’s writing preferences from the edits they make, so the agents keep improving **without fine-tuning**.
+- Ankit led adoption across **500+ employees**, migrating sales and marketing workflows onto the platform.
+
+---
+
+## Project 1 — Enterprise AI Platform (200GB+ structured data, natural-language insights)
 
 ### Problem / Users
-Enterprise customers wanted to **upload large internal datasets (100GB+)** and quickly derive **product / customer insights** through natural language—without needing a data team to manually run queries or build dashboards.
+Enterprise customers wanted to **query large internal datasets (200GB+)** and quickly derive **product / customer insights** through natural language—without needing a data team to manually run queries or build dashboards.
 
 ### What I Owned
 - Designed and implemented **ReAct** + **ReWOO** workflows to improve accuracy across complex tasks.

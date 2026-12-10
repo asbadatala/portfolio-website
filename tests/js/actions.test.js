@@ -320,7 +320,7 @@ test('download fetches the résumé PDF', async () => {
   const { runAction, log } = setup();
   const result = await runAction('download', { id: 'resume' }, { source: 'click' });
   assert.equal(result.ok && result.status, 'started');
-  assert.deepEqual(log.downloads, ['/objects/Ankit_Badatala_Resume.pdf']);
+  assert.deepEqual(log.downloads, ['/objects/Ankit_Badatala_Resume_Dec_7.pdf']);
 });
 
 test('voice starts and ends once, and a failed start is a failed action', async () => {

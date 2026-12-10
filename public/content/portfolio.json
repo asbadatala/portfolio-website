@@ -7,40 +7,47 @@
       "linkedin": "https://www.linkedin.com/in/ankit-badatala/",
       "github": "https://github.com/asbadatala",
       "spotify": "https://open.spotify.com/playlist/37i9dQZF1EId7X707AWDvX"
-    }
+    },
+    "email": "ankitbadatala2019@gmail.com"
   },
   "documents": {
     "resume": {
       "title": "Résumé",
-      "pdf": "/objects/Ankit_Badatala_Resume.pdf",
+      "pdf": "/objects/Ankit_Badatala_Resume_Dec_7.pdf",
       "experience": [
         {
-          "org": "Strategy",
+          "org": "Strategy (formerly MicroStrategy)",
           "role": "Senior AI Engineer",
           "team": "Core AI team",
           "dates": "May 2025 – Present",
           "highlights": [
             {
-              "text": "Co-engineered an enterprise AI product enabling businesses to upload over 100GB of data and use a chatbot to derive product/customer insights.",
+              "text": "Built an AI-powered GTM platform that replaced 6 SaaS tools (Marketo, Salesloft, Cvent), saving $5M annually.",
               "details": [
-                "Architected ReAct and ReWOO frameworks, developed 15+ specialized agents and MCP tool-calling.",
-                "Optimized the RAG pipeline, reducing hallucinations 25% and improving Time to First Token 20%.",
-                "Helped drive adoption of the AI product from 0→25 companies (e.g., Cisco, Pfizer) in 3 quarters."
+                "Designed trigger-based sales AI agents with 25+ live data sources and CRM integrations, driving 3× more prospect meetings and achieving the highest prospect registration quarter in company history.",
+                "Built a human-in-the-loop system that learns each rep’s writing preferences from their edits, continuously improving agents without fine-tuning.",
+                "Led adoption across 500+ employees, migrating sales and marketing workflows onto the new AI platform."
               ]
             },
             {
-              "text": "Built Voice AI for Strategy mobile app serving 4,000 DAU.",
+              "text": "Co-engineered an enterprise AI platform that lets businesses query 200GB+ of structured data in natural language and derive insights.",
               "details": [
-                "Built production-scale, streaming inference on AWS SageMaker to serve a custom Text-to-Speech model with <500ms Time to First Audio.",
-                "Improved GPU utilization and optimized KV cache to achieve 8× cost reduction (−87.5%)."
+                "Architected agent orchestration using ReAct and ReWOO patterns; built 15+ agents with MCP tool calling.",
+                "Optimized a production RAG pipeline, reducing hallucinations by 25% and Time to First Token by 20%.",
+                "Helped drive adoption of the AI product from 0 to 25 Fortune 500 companies (e.g. Cisco, Pfizer) in 3 quarters."
               ]
             },
             {
-              "text": "Led a global team of 15 to build a computer vision pipeline that converts hand-drawn sketches into presentation ready dashboards.",
+              "text": "Built production-scale Voice AI for mobile app serving 4,000 Daily Active Users.",
               "details": [
-                "Trained RF-DETR object detection model achieving COCO mAP@0.50:0.95 = 0.55.",
-                "Built a feature extractor + RBF-SVM binary classifier achieving ROC-AUC 1.0 and F1 0.984",
-                "Automated color extraction from brand logos using MiniBatchKMeans to improve customer personalization."
+                "Designed low-latency streaming inference on AWS SageMaker serving a custom Text-to-Speech model achieving <500ms Time to First Audio.",
+                "Optimized GPU utilization and KV cache management, reducing inference costs by 87.5%."
+              ]
+            },
+            {
+              "text": "Led a global team of 15 to build a computer vision pipeline that turns hand-drawn sketches into dashboards, cutting build time from 40 minutes to 2 (20× faster).",
+              "details": [
+                "Trained an RF-DETR object detection model, developed an RBF-SVM feature classification pipeline, and implemented color extraction using MiniBatchKMeans."
               ]
             }
           ]
@@ -52,43 +59,11 @@
           "dates": "Aug 2023 – May 2025",
           "highlights": [
             {
-              "text": "Architected and deployed a solution to enforce a large scale data retention policy, impacting over 100,000 Chase customers, by using Terraform, Python, AWS, and Spinnaker",
+              "text": "Engineered 20+ distributed data pipelines that process terabytes of data daily, serving 85M+ end users.",
               "details": []
             },
             {
-              "text": "Built a python application to optimize AWS EMR cluster runtimes and pinpoint over-fitted instance types, reducing data processing costs by $120,000 a year",
-              "details": []
-            },
-            {
-              "text": "Built a python application to identify and clean over 400 terabytes of noncurrent version data in AWS S3 buckets, saving $72,000 a year in cloud storage costs",
-              "details": []
-            },
-            {
-              "text": "Orchestrated over 20 ETL pipelines in Control M for processing and storing petabytes of data",
-              "details": []
-            }
-          ]
-        },
-        {
-          "org": "JPMorgan Chase",
-          "role": "Software Engineer Intern",
-          "team": "Personalization and Insights team",
-          "dates": "Summer 2022",
-          "highlights": [
-            {
-              "text": "Software engineering internship on the Personalization and Insights team.",
-              "details": []
-            }
-          ]
-        },
-        {
-          "org": "Strategy",
-          "role": "Information Security Intern",
-          "team": "Information Security",
-          "dates": "May 2021 – Jan 2022",
-          "highlights": [
-            {
-              "text": "Information security internship (formerly MicroStrategy).",
+              "text": "Built a Python application to identify and clean over 400 terabytes of noncurrent S3 object versions, saving $72,000 a year in cloud storage costs.",
               "details": []
             }
           ]
@@ -96,26 +71,54 @@
       ],
       "projects": [
         {
+          "title": "Computer Vision System",
+          "note": "U.S. Patent Application No. 19/561,107",
+          "highlights": [
+            "Invented a sketch-to-dashboard system combining multimodal LLMs and object detection models."
+          ]
+        },
+        {
           "title": "AI-powered Portfolio Website",
           "url": "https://ankitsdesk.vercel.app",
           "highlights": [
-            "Built a RAG-powered chatbot with real-time Voice AI to make my resume interactive. It can accurately answer any career related question, project specifics, and behavioral questions with my true experiences.",
-            "Implemented smart chunking and semantic search with Upstash Vector Database and session memory with Redis to maintain conversation context and reduce hallucination."
+            "Built an AI agent with low-latency Voice AI, prompt caching and tool calling that answers recruiter questions about my experience, grounded in a knowledge base I curated.",
+            "Built a LangSmith evaluation harness with rule-based checks and LLM-as-a-judge to reduce hallucinations."
           ]
         }
       ],
       "skills": [
-        { "label": "LLM", "items": "RAG, multi-agent frameworks (ReAct, ReWOO), prompt engineering, vector search & embeddings" },
-        { "label": "Computer Vision", "items": "Object detection and image classification (YOLO, RF-DETR), hyperparameter optimization" },
-        { "label": "Voice AI", "items": "Speech-to-text, open source Text-to-speech models, ultra low latency streaming" },
-        { "label": "ML Frameworks & Tooling", "items": "PyTorch, TensorFlow, scikit-learn, ONNX, vLLM" },
-        { "label": "Cloud & MLOps", "items": "AWS SageMaker, Terraform, GPU inference optimization" }
+        {
+          "label": "Languages",
+          "items": "Python, TypeScript, SQL, Java"
+        },
+        {
+          "label": "Gen AI",
+          "items": "LLMs, multi-agent frameworks (ReAct, ReWOO), MCP and tool calling, prompt engineering, RAG (vector search, embeddings), Evaluation Frameworks (LangSmith, LLM-as-a-judge)"
+        },
+        {
+          "label": "Computer Vision",
+          "items": "Object detection and image classification (YOLO, RF-DETR), PyTorch, scikit-learn"
+        },
+        {
+          "label": "Voice AI",
+          "items": "Speech-to-text, open-source text-to-speech models, low-latency streaming"
+        },
+        {
+          "label": "ML Infra & Serving",
+          "items": "vLLM, ONNX, AWS SageMaker, streaming inference, GPU utilization & KV cache optimization"
+        },
+        {
+          "label": "Cloud & Data",
+          "items": "AWS (Lambda, S3, EMR, SNS), Terraform, ClickHouse, Control-M"
+        }
       ],
-      "certifications": ["AWS Cloud Practitioner"],
+      "certifications": [
+        "AWS Certified Cloud Practitioner"
+      ],
       "education": [
         {
           "school": "Ohio State University",
-          "degree": "B.S. in Computer Science and Engineering, Machine Learning concentration (Aug 2019 – May 2023)"
+          "degree": "Bachelor of Science in Computer Science and Engineering, specialization in Machine Learning"
         }
       ]
     }

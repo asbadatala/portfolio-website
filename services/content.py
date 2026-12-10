@@ -189,7 +189,9 @@ def resume_text(portfolio: dict) -> str:
     resume = portfolio["documents"]["resume"]
     links = profile.get("links", {})
     lines = [profile["name"], profile["title"]]
-    shown = [_display_url(links[key]) for key in ("site", "linkedin", "github") if links.get(key)]
+    shown = ([profile["email"]] if profile.get("email") else []) + [
+        _display_url(links[key]) for key in ("linkedin", "github") if links.get(key)
+    ]
     if shown:
         lines.append(" · ".join(shown))
 
@@ -210,7 +212,8 @@ def resume_text(portfolio: dict) -> str:
 
     lines.append("PROJECTS")
     for project in resume.get("projects", []):
-        lines.append(f"{project['title']} — {_display_url(project['url'])}")
+        extra = _display_url(project["url"]) if project.get("url") else project.get("note")
+        lines.append(f"{project['title']} — {extra}" if extra else project["title"])
         bullets(project.get("highlights", []))
         lines.append("")
 
