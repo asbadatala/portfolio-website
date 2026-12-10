@@ -16,15 +16,18 @@ test('the shipped content file is valid', () => {
 test('projects follow frame 05 and Ankit’s answers', () => {
   assert.deepEqual(
     portfolio.projects.map((/** @type {any} */ p) => p.id),
-    ['portfolio', 'how-close', 'mobile-app'],
+    ['portfolio', 'living-dc', 'how-close'],
   );
-  const [site, howClose, mobile] = portfolio.projects;
+  const [site, livingDc, howClose] = portfolio.projects;
   assert.equal(site.links.demo, undefined, 'Demo stays hidden until the video exists');
   assert.match(howClose.description, /3,415 data center sites/);
   assert.equal(howClose.links.visit, 'https://howclose.vercel.app');
-  assert.equal(mobile.placeholder, true);
-  assert.equal(mobile.description, 'Coming soon');
-  assert.deepEqual(mobile.links, {});
+  assert.equal(livingDc.links.visit, undefined);
+  assert.equal(livingDc.links.code, 'https://github.com/asbadatala/living-dc');
+  assert.match(livingDc.description, /60\+ live data connectors/);
+  assert.match(livingDc.description, /3D interactive model/);
+  assert.doesNotMatch(livingDc.status, /Living Boston/i);
+  assert.doesNotMatch(livingDc.description, /miniature/i);
 });
 
 test('the résumé keeps the PDF’s figures', () => {
@@ -87,6 +90,7 @@ test('lists the site paths the content points at', () => {
     '/objects/Ankit_Badatala_Resume.pdf',
     '/objects/projects/portfolio-card.webp',
     '/content/blog/streaming-voice-ai-pipeline.html',
+    '/objects/projects/living-dc-card.webp',
     '/objects/projects/how-close-card.webp',
     '/blog/how-close-data-center-proximity.html',
   ]);

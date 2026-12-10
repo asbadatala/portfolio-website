@@ -42,8 +42,9 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 /** @type {Record<string, [string, Record<string, string>][]>} */
 const ICONS = {
   visit: [
-    ['path', { d: 'M14 4h6v6M20 4l-9 9' }],
-    ['path', { d: 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5' }],
+    ['circle', { cx: '12', cy: '12', r: '10' }],
+    ['path', { d: 'M2 12h20' }],
+    ['path', { d: 'M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z' }],
   ],
   demo: [['path', { d: 'M7 4.5v15l12-7.5z' }]],
   blog: [
@@ -236,6 +237,32 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
   grid.replaceChildren(...content.projects.map((project) => card(project, site)));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  function equalizeCardHeights() {
+    const cards = /** @type {HTMLElement[]} */ ([...grid.querySelectorAll('.project-card')]);
+    for (const node of cards) node.style.minHeight = '';
+    if (cards.length < 2) return;
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
+    if (columns < 2) return;
+    const tallest = Math.max(...cards.map((node) => node.getBoundingClientRect().height));
+    const minHeight = `${Math.ceil(tallest)}px`;
+    for (const node of cards) node.style.minHeight = minHeight;
+  }
+
+  function scheduleEqualize() {
+    requestAnimationFrame(equalizeCardHeights);
+  }
+
+  for (const img of grid.querySelectorAll('img.project-art')) {
+    const image = /** @type {HTMLImageElement} */ (img);
+    if (image.complete) continue;
+    image.addEventListener('load', scheduleEqualize, { once: true });
+  }
+  window.addEventListener('resize', scheduleEqualize);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(scheduleEqualize).observe(grid);
+  }
+  scheduleEqualize();
+
   root.addEventListener('click', (e) => {
     const target = /** @type {HTMLElement} */ (e.target);
     const link = /** @type {HTMLAnchorElement | null} */ (target.closest('a.pill'));
@@ -286,6 +313,7 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
       root.setAttribute('data-open', '');
       root.scrollTop = 0;
       board.focus({ preventScroll: true });
+      scheduleEqualize();
     } else if (!open && wasOpen) {
       const hadFocus = root.contains(document.activeElement);
       root.removeAttribute('data-open');

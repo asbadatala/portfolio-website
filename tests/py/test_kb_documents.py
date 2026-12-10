@@ -44,5 +44,8 @@ def test_kb_projects_fixes_agent_count_and_typo():
     assert "15+" in text
     assert "20+" not in text
     assert "3,415" in text
+    assert "Living DC" in text
+    assert "60+" in text
+    assert "Living Boston" not in text
     assert "Nano Banana Pro" in text
     assert "Nan Banana 3 Pro" not in text

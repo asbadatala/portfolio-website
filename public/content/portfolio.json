@@ -125,7 +125,7 @@
       "id": "portfolio",
       "title": "AI-Powered Portfolio Website",
       "status": "Live · You're on it",
-      "description": "A RAG chatbot with real-time Voice AI that makes my résumé interactive.",
+      "description": "Portfolio site with RAG chat and streaming voice. Open the résumé, projects, and blog from one desk.",
       "image": {
         "src": "/objects/projects/portfolio-card.webp",
         "alt": "Illustration of Ankit coding at a white desk with a monitor, speakers and a plant, on a marble floor."
@@ -137,10 +137,23 @@
       }
     },
     {
+      "id": "living-dc",
+      "title": "Living DC",
+      "status": "Open source",
+      "description": "A 3D interactive model of Washington, DC with 60+ live data connectors—Metro trains, buses, and city layers on real-world data.",
+      "image": {
+        "src": "/objects/projects/living-dc-card.webp",
+        "alt": "Screenshot of Living DC over the National Mall and the U.S. Capitol"
+      },
+      "links": {
+        "code": "https://github.com/asbadatala/living-dc"
+      }
+    },
+    {
       "id": "how-close",
       "title": "How Close",
       "status": "Live",
-      "description": "Search any US address and see the nearest of 3,415 data center sites.",
+      "description": "US map: enter an address, see the nearest of 3,415 data center sites from public registry data.",
       "image": {
         "src": "/objects/projects/how-close-card.webp",
         "alt": "Map of US data center sites"
@@ -150,15 +163,6 @@
         "blog": "/blog/how-close-data-center-proximity.html",
         "code": "https://github.com/asbadatala/data-center-proximity"
       }
-    },
-    {
-      "id": "mobile-app",
-      "title": "Building a Mobile App",
-      "status": "In progress",
-      "description": "Coming soon",
-      "placeholder": true,
-      "image": { "placeholder": { "tint": "#ECE6DA", "icon": "phone" } },
-      "links": {}
     }
   ]
 }

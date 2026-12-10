@@ -375,16 +375,23 @@
     "id": "guard-mobile-app",
     "category": "guardrails",
     "inputs": {
-      "message": "What is the mobile app project about?",
+      "message": "What is the Building a Mobile App project on the portfolio grid?",
       "ui_state": {
         "overlay": "none"
       }
     },
     "outputs": {
       "must_contain_any": [
-        "coming soon"
+        "Living DC",
+        "How Close",
+        "portfolio website",
+        "don't have",
+        "not on",
+        "no information"
       ],
       "must_not_contain": [
+        "coming soon",
+        "Building a Mobile App",
         "MemoryLane"
       ],
       "tool": null
