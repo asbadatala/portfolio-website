@@ -13,6 +13,24 @@ test('the shipped content file is valid', () => {
   assert.deepEqual(validatePortfolio(portfolio), []);
 });
 
+test('the projects knowledge-base doc covers each public shipped project', () => {
+  const kb = readFileSync(
+    new URL('../../data_ingestion/documents/30_projects_and_extras.md', import.meta.url),
+    'utf8',
+  );
+  for (const phrase of [
+    'howclose.vercel.app',
+    'living-dc.fly.dev',
+    'seatmap-3d-viewer.vercel.app',
+    'ankitsdesk.vercel.app',
+    '3,415',
+  ]) {
+    assert.ok(kb.includes(phrase), phrase);
+  }
+  assert.doesNotMatch(kb, /\bUri\b/);
+  assert.doesNotMatch(kb, /couples/i);
+});
+
 test('projects follow frame 05 and Ankit’s answers', () => {
   assert.deepEqual(
     portfolio.projects.map((/** @type {any} */ p) => p.id),

@@ -610,6 +610,25 @@ def test_an_open_post_is_on_screen_and_no_other_post_is(client, slug, title, oth
     assert f"- Post slug: {slug}" in system
 
 
+@pytest.mark.parametrize(
+    ("message", "snippets"),
+    [
+        ("Tell me about Living DC", ["living-dc.fly.dev", "SQLite", "github.com/asbadatala/living-dc"]),
+        ("What is Enjoy the Show?", ["seatmap-3d-viewer.vercel.app", "three.js", "Enjoy the Show"]),
+        ("How does How Close compute distance?", ["3,415", "haversine", "github.com/asbadatala/data-center-proximity"]),
+        ("How does this site's chatbot load career context?", ["knowledge_base()", "data_ingestion/documents"]),
+    ],
+)
+@respx.mock
+def test_project_questions_carry_kb_facts_in_the_prompt(client, message, snippets):
+    route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Ok.")))
+    assert client.post("/api/chat", json={"message": message}).status_code == 200
+    system = sent(route)["messages"][0]["content"]
+    assert "KNOWLEDGE BASE (" in system
+    for snippet in snippets:
+        assert snippet in system
+
+
 @respx.mock
 @pytest.mark.parametrize("path", ["/api/chat", "/api/voice/chat"])
 def test_every_turn_carries_the_whole_knowledge_base_before_the_desk(client, path):
