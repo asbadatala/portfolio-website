@@ -14,10 +14,10 @@ FORBIDDEN_EDUCATION = (
 )
 
 
-def test_kb_education_lists_only_osu_with_dates_and_concentration():
+def test_kb_education_lists_only_osu_with_dates_and_specialization():
     text = (DOCS / "00_about_me.md").read_text(encoding="utf-8").lower()
     assert "ohio state university" in text
-    assert "machine learning concentration" in text
+    assert "specialization in machine learning" in text
     assert "august 2019" in text and "may 2023" in text
     for phrase in FORBIDDEN_EDUCATION:
         assert phrase not in text, f"unexpected {phrase!r} in 00_about_me.md"

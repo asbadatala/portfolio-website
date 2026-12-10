@@ -540,6 +540,34 @@ button {
   letter-spacing: -0.005em;
 }
 
+/* Drawn at the heading's height, hit at 44px: the pad reaches 4px above and below.
+   It keeps the other headings' ink in every state, visited included. */
+.resume-label-link,
+.resume-label-link:link,
+.resume-label-link:visited,
+.resume-label-link:hover,
+.resume-label-link:active {
+  color: var(--ink);
+}
+
+.resume-label-link {
+  position: relative;
+  text-decoration: underline;
+  text-decoration-color: var(--border-input);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.resume-label-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.resume-label-link::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
 .resume-entry + .resume-entry {
   margin-top: 28px;
 }

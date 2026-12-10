@@ -29,8 +29,9 @@ test('projects follow frame 05 and Ankit’s answers', () => {
 
 test('the résumé keeps the PDF’s figures', () => {
   const text = JSON.stringify(portfolio.documents.resume);
-  assert.match(text, /\$120,000 a year/);
+  assert.match(text, /saving \$5M annually/);
   assert.match(text, /\$72,000 a year/);
+  assert.match(text, /U\.S\. Patent Application No\. 19\/561,107/);
   assert.doesNotMatch(text, /How Close|192K/);
 });
 
@@ -84,7 +85,7 @@ test('rejects protocol-relative paths that point at another host', () => {
 
 test('lists the site paths the content points at', () => {
   assert.deepEqual(contentSitePaths(portfolio), [
-    '/objects/Ankit_Badatala_Resume.pdf',
+    '/objects/Ankit_Badatala_Resume_Dec_7.pdf',
     '/objects/projects/portfolio-card.webp',
     '/content/blog/streaming-voice-ai-pipeline.html',
     '/blog/how-close-data-center-proximity.html',

@@ -207,7 +207,8 @@ def test_resume_text_covers_every_section_in_sheet_order(portfolio):
         assert f"- {skill['label']}: {skill['items']}" in text
     for school in resume["education"]:
         assert school["school"] in text
-    assert "ankitsdesk.vercel.app" in text
+    assert portfolio["profile"]["email"] in text
+    assert "U.S. Patent Application No. 19/561,107" in text
 
 
 @pytest.mark.parametrize("template_name", ["speaker_prompt.j2", "voice_prompt.j2"])

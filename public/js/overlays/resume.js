@@ -8,7 +8,7 @@
 /** @typedef {ReturnType<CreateActions>['runAction']} RunAction */
 /** @typedef {ReturnType<import('../actions.js').createUiClick>} RunUiClick */
 
-/** Profile links shown as clickable on the sheet; the site link is the page itself. */
+/** Profile links shown as clickable on the sheet, after the email. */
 const SHEET_LINKS = ['linkedin', 'github'];
 
 /**
@@ -33,10 +33,20 @@ function el(tag, className, text) {
   return node;
 }
 
-/** @param {string} label */
-function section(label) {
+/**
+ * @param {string} label
+ * @param {string} [href]  Makes the heading a link, e.g. "Projects" to the projects grid
+ */
+function section(label, href) {
   const node = el('section', 'resume-section');
-  node.append(el('h3', 'resume-label', label));
+  const heading = el('h3', 'resume-label');
+  if (href) {
+    const a = el('a', 'resume-label-link', label);
+    a.href = href;
+    a.dataset.nav = 'projects';
+    heading.append(a);
+  } else heading.textContent = label;
+  node.append(heading);
   return node;
 }
 
@@ -63,6 +73,26 @@ function newTabLink(url) {
   return a;
 }
 
+/**
+ * One résumé project's heading line: its title, then its live link (`url`) or its note,
+ * such as a patent application number, which links to `note_url` when one is set.
+ * @param {{title: string, url?: string, note?: string, note_url?: string}} project
+ */
+function projectLine(project) {
+  const p = el('p', 'resume-line');
+  p.append(el('strong', undefined, project.title));
+  if (project.url) p.append(' — ', newTabLink(project.url));
+  else if (project.note) {
+    const note = el('em', undefined, project.note);
+    if (project.note_url) {
+      const a = newTabLink(project.note_url);
+      a.replaceChildren(note);
+      p.append(' — ', a);
+    } else p.append(' — ', note);
+  }
+  return p;
+}
+
 /** @param {string} lead @param {string | Node} rest */
 function leadLine(lead, rest) {
   const p = el('p', 'resume-line');
@@ -86,9 +116,10 @@ function resumeBody(content) {
     experience.append(entry);
   }
 
-  const projects = section('Projects');
+  // The heading opens the projects grid on the desk, as the Projects button in the pill does.
+  const projects = section('Projects', '/?view=projects');
   for (const project of resume.projects) {
-    projects.append(leadLine(project.title, newTabLink(project.url)), bullets(project.highlights));
+    projects.append(projectLine(project), bullets(project.highlights));
   }
 
   const skills = section('Skills');
@@ -117,7 +148,12 @@ export function createResumeOverlay({ root, content, store, runUiClick }) {
   /** @type {HTMLElement} */ (root.querySelector('.resume-name')).textContent = profile.name;
   /** @type {HTMLElement} */ (root.querySelector('.resume-title')).textContent = profile.title;
   const links = /** @type {HTMLElement} */ (root.querySelector('.resume-links'));
-  links.replaceChildren(newTabLink(profile.links.site));
+  links.replaceChildren();
+  if (profile.email) {
+    const mail = el('a', undefined, profile.email);
+    mail.href = `mailto:${profile.email}`;
+    links.append(mail);
+  }
   for (const key of SHEET_LINKS) {
     const url = profile.links[key];
     if (!url) continue;
@@ -126,12 +162,21 @@ export function createResumeOverlay({ root, content, store, runUiClick }) {
     a.target = '_blank';
     a.rel = 'noopener';
     a.dataset.target = key;
-    links.append(' · ', a);
+    if (links.childNodes.length) links.append(' · ');
+    links.append(a);
   }
   body.replaceChildren(...resumeBody(content));
 
   root.addEventListener('click', (e) => {
     const target = /** @type {HTMLElement} */ (e.target);
+    const nav = /** @type {HTMLAnchorElement | null} */ (target.closest('a[data-nav="projects"]'));
+    if (nav) {
+      // Modified clicks keep the browser's own behaviour (new window, background tab).
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      runUiClick('show_projects', { layout: 'grid' });
+      return;
+    }
     const link = /** @type {HTMLAnchorElement | null} */ (target.closest('a[data-target]'));
     if (link) {
       // Modified clicks keep the browser's own behaviour (new window, background tab).
