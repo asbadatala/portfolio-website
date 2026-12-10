@@ -43,13 +43,15 @@ def test_how_close_lists_3415_sites():
     assert "3,400" not in how_close["description"]
 
 
-def test_living_dc_is_code_only_with_agreed_copy():
+def test_living_dc_has_visit_link_and_agreed_copy():
     living_dc = next(p for p in get_portfolio()["projects"] if p["id"] == "living-dc")
-    assert living_dc["links"] == {"code": "https://github.com/asbadatala/living-dc"}
+    assert living_dc["links"] == {
+        "visit": "https://living-dc.fly.dev",
+        "code": "https://github.com/asbadatala/living-dc",
+    }
     assert "60+" in living_dc["description"]
     assert "miniature" not in living_dc["description"].lower()
     assert "living boston" not in json.dumps(living_dc).lower()
-    assert "visit" not in living_dc["links"]
 
 
 @pytest.mark.parametrize("template_name", ["speaker_prompt.j2", "voice_prompt.j2"])

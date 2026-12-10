@@ -14,9 +14,9 @@ Card copy: US map: enter an address, see the nearest of 3,415 data center sites 
 
 How Close is Ankit's map application for US addresses. Visitors search an address and see distance to nearby data center sites (3,415 in the merged registry) and related public EPA context layers. The live app and engineering notes are linked from the portfolio project card.
 
-## Living DC (github.com/asbadatala/living-dc)
+## Living DC (living-dc.fly.dev)
 
-Living DC is Ankit's 3D interactive model of Washington, DC: a WebGL city with 60+ live data connectors over baked OpenStreetMap and landmark tiles. Metro trains, buses, and city layers run on real-world public data. One Node.js process serves the page, keeps SQLite history, polls feed adapters, and streams updates over SSE. There is no public deployment yet—the portfolio card links to GitHub only.
+Living DC is Ankit's 3D interactive model of Washington, DC: a WebGL city with 60+ live data connectors over baked OpenStreetMap and landmark tiles. Metro trains, buses, and city layers run on real-world public data. One Node.js process serves the page, keeps SQLite history, polls feed adapters, and streams updates over SSE. The live app is at https://living-dc.fly.dev; source is on GitHub.
 
 Tech stack: Node.js, TypeScript, Vite, WebGL, SQLite, SSE; city plug-in under `cities/dc/`.
 

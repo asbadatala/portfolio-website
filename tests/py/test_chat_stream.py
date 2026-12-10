@@ -200,6 +200,7 @@ def test_chat_route_offers_the_page_tools_with_enums_from_the_content(client):
         "spotify",
         "portfolio.visit",
         "portfolio.code",
+        "living-dc.visit",
         "living-dc.code",
         "how-close.visit",
         "how-close.code",

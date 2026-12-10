@@ -34,7 +34,7 @@ def test_validation_matches_the_registry_rules():
     assert validate_call("open_link", {"target": "how-close.visit"}, portfolio) is None
     assert validate_call("open_link", {"target": "mobile-app.visit"}, portfolio) == (
         '"target" must be one of: github, linkedin, spotify, portfolio.visit, '
-        "portfolio.code, living-dc.code, how-close.visit, how-close.code"
+        "portfolio.code, living-dc.visit, living-dc.code, how-close.visit, how-close.code"
     )
     assert validate_call("close_overlay", {"now": "yes"}, portfolio) == 'unexpected argument "now"'
     assert validate_call("open_document", [], portfolio) == "arguments must be an object"

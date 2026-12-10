@@ -94,7 +94,7 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
     assert (
         '- Living DC (id "living-dc") · Open source: '
         "A 3D interactive model of Washington, DC with 60+ live data connectors—Metro trains, buses, and city layers on real-world data.\n  "
-        "Links: code https://github.com/asbadatala/living-dc" in prompt
+        "Links: visit https://living-dc.fly.dev; code https://github.com/asbadatala/living-dc" in prompt
     )
     assert (
         '- How Close (id "how-close") · Live: US map: enter an address, see the nearest '
@@ -118,6 +118,7 @@ def test_chat_prompt_gives_each_live_project_its_link(portfolio):
     assert (
         "LIVE LINKS (each project's live site, as a ready-to-paste markdown link):\n"
         "- AI-Powered Portfolio Website: [ankitsdesk.vercel.app](https://ankitsdesk.vercel.app)\n"
+        "- Living DC: [living-dc.fly.dev](https://living-dc.fly.dev)\n"
         "- How Close: [howclose.vercel.app](https://howclose.vercel.app)\n" in prompt
     )
     assert "Building a Mobile App" not in prompt
