@@ -41,11 +41,15 @@ def test_local_server_serves_the_desk_at_a_post_url(monkeypatch):
     async def get():
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-            return await client.get("/projects/how-close/blog")
+            how_close = await client.get("/projects/how-close/blog")
+            living_dc = await client.get("/projects/living-dc/blog")
+            return how_close, living_dc
 
-    response = asyncio.run(get())
-    assert response.status_code == 200
-    assert 'id="chat-input"' in response.text
+    how_close, living_dc = asyncio.run(get())
+    assert how_close.status_code == 200
+    assert 'id="chat-input"' in how_close.text
+    assert living_dc.status_code == 200
+    assert 'id="chat-input"' in living_dc.text
 
 
 def test_local_server_redirects_the_old_voice_post(monkeypatch):

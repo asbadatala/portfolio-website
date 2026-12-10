@@ -41,9 +41,10 @@ test('projects follow frame 05 and Ankit’s answers', () => {
   assert.match(howClose.description, /3,415 data center sites/);
   assert.equal(howClose.links.visit, 'https://howclose.vercel.app');
   assert.equal(livingDc.links.visit, 'https://living-dc.fly.dev');
+  assert.equal(livingDc.links.blog, '/blog/living-dc-many-public-data-feeds-one-3d-map.html');
   assert.equal(livingDc.links.code, 'https://github.com/asbadatala/living-dc');
-  assert.match(livingDc.description, /60\+ live data connectors/);
-  assert.match(livingDc.description, /3D interactive model/);
+  assert.match(livingDc.description, /pinned and audited bake/);
+  assert.match(livingDc.description, /live planes, trains, buses/);
   assert.doesNotMatch(livingDc.status, /Living Boston/i);
   assert.doesNotMatch(livingDc.description, /miniature/i);
 });
@@ -109,6 +110,7 @@ test('lists the site paths the content points at', () => {
     '/objects/projects/portfolio-card.webp',
     '/content/blog/streaming-voice-ai-pipeline.html',
     '/objects/projects/living-dc-card.webp',
+    '/blog/living-dc-many-public-data-feeds-one-3d-map.html',
     '/objects/projects/how-close-card.webp',
     '/blog/how-close-data-center-proximity.html',
   ]);
