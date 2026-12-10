@@ -35,7 +35,7 @@
     <div class="blog-post-content">
 
       <h2>What I Was Building</h2>
-      <p>Living DC is a 3D miniature of Washington, DC and its Virginia side, driven by public data. Planes fly into Reagan National, the sun and weather follow the real ones, and Metro trains and regional buses come from live transit feeds that need a free API key. The Capitol, the Monument and the Pentagon are modeled as their own buildings. The code is at <a href="https://github.com/asbadatala/living-dc">asbadatala/living-dc</a>.</p>
+      <p>Living DC is a 3D miniature of Washington, DC and its Virginia side, driven by public data. Planes fly into Reagan National, the sun and weather follow the real ones, and Metro trains and regional buses come from live transit feeds (WMATA's need a free API key). The Capitol, the Monument and the Pentagon are modeled as their own buildings. The code is at <a href="https://github.com/asbadatala/living-dc">asbadatala/living-dc</a>.</p>
       <p>It's built on Philip Anderson's open-source Living Boston engine (MIT), and the license keeps his notice next to mine. It isn't deployed publicly yet, so there's no live link in this post.</p>
       <p>I set three goals:</p>
       <ul>
@@ -92,7 +92,7 @@
 
       <h3>Scheduling and Rate Limits</h3>
       <p>Each adapter runs under its own scheduler. Intervals are jittered by about 5%, start-up is staggered with the fastest feeds starting early, and a feed missing a required key stays dormant instead of failing. Cadence follows how fast the thing moves: aircraft every 5 seconds, Metrorail every 12, buses every 15, radar every 4 minutes, weather every 10.</p>
-      <p>The shared HTTP layer sends conditional requests, honors <code>Retry-After</code>, and backs off exponentially from a failure. On top of that I wrote a call budget that Metrorail and Metrobus share: 4 calls a second and 36,000 a day, set under the commonly cited free-tier limits, with a shared pause after a 429 or 503. Without a <code>WMATA_API_KEY</code>, both skip before sending any request.</p>
+      <p>The shared HTTP layer sends conditional requests, honors <code>Retry-After</code>, and backs off exponentially from a failure. On top of that I wrote a call budget that Metrorail and Metrobus share: 4 calls a second and 36,000 a day, set under the commonly cited free-tier limits, with a pause that Metrorail sets after a 429 or 503 and Metrobus also waits out. Without a <code>WMATA_API_KEY</code>, both skip before sending any request.</p>
       <p>Aircraft show a fallback. DC asks adsb.fi for a 25-nautical-mile circle around the city. If that fails, the adapter backs off from 20 seconds up to 10 minutes and asks adsb.lol instead, spaced to stay inside that service's daily allowance without a key. Between fallback polls it reports nothing new, not an error.</p>
 
       <h3>Failure Isolation</h3>
@@ -146,7 +146,7 @@
                                                        ▼
                                dc-release ──▶ pin new file in tiles.env (reviewed PR)</code></pre>
       <p><strong>Pins instead of "latest."</strong> OSM comes from a dated extract with an md5, Overture from one named release, and the GTFS files and 3D scene index are checked by sha256. A download that doesn't match is refused, so a change in the output has a traceable cause.</p>
-      <p><strong>The audit.</strong> <code>tools/bake/audit.py</code> counts building records within 500 m of 11 named places, such as Georgetown, the Mall and Old Town Alexandria, in the published pack and in the new one. A place fails if it moves by more than 5%, and a place I meant to fill must reach a target.</p>
+      <p><strong>The audit.</strong> <code>tools/bake/audit.py</code> counts building records within 500 m of 11 named places, such as Georgetown, the Mall and Navy Yard, in the published pack and in the new one. A place fails if it moves by more than 5%, and a place I meant to fill must reach a target.</p>
       <p>An early full bake failed two checks. The National Mall went from 82 to 88 buildings (7.3%), and the Pentagon had 19 records against a target of 20, because the Pentagon landmark clears generic shells within 250 m. I changed the rule so a place may move by 5% or by 10 buildings, whichever is larger, and set the Pentagon target to 15. I tuned the rule after checking the underlying data (the source holds 33 Pentagon footprints), not to make the number pass. Large places are still held to 5%.</p>
       <p><strong>Why CI.</strong> The <code>dc-bake</code> workflow bakes on a cleaned GitHub runner, audits, and uploads the tar and report. Publishing is opt-in, and a bake that fails the audit never publishes through the bake workflow.</p>
 
