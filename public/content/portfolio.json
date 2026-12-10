@@ -154,11 +154,11 @@
     {
       "id": "living-dc",
       "title": "Living DC",
-      "status": "Open source · Built on Living Boston",
-      "description": "A miniature 3D Washington, DC with Metro trains, buses, and city layers on real open data.",
+      "status": "Open source",
+      "description": "A 3D interactive model of Washington, DC with 60+ live data connectors—Metro trains, buses, and city layers on real-world data.",
       "image": {
         "src": "/objects/projects/living-dc-card.webp",
-        "alt": "Stylized 3D view of Washington, DC from the Living DC poster art"
+        "alt": "Screenshot of Living DC over the National Mall and the U.S. Capitol"
       },
       "links": {
         "code": "https://github.com/asbadatala/living-dc"

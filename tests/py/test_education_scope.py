@@ -43,10 +43,12 @@ def test_how_close_lists_3415_sites():
     assert "3,400" not in how_close["description"]
 
 
-def test_living_dc_is_code_only_with_living_boston_credit():
+def test_living_dc_is_code_only_with_agreed_copy():
     living_dc = next(p for p in get_portfolio()["projects"] if p["id"] == "living-dc")
     assert living_dc["links"] == {"code": "https://github.com/asbadatala/living-dc"}
-    assert "Living Boston" in living_dc["status"]
+    assert "60+" in living_dc["description"]
+    assert "miniature" not in living_dc["description"].lower()
+    assert "living boston" not in json.dumps(living_dc).lower()
     assert "visit" not in living_dc["links"]
 
 

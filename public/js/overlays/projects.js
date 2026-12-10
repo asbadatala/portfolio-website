@@ -42,8 +42,9 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 /** @type {Record<string, [string, Record<string, string>][]>} */
 const ICONS = {
   visit: [
-    ['path', { d: 'M14 4h6v6M20 4l-9 9' }],
-    ['path', { d: 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5' }],
+    ['circle', { cx: '12', cy: '12', r: '10' }],
+    ['path', { d: 'M2 12h20' }],
+    ['path', { d: 'M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z' }],
   ],
   demo: [['path', { d: 'M7 4.5v15l12-7.5z' }]],
   blog: [

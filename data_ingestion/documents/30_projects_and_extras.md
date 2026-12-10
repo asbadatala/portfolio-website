@@ -12,7 +12,7 @@ How Close is Ankit's map application for US addresses. Visitors search an addres
 
 ## Living DC (github.com/asbadatala/living-dc)
 
-Living DC is Ankit's Washington, DC port of the open-source Living Boston engine (MIT; Philip Anderson). It is a WebGL miniature city fed by real public data: baked OpenStreetMap and landmark tiles, city layers, and live Metro rail positions when WMATA credentials are configured. One Node.js process serves the page, keeps SQLite history, polls feed adapters, and streams updates over SSE. The repo credits Living Boston; there is no public deployment yet—the portfolio card links to GitHub only.
+Living DC is Ankit's 3D interactive model of Washington, DC: a WebGL city with 60+ live data connectors over baked OpenStreetMap and landmark tiles. Metro trains, buses, and city layers run on real-world public data. One Node.js process serves the page, keeps SQLite history, polls feed adapters, and streams updates over SSE. There is no public deployment yet—the portfolio card links to GitHub only.
 
 Tech stack: Node.js, TypeScript, Vite, WebGL, SQLite, SSE; city plug-in under `cities/dc/`.
 

@@ -97,8 +97,8 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
         "blog /blog/how-close-data-center-proximity.html" in prompt
     )
     assert (
-        '- Living DC (id "living-dc") · Open source · Built on Living Boston: '
-        "A miniature 3D Washington, DC with Metro trains, buses, and city layers on real open data.\n  "
+        '- Living DC (id "living-dc") · Open source: '
+        "A 3D interactive model of Washington, DC with 60+ live data connectors—Metro trains, buses, and city layers on real-world data.\n  "
         "Links: code https://github.com/asbadatala/living-dc" in prompt
     )
     assert (

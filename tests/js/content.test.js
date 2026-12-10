@@ -24,7 +24,10 @@ test('projects follow frame 05 and Ankit’s answers', () => {
   assert.equal(howClose.links.visit, 'https://howclose.vercel.app');
   assert.equal(livingDc.links.visit, undefined);
   assert.equal(livingDc.links.code, 'https://github.com/asbadatala/living-dc');
-  assert.match(livingDc.status, /Living Boston/);
+  assert.match(livingDc.description, /60\+ live data connectors/);
+  assert.match(livingDc.description, /3D interactive model/);
+  assert.doesNotMatch(livingDc.status, /Living Boston/i);
+  assert.doesNotMatch(livingDc.description, /miniature/i);
   assert.equal(mobile.placeholder, true);
   assert.equal(mobile.description, 'Coming soon');
   assert.deepEqual(mobile.links, {});
