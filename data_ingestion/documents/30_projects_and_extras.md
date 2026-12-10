@@ -18,7 +18,7 @@ Tech stack: Node.js, TypeScript, Vite, WebGL, SQLite, SSE; city plug-in under `c
 
 ## Past Android work — MemoryLane
 
-MemoryLane is a past Android project Ankit worked on. It is separate from the "Building a Mobile App" placeholder card on the portfolio grid, which is coming soon with no public details.
+MemoryLane is a past Android project Ankit worked on. It is not shown as a project card on the portfolio grid.
 
 ## Productivity and tooling notes
 

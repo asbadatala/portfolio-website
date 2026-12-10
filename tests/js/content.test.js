@@ -16,9 +16,9 @@ test('the shipped content file is valid', () => {
 test('projects follow frame 05 and Ankit’s answers', () => {
   assert.deepEqual(
     portfolio.projects.map((/** @type {any} */ p) => p.id),
-    ['portfolio', 'how-close', 'living-dc', 'mobile-app'],
+    ['portfolio', 'living-dc', 'how-close'],
   );
-  const [site, howClose, livingDc, mobile] = portfolio.projects;
+  const [site, livingDc, howClose] = portfolio.projects;
   assert.equal(site.links.demo, undefined, 'Demo stays hidden until the video exists');
   assert.match(howClose.description, /3,415 data center sites/);
   assert.equal(howClose.links.visit, 'https://howclose.vercel.app');
@@ -28,9 +28,6 @@ test('projects follow frame 05 and Ankit’s answers', () => {
   assert.match(livingDc.description, /3D interactive model/);
   assert.doesNotMatch(livingDc.status, /Living Boston/i);
   assert.doesNotMatch(livingDc.description, /miniature/i);
-  assert.equal(mobile.placeholder, true);
-  assert.equal(mobile.description, 'Coming soon');
-  assert.deepEqual(mobile.links, {});
 });
 
 test('the résumé keeps the PDF’s figures', () => {
@@ -58,17 +55,17 @@ test('reports unknown link kinds and non-https URLs', () => {
 
 test('reports unfilled template text', () => {
   const data = copy();
-  data.projects[3].description = '[ONE-LINE DESCRIPTION]';
-  assert.deepEqual(validatePortfolio(data), ['projects[3].description is unfilled template text']);
+  data.projects[2].description = '[ONE-LINE DESCRIPTION]';
+  assert.deepEqual(validatePortfolio(data), ['projects[2].description is unfilled template text']);
 });
 
 test('reports a project with neither an image nor a placeholder', () => {
   const data = copy();
-  data.projects[3].image = {};
-  delete data.projects[3].title;
+  data.projects[2].image = {};
+  delete data.projects[2].title;
   assert.deepEqual(validatePortfolio(data), [
-    'projects[3].title must be a non-empty string',
-    'projects[3].image needs either src and alt, or a placeholder',
+    'projects[2].title must be a non-empty string',
+    'projects[2].image needs either src and alt, or a placeholder',
   ]);
 });
 
@@ -93,8 +90,8 @@ test('lists the site paths the content points at', () => {
     '/objects/Ankit_Badatala_Resume.pdf',
     '/objects/projects/portfolio-card.webp',
     '/content/blog/streaming-voice-ai-pipeline.html',
+    '/objects/projects/living-dc-card.webp',
     '/objects/projects/how-close-card.webp',
     '/blog/how-close-data-center-proximity.html',
-    '/objects/projects/living-dc-card.webp',
   ]);
 });

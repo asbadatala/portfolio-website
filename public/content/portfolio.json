@@ -137,21 +137,6 @@
       }
     },
     {
-      "id": "how-close",
-      "title": "How Close",
-      "status": "Live",
-      "description": "Search any US address and see the nearest of 3,415 data center sites.",
-      "image": {
-        "src": "/objects/projects/how-close-card.webp",
-        "alt": "Map of US data center sites"
-      },
-      "links": {
-        "visit": "https://howclose.vercel.app",
-        "blog": "/blog/how-close-data-center-proximity.html",
-        "code": "https://github.com/asbadatala/data-center-proximity"
-      }
-    },
-    {
       "id": "living-dc",
       "title": "Living DC",
       "status": "Open source",
@@ -165,13 +150,19 @@
       }
     },
     {
-      "id": "mobile-app",
-      "title": "Building a Mobile App",
-      "status": "In progress",
-      "description": "Coming soon",
-      "placeholder": true,
-      "image": { "placeholder": { "tint": "#ECE6DA", "icon": "phone" } },
-      "links": {}
+      "id": "how-close",
+      "title": "How Close",
+      "status": "Live",
+      "description": "Search any US address and see the nearest of 3,415 data center sites.",
+      "image": {
+        "src": "/objects/projects/how-close-card.webp",
+        "alt": "Map of US data center sites"
+      },
+      "links": {
+        "visit": "https://howclose.vercel.app",
+        "blog": "/blog/how-close-data-center-proximity.html",
+        "code": "https://github.com/asbadatala/data-center-proximity"
+      }
     }
   ]
 }

@@ -6,7 +6,7 @@ import { projectPills } from '../../public/js/overlays/projects.js';
 import { linkTargets } from '../../public/js/actions.js';
 
 const content = JSON.parse(readFileSync(new URL('../../public/content/portfolio.json', import.meta.url), 'utf8'));
-const [site, howClose, livingDc, mobile] = content.projects;
+const [site, livingDc, howClose] = content.projects;
 
 test('a card shows only the pills its project has, in frame 05’s order', () => {
   const siteUrl = content.profile.links.site;
@@ -51,7 +51,6 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
       reader: null,
     },
   ]);
-  assert.deepEqual(projectPills(mobile), []);
   assert.deepEqual(projectPills({ id: 'x', links: { code: '/c', demo: '/d', visit: '/v', blog: '/b' } }).map((p) => p.kind), [
     'visit',
     'demo',
@@ -78,8 +77,7 @@ test('every external pill is a target the registry accepts', () => {
   }
 });
 
-test('the mobile-app card says coming soon and never shows the word placeholder', () => {
-  assert.equal(mobile.description, 'Coming soon');
+test('project cards never show the word placeholder', () => {
   for (const project of content.projects) {
     const shown = [project.title, project.status, project.description, ...projectPills(project).map((p) => p.label)];
     assert.doesNotMatch(shown.join(' '), /placeholder/i);

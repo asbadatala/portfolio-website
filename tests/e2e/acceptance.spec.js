@@ -401,11 +401,29 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   await expect(portfolio.locator('a.pill')).toHaveText(['Blog', 'Code ↗']);
   await expect(overlay.locator('[data-project="how-close"] a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
   await expect(overlay.locator('[data-project="living-dc"] a.pill')).toHaveText(['Code ↗']);
-  await expect(overlay.locator('[data-project="mobile-app"] a.pill')).toHaveCount(0);
+  await expect(overlay.locator('[data-project="mobile-app"]')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Home' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
   await expect(overlay).not.toHaveAttribute('data-open', '');
+});
+
+test('project cards share equal height at phone and desktop widths', async ({ page }) => {
+  await installMocks(page);
+  await openHome(page);
+  await page.locator('#chat-input').click();
+  await page.keyboard.type('/work');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const heights = await page.locator('#projects-overlay .project-card').evaluateAll((cards) =>
+      cards.map((card) => Math.round(card.getBoundingClientRect().height)),
+    );
+    expect(heights.length).toBe(3);
+    expect(new Set(heights).size).toBe(1);
+  }
 });
 
 test('clicking a project pill, then “tell me more about this one”, is about that project', async ({ page }) => {
