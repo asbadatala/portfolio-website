@@ -237,6 +237,30 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
   grid.replaceChildren(...content.projects.map((project) => card(project, site)));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+  function equalizeCardHeights() {
+    const cards = /** @type {HTMLElement[]} */ ([...grid.querySelectorAll('.project-card')]);
+    for (const node of cards) node.style.minHeight = '';
+    if (cards.length < 2) return;
+    const tallest = Math.max(...cards.map((node) => node.getBoundingClientRect().height));
+    const minHeight = `${Math.ceil(tallest)}px`;
+    for (const node of cards) node.style.minHeight = minHeight;
+  }
+
+  function scheduleEqualize() {
+    requestAnimationFrame(equalizeCardHeights);
+  }
+
+  for (const img of grid.querySelectorAll('img.project-art')) {
+    const image = /** @type {HTMLImageElement} */ (img);
+    if (image.complete) continue;
+    image.addEventListener('load', scheduleEqualize, { once: true });
+  }
+  window.addEventListener('resize', scheduleEqualize);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(scheduleEqualize).observe(grid);
+  }
+  scheduleEqualize();
+
   root.addEventListener('click', (e) => {
     const target = /** @type {HTMLElement} */ (e.target);
     const link = /** @type {HTMLAnchorElement | null} */ (target.closest('a.pill'));
@@ -287,6 +311,7 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
       root.setAttribute('data-open', '');
       root.scrollTop = 0;
       board.focus({ preventScroll: true });
+      scheduleEqualize();
     } else if (!open && wasOpen) {
       const hadFocus = root.contains(document.activeElement);
       root.removeAttribute('data-open');

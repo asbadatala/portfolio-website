@@ -926,6 +926,10 @@ button {
   margin: 10px 0 0;
   font: 400 23px/28px var(--font-display);
   letter-spacing: -0.005em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .project-description {
@@ -945,8 +949,10 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  align-content: flex-end;
   margin: auto 0 0;
   padding: 17px 0 0;
+  min-height: calc(44px * 2 + 8px);
   list-style: none;
 }
 
