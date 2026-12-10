@@ -67,7 +67,7 @@
       <p>The key insight: <strong>the browser is the orchestrator</strong>. It connects directly to Deepgram's WebSocket APIs for both speech-to-text (Flux) and text-to-speech (Aura). Vercel only handles two short-lived HTTP requests:</p>
       <ol>
         <li><strong>Token endpoint</strong>—mints a short-lived Deepgram API key (60s TTL) so the real key never touches the browser</li>
-        <li><strong>LLM endpoint</strong>—receives the transcript, streams back response text via a RAG-augmented pipeline</li>
+        <li><strong>LLM endpoint</strong>—receives the transcript, streams back response text grounded in my knowledge base (originally retrieved from a vector database; see the December update below)</li>
       </ol>
 
       <p>This sidesteps the "Vercel can't do WebSockets" problem entirely. The client maintains the real-time connections; the server just does quick request-response work. It also means my infrastructure costs stay near zero. Vercel handles the scaling, and I'm only paying for API calls.</p>
@@ -182,6 +182,46 @@
       <p>The audio queue could grow unbounded if chunks arrived faster than they were played. Not a problem for short interactions, but noticeable in 10+ minute sessions.</p>
 
       <p><strong>Fix:</strong> Prune the queue when chunks complete playback. Each <code>AudioBufferSourceNode</code> has an <code>onended</code> callback which is used to remove the chunk from tracking.</p>
+
+      <h2>Update (December 2026): Dropping Retrieval, Adding Evals</h2>
+      <p>The LLM endpoint originally used RAG: embed the question, pull the four closest chunks from Upstash Vector, and put them in the prompt. It worked, but two things kept biting me. Retrieval sometimes missed the section that had the answer, and every edit to my knowledge base meant re-indexing, which left old chunks behind.</p>
+
+      <p>The fix started with measuring. I wrote an <strong>eval set</strong>: 23 golden questions with the facts each answer must contain or must not contain, the tool call it should make ("Open up his LinkedIn" must call <code>open_link("linkedin")</code>), and a rubric for the open-ended ones. A small runner sends each question through the real agent and scores it with string checks plus an <strong>LLM judge</strong>, and records every run as an experiment in <strong>LangSmith</strong> so I can compare versions side by side.</p>
+
+      <p>The baseline showed the problem plainly: asked where I interned, the RAG version said it didn't know, in every run, because the internship section never ranked in the top four.</p>
+
+      <p>My whole knowledge base is about 9,300 tokens. That is small enough to just send all of it, every time. So the endpoint no longer retrieves anything: the prompt carries every document, the site content, and whatever the visitor has open (the full résumé or blog post).</p>
+
+      <p>Sending 11,000 tokens per message sounds expensive, which is where <strong>prompt caching</strong> comes in. OpenAI reuses the work for any prefix it has seen recently, so I reordered the prompt: rules, site content, knowledge base and tool rules first, identical for every visitor; what's on screen and the chat history last. The second request reported 11,353 of its tokens read from the cache. Anything that changes per request has to stay below that line, or the cache stops matching.</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Golden set, 3 runs per question</th>
+            <th style="text-align: right;">RAG</th>
+            <th style="text-align: right;">Whole knowledge base</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Runs passing every check</td>
+            <td style="text-align: right;">65 / 69</td>
+            <td style="text-align: right;">69 / 69</td>
+          </tr>
+          <tr>
+            <td>Median time to first token (text)</td>
+            <td style="text-align: right;">1,234ms</td>
+            <td style="text-align: right;">833ms</td>
+          </tr>
+          <tr>
+            <td>Median time to first token (voice)</td>
+            <td style="text-align: right;">1,125ms</td>
+            <td style="text-align: right;">781ms</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>It was faster too: the embedding call and vector query that ran before every answer took a median of about 520ms on their own, and now they're gone. RAG is still the right tool once a knowledge base outgrows the prompt. Mine hasn't, and the evals made that a measured decision rather than a guess.</p>
 
       <h2>What I'd Improve Next</h2>
       <p>The current implementation works, but there's room to grow:</p>

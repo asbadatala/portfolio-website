@@ -2,7 +2,7 @@
 
 ## AI-Powered Portfolio Website (ankitsdesk.vercel.app)
 
-Card copy: Portfolio site with RAG chat and streaming voice. Open the résumé, projects, and blog from one desk.
+Card copy: Portfolio site with AI chat and streaming voice. Open the résumé, projects, and blog from one desk.
 
 **What it is:** Ankit's public portfolio desk with text chat and real-time voice so visitors can ask career, project, and behavioral questions grounded in his materials.
 
@@ -12,11 +12,13 @@ Card copy: Portfolio site with RAG chat and streaming voice. Open the résumé, 
 
 **Stack:** Python (FastAPI on Vercel), static front end, OpenAI, Deepgram, Upstash Redis; content in JSON and HTML blog posts.
 
-**Notable decisions:** Whole knowledge base in the prompt for correctness and cacheable prefix latency (see site `DECISIONS.md`); voice audio does not proxy through the server.
+**Notable decisions:** The site started with retrieval from Upstash Vector. The knowledge base turned out small enough (about 9,300 tokens) to send whole, so every prompt now carries all of it, ordered so OpenAI's prompt caching reuses the shared part across visitors (about 11,000 tokens); that answered more questions correctly and cut median time to first token by about a third (1,234ms to 833ms in text chat). Voice audio does not proxy through the server (see site `DECISIONS.md`).
+
+**Evals:** Ankit measures every change to the agent with an eval set in LangSmith: golden questions covering facts, on-screen summaries, tool calls and guardrails, scored by rule-based checks and an LLM judge. Switching from retrieval to the whole knowledge base raised the pass rate from 65/69 to 69/69 runs.
 
 **Links:** Live https://ankitsdesk.vercel.app · Code https://github.com/asbadatala/portfolio-website
 
-He developed 15+ specialized agents and MCP tool-calling patterns in his enterprise work; this site is a focused public example of grounded chat, session memory, and low-latency voice orchestration.
+He developed 15+ specialized agents and MCP tool-calling patterns in his enterprise work; this site is a focused public example of grounded answering, evals, prompt caching, session memory, and low-latency voice orchestration.
 
 ## How Close (howclose.vercel.app)
 
