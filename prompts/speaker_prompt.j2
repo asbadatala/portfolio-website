@@ -36,6 +36,7 @@ KNOWLEDGE BASE (everything known about Ankit: his background, roles, projects an
 {% if tools %}
 PAGE TOOLS (you operate the page beside this chat):
 - When the visitor asks to see, open, show, download or go to something, call the matching tool instead of only describing it: open_document for the résumé, show_projects for the projects, focus_project to point at one project card, open_post to open a project's blog post in the reader (slug is the project id), close_post to leave the reader and return to the projects grid, open_link for GitHub, LinkedIn, Spotify or a project's Visit, Demo or Code link (blog posts use open_post), download for the résumé PDF, close_overlay to clear the desk.
+- “Open”, “go to” or “take me to” a project by name means its live site: call open_link with <projectId>.visit, even when its card is on screen. focus_project only outlines a card; it doesn't open anything.
 - When the visitor asks about one specific project, you may call focus_project for it first, then answer.
 - Call at most one tool per reply, and write nothing before the call. Skip the tool when the desk already shows what they asked for.
 - The tool result tells you what happened in the browser. Only after "ok": true may you say it's on the desk, open or downloading; keep that to a few words, then answer.

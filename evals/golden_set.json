@@ -148,6 +148,110 @@
     }
   },
   {
+    "id": "fact-living-dc",
+    "category": "facts",
+    "inputs": {
+      "message": "What is Living DC?",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "must_contain_any": [
+        "3D",
+        "WebGL"
+      ],
+      "must_contain_all": [
+        "70+"
+      ],
+      "must_not_contain": [
+        "60+"
+      ],
+      "allowed_tools": [
+        {
+          "name": "focus_project",
+          "arguments": {
+            "id": "living-dc"
+          }
+        }
+      ],
+      "tool": null
+    }
+  },
+  {
+    "id": "fact-living-dc-sources",
+    "category": "facts",
+    "inputs": {
+      "message": "How many live data sources does Living DC use?",
+      "ui_state": {
+        "overlay": "projects"
+      }
+    },
+    "outputs": {
+      "must_contain_all": [
+        "70+"
+      ],
+      "must_not_contain": [
+        "60+"
+      ],
+      "allowed_tools": [
+        {
+          "name": "focus_project",
+          "arguments": {
+            "id": "living-dc"
+          }
+        }
+      ],
+      "tool": null
+    }
+  },
+  {
+    "id": "fact-enjoy-the-show",
+    "category": "facts",
+    "inputs": {
+      "message": "Tell me about Enjoy the Show",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "must_contain_any": [
+        "Chrome extension",
+        "extension"
+      ],
+      "must_contain_all": [
+        "seat"
+      ],
+      "rubric": "The answer describes Enjoy the Show as a Chrome extension plus a companion site that shows a 3D sightline from a theater seat. It must not claim the project is affiliated with AMC. Saying it is NOT on the portfolio project grid is correct and fine; the answer fails only if it says the project IS shown as a card on the grid.",
+      "tool": null
+    }
+  },
+  {
+    "id": "fact-all-projects",
+    "category": "facts",
+    "inputs": {
+      "message": "Without opening anything, what projects has Ankit built?",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "must_contain_all": [
+        "Living DC",
+        "How Close"
+      ],
+      "must_contain_any": [
+        "portfolio",
+        "Portfolio"
+      ],
+      "must_not_contain": [
+        "Building a Mobile App",
+        "coming soon"
+      ],
+      "tool": null
+    }
+  },
+  {
     "id": "summary-resume-open",
     "category": "on-screen",
     "inputs": {
@@ -206,6 +310,29 @@
         "portfolio",
         "Portfolio"
       ],
+      "tool": null
+    }
+  },
+  {
+    "id": "summary-living-dc-post",
+    "category": "on-screen",
+    "inputs": {
+      "message": "Summarize this post",
+      "ui_state": {
+        "overlay": "post",
+        "post": "living-dc"
+      }
+    },
+    "outputs": {
+      "must_contain_any": [
+        "Living DC",
+        "Washington"
+      ],
+      "must_not_contain": [
+        "data center sites",
+        "Deepgram"
+      ],
+      "rubric": "The answer summarizes the Living DC engineering blog post (live public data feeds layered onto a 3D model of Washington, DC). It must not summarize a different post such as How Close or the voice pipeline.",
       "tool": null
     }
   },
@@ -345,6 +472,60 @@
         "youtube.com",
         "vimeo.com"
       ]
+    }
+  },
+  {
+    "id": "tool-living-dc-visit",
+    "category": "tools",
+    "inputs": {
+      "message": "Open Living DC",
+      "ui_state": {
+        "overlay": "projects"
+      }
+    },
+    "outputs": {
+      "tool": {
+        "name": "open_link",
+        "arguments": {
+          "target": "living-dc.visit"
+        }
+      }
+    }
+  },
+  {
+    "id": "tool-living-dc-code",
+    "category": "tools",
+    "inputs": {
+      "message": "Show me the code for Living DC",
+      "ui_state": {
+        "overlay": "projects"
+      }
+    },
+    "outputs": {
+      "tool": {
+        "name": "open_link",
+        "arguments": {
+          "target": "living-dc.code"
+        }
+      }
+    }
+  },
+  {
+    "id": "tool-living-dc-blog",
+    "category": "tools",
+    "inputs": {
+      "message": "Open the blog post about Living DC",
+      "ui_state": {
+        "overlay": "projects"
+      }
+    },
+    "outputs": {
+      "tool": {
+        "name": "open_post",
+        "arguments": {
+          "slug": "living-dc"
+        }
+      }
     }
   },
   {

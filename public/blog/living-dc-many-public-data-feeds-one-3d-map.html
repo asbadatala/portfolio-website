@@ -110,7 +110,7 @@
       <p>I also added DC's own layers: runway lights, approach strobes and threshold markings at Reagan National, drawn from thresholds in <code>city.json</code>, and glowing road-speed ribbons that appear when a traffic key is set.</p>
 
       <h2>Feeds That Work Anywhere</h2>
-      <p>DC started with a little over 20 feeds. Another 41 had been written with Boston's box, airport or counties hard-coded. I generalized them, moved them into the shared adapter folder, and fed the place-specific values from an optional <code>areas</code> block in <code>city.json</code>. A feed whose setting is missing stays empty, so a city never shows another place's data. DC loads 60+ feeds, some of which wait for a free key, and <code>tests/shared-feeds.test.ts</code> keeps Boston's values out of shared code.</p>
+      <p>DC started with a little over 20 feeds. Another 41 had been written with Boston's box, airport or counties hard-coded. I generalized them, moved them into the shared adapter folder, and fed the place-specific values from an optional <code>areas</code> block in <code>city.json</code>. A feed whose setting is missing stays empty, so a city never shows another place's data. DC now loads 70+ feeds, some of which wait for a free key, and <code>tests/shared-feeds.test.ts</code> keeps Boston's values out of shared code.</p>
       <p>Events had a sharper version of the problem. The venue matcher snapped any listing that named a known venue onto that venue's point, so a DC event matching a Boston alias would have landed in Boston. I fixed it so a listing snaps to a venue inside the city's bounds and within 2 km of its own point. Boston's matches were identical before and after across 748 probes in a one-off comparison.</p>
 
       <h2>Live Transit</h2>
