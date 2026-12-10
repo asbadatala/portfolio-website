@@ -24,6 +24,10 @@ test('projects follow frame 05 and Ankit’s answers', () => {
   assert.equal(howClose.links.visit, 'https://howclose.vercel.app');
   assert.equal(livingDc.links.visit, 'https://living-dc.fly.dev');
   assert.equal(livingDc.links.code, 'https://github.com/asbadatala/living-dc');
+  assert.equal(
+    livingDc.image.alt,
+    'Living DC 3D view of the Jefferson Memorial on the Tidal Basin',
+  );
   assert.match(livingDc.description, /60\+ live data connectors/);
   assert.match(livingDc.description, /3D interactive model/);
   assert.doesNotMatch(livingDc.status, /Living Boston/i);

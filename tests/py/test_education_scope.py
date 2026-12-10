@@ -49,6 +49,9 @@ def test_living_dc_has_visit_link_and_agreed_copy():
         "visit": "https://living-dc.fly.dev",
         "code": "https://github.com/asbadatala/living-dc",
     }
+    assert living_dc["image"]["alt"] == (
+        "Living DC 3D view of the Jefferson Memorial on the Tidal Basin"
+    )
     assert "60+" in living_dc["description"]
     assert "miniature" not in living_dc["description"].lower()
     assert "living boston" not in json.dumps(living_dc).lower()
