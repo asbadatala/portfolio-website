@@ -51,6 +51,13 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
       reader: null,
     },
     {
+      kind: 'blog',
+      label: 'Blog',
+      href: '/projects/living-dc/blog',
+      external: false,
+      reader: 'post',
+    },
+    {
       kind: 'code',
       label: 'Code ↗',
       href: 'https://github.com/asbadatala/living-dc',
