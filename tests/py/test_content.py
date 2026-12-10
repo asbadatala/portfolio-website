@@ -92,9 +92,9 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
     assert "SITE CONTENT (" in prompt
     assert '- Résumé (id "resume"): one page, downloadable as a PDF.' in prompt
     assert (
-        '- Living DC (id "living-dc") · Open source: '
-        "How I layered live planes, trains, buses, weather and radar onto one baked 3D model of DC, "
-        "with a pinned and audited bake underneath.\n  "
+        '- Living DC (id "living-dc") · Live: '
+        "A 3D model of DC with live planes, Metro trains, buses, weather and radar, "
+        "plus 70+ live data sources layered onto it.\n  "
         "Links: visit https://living-dc.fly.dev; blog /blog/living-dc-many-public-data-feeds-one-3d-map.html; "
         "code https://github.com/asbadatala/living-dc" in prompt
     )

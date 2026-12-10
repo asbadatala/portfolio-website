@@ -139,8 +139,8 @@
     {
       "id": "living-dc",
       "title": "Living DC",
-      "status": "Open source",
-      "description": "How I layered live planes, trains, buses, weather and radar onto one baked 3D model of DC, with a pinned and audited bake underneath.",
+      "status": "Live",
+      "description": "A 3D model of DC with live planes, Metro trains, buses, weather and radar, plus 70+ live data sources layered onto it.",
       "image": {
         "src": "/objects/projects/living-dc-card.webp",
         "alt": "Living DC 3D view of the Jefferson Memorial on the Tidal Basin"

@@ -63,40 +63,18 @@ const ICONS = {
 };
 
 /**
- * Same site, ignoring a trailing slash. Used to turn the portfolio card's Visit into "You're here".
- * @param {string} href
- * @param {string} site
- */
-function sameSite(href, site) {
-  try {
-    const left = new URL(href);
-    const right = new URL(site);
-    const path = (/** @type {URL} */ value) => value.pathname.replace(/\/$/, '') || '/';
-    return left.origin === right.origin && path(left) === path(right) && left.search === right.search;
-  } catch {
-    return href.replace(/\/$/, '') === site.replace(/\/$/, '');
-  }
-}
-
-/**
  * The pills a card shows, in frame 05's order.
  * A site-path blog opens in the reader. A same-origin video demo reuses that sheet.
- * https Visit, Demo and Code open in a new tab and wear ↗. Visit of this site is "You're here".
+ * https Visit, Demo and Code open in a new tab and wear ↗.
  * @param {Pick<Project, 'id' | 'links'>} project
- * @param {{site?: string | null}} [options]
  * @returns {Pill[]}
  */
-export function projectPills(project, options = {}) {
-  const site = options.site ?? null;
+export function projectPills(project) {
   /** @type {Pill[]} */
   const pills = [];
   for (const [kind, label] of PILLS) {
     const href = project.links[kind];
     if (!href) continue;
-    if (kind === 'visit' && site && sameSite(href, site)) {
-      pills.push({ kind, label: "You're here", here: true });
-      continue;
-    }
     if (kind === 'blog' && isSitePath(href)) {
       pills.push({
         kind,
@@ -177,8 +155,8 @@ function art(project) {
   return tile;
 }
 
-/** @param {Project} project @param {string | null} site */
-function card(project, site) {
+/** @param {Project} project */
+function card(project) {
   const titleId = `project-${project.id}-title`;
   const article = el('article', 'project-card');
   article.dataset.project = project.id;
@@ -189,7 +167,7 @@ function card(project, site) {
   article.append(art(project), el('p', 'project-status', project.status), title);
   article.append(el('p', 'project-description', project.description));
 
-  const pills = projectPills(project, { site });
+  const pills = projectPills(project);
   if (pills.length) {
     const list = el('ul', 'project-pills');
     for (const pill of pills) {
@@ -233,8 +211,7 @@ function card(project, site) {
 export function createProjectsOverlay({ root, content, store, runUiClick, onVideo }) {
   const board = /** @type {HTMLElement} */ (root.querySelector('.projects-board'));
   const grid = /** @type {HTMLElement} */ (root.querySelector('.projects-grid'));
-  const site = content.profile?.links?.site ?? null;
-  grid.replaceChildren(...content.projects.map((project) => card(project, site)));
+  grid.replaceChildren(...content.projects.map((project) => card(project)));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function equalizeCardHeights() {
