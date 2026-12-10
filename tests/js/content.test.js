@@ -43,8 +43,9 @@ test('projects follow frame 05 and Ankit’s answers', () => {
   assert.equal(livingDc.links.visit, 'https://living-dc.fly.dev');
   assert.equal(livingDc.links.blog, '/blog/living-dc-many-public-data-feeds-one-3d-map.html');
   assert.equal(livingDc.links.code, 'https://github.com/asbadatala/living-dc');
-  assert.match(livingDc.description, /pinned and audited bake/);
-  assert.match(livingDc.description, /live planes, trains, buses/);
+  assert.equal(livingDc.status, 'Live');
+  assert.match(livingDc.description, /70\+ live data sources/);
+  assert.match(livingDc.description, /Metro trains, buses, weather and radar/);
   assert.doesNotMatch(livingDc.status, /Living Boston/i);
   assert.doesNotMatch(livingDc.description, /miniature/i);
 });
