@@ -937,7 +937,6 @@ button {
   color: var(--text-secondary);
   font-size: 13px;
   line-height: 21px;
-  flex: 1 1 auto;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -951,8 +950,7 @@ button {
   gap: 8px;
   align-content: flex-end;
   margin: auto 0 0;
-  padding: 17px 0 0;
-  min-height: calc(44px * 2 + 8px);
+  padding: 12px 0 0;
   list-style: none;
 }
 

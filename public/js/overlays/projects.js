@@ -241,6 +241,8 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
     const cards = /** @type {HTMLElement[]} */ ([...grid.querySelectorAll('.project-card')]);
     for (const node of cards) node.style.minHeight = '';
     if (cards.length < 2) return;
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
+    if (columns < 2) return;
     const tallest = Math.max(...cards.map((node) => node.getBoundingClientRect().height));
     const minHeight = `${Math.ceil(tallest)}px`;
     for (const node of cards) node.style.minHeight = minHeight;

@@ -97,8 +97,8 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
         "Links: code https://github.com/asbadatala/living-dc" in prompt
     )
     assert (
-        '- How Close (id "how-close") · Live: Search any US address and see the nearest '
-        "of 3,415 data center sites.\n  Links: visit https://howclose.vercel.app; "
+        '- How Close (id "how-close") · Live: US map: enter an address, see the nearest '
+        "of 3,415 data center sites from public registry data.\n  Links: visit https://howclose.vercel.app; "
         "blog /blog/how-close-data-center-proximity.html" in prompt
     )
     assert prompt.index("Living DC") < prompt.index("How Close")

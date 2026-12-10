@@ -125,7 +125,7 @@
       "id": "portfolio",
       "title": "AI-Powered Portfolio Website",
       "status": "Live · You're on it",
-      "description": "A RAG chatbot with real-time Voice AI that makes my résumé interactive.",
+      "description": "Portfolio site with RAG chat and streaming voice. Open the résumé, projects, and blog from one desk.",
       "image": {
         "src": "/objects/projects/portfolio-card.webp",
         "alt": "Illustration of Ankit coding at a white desk with a monitor, speakers and a plant, on a marble floor."
@@ -153,7 +153,7 @@
       "id": "how-close",
       "title": "How Close",
       "status": "Live",
-      "description": "Search any US address and see the nearest of 3,415 data center sites.",
+      "description": "US map: enter an address, see the nearest of 3,415 data center sites from public registry data.",
       "image": {
         "src": "/objects/projects/how-close-card.webp",
         "alt": "Map of US data center sites"

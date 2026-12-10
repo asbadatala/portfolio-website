@@ -581,7 +581,7 @@ def test_both_routes_send_the_site_content(client, path):
 
     system = sent(route)["messages"][0]["content"]
     assert "SITE CONTENT (" in system
-    assert "nearest of 3,415 data center sites" in system
+    assert "nearest of 3,415 data center sites from public registry data" in system
     assert "visit https://howclose.vercel.app" in system
 
 
