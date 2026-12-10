@@ -2,17 +2,73 @@
 
 ## AI-Powered Portfolio Website (ankitsdesk.vercel.app)
 
-Ankit built this site with a RAG-powered chatbot and real-time voice AI so visitors can ask career questions grounded in his knowledge base. The chat model is OpenAI GPT-5.6 Terra; voice uses the same stack with Deepgram Flux (STT) and Aura (TTS). Retrieval uses Upstash Vector with header-aware chunking so project details do not bleed across chunks. The agent can operate the page through browser-side tools (résumé, project grid, links) validated against `portfolio.json`.
+Card copy: Portfolio site with RAG chat and streaming voice. Open the résumé, projects, and blog from one desk.
 
-He developed 15+ specialized agents and MCP tool-calling patterns in his enterprise work; this site is a focused public example of RAG, session memory, and low-latency voice orchestration.
+**What it is:** Ankit's public portfolio desk with text chat and real-time voice so visitors can ask career, project, and behavioral questions grounded in his materials.
+
+**Problem:** Résumés and project lists are hard to explore interactively; he wanted recruiters and collaborators to get accurate answers without reading every page.
+
+**How it works:** The seven files under `data_ingestion/documents/` are loaded whole into every chat and voice system prompt via `knowledge_base()` (no vector retrieval on the live chat path). OpenAI GPT-5.6 Terra answers; voice adds Deepgram Flux (STT) and Aura (TTS) with browser-owned WebSockets and 60-second server-minted Deepgram keys so the stack stays Vercel-serverless-friendly. Upstash Redis stores per-session chat history. Eight browser-side tools (`open_document`, `show_projects`, `focus_project`, `open_post`, `close_post`, `open_link`, `download`, `close_overlay`) operate the desk and are validated against `public/content/portfolio.json`.
+
+**Stack:** Python (FastAPI on Vercel), static front end, OpenAI, Deepgram, Upstash Redis; content in JSON and HTML blog posts.
+
+**Notable decisions:** Whole knowledge base in the prompt for correctness and cacheable prefix latency (see site `DECISIONS.md`); voice audio does not proxy through the server.
+
+**Links:** Live https://ankitsdesk.vercel.app · Code https://github.com/asbadatala/portfolio-website
+
+He developed 15+ specialized agents and MCP tool-calling patterns in his enterprise work; this site is a focused public example of grounded chat, session memory, and low-latency voice orchestration.
 
 ## How Close (howclose.vercel.app)
 
-How Close is Ankit's map application for US addresses. Visitors search an address and see distance to nearby data center sites (3,415 in the merged registry) and related public EPA context layers. The live app and engineering notes are linked from the portfolio project card.
+Card copy: US map: enter an address, see the nearest of 3,415 data center sites from public registry data.
+
+**What it is:** A US map app where you search an address (or use device location) and see straight-line distance to the nearest data center sites in public registries, plus nearby EPA air-monitor context and impaired-water layers.
+
+**Problem:** Several public data-center maps exist with different datasets; he wanted one address-driven view that merges registries honestly (precision labels, no invented distances) and survives slow third-party APIs.
+
+**How it works:** The merged registry (3,415 sites in 55 states and territories) ships as static JSON on the CDN (~1 MB pin file); the browser runs haversine distance math for the fast headline answer. API routes handle geocoding (U.S. Census geocoder and Photon suggest), EPA ATTAINS water tiles, and optional AirNow AQI when keys are set. Monthly GitHub Actions refresh refetches sources and opens a PR rather than auto-merging.
+
+**Stack:** Next.js 16, MapLibre GL, OpenFreeMap, Vitest, Playwright; deployed on Vercel. Repo name `data-center-proximity`.
+
+**Notable decisions:** No database—the git-backed JSON is the dataset; registry changes monthly, addresses change every request; withheld commercial coordinates are guarded in tests; MapLibre on community tiles avoids map API billing.
+
+**Links:** Live https://howclose.vercel.app · Code https://github.com/asbadatala/data-center-proximity · Portfolio blog `/blog/how-close-data-center-proximity.html`
+
+## Living DC (living-dc.fly.dev)
+
+Card copy (portfolio grid): A 3D interactive model of Washington, DC with 60+ live data connectors—Metro trains, buses, and city layers on real-world data.
+
+**What it is:** A WebGL miniature of Washington, DC driven by real public feeds—aircraft, boats, Metrorail, Metrobus, bikeshare, traffic, weather, and more—over baked OpenStreetMap, Overture, and landmark tiles.
+
+**Problem:** He wanted a DC port of the Living Boston / Living World idea: one persistent city scene that feels alive without paid 3D tile APIs.
+
+**How it works:** `server/src/main.ts` is one Node process (default port 8787): serves the built page, keeps SQLite history in `data/living.db`, polls feed adapters, and pushes updates over SSE (`/api/stream`). Vite dev proxies `/api` to that server. Tiles are downloaded via `tools/get-city.sh` from a pinned pack in `cities/dc/tiles.env` (not in git). Optional API keys (WMATA, TomTom, NPS, Ticketmaster) unlock more feeds; the map runs with no keys. DC config lives under `cities/dc/` (bake pipeline, `DATA_SOURCES.md`, landmark meshes). Built on Living Boston (MIT) with upstream credit; this repo tracks Ankit's DC port.
+
+**Stack:** Node.js 22+, TypeScript, Vite, WebGL, SQLite, SSE. Deployed at https://living-dc.fly.dev (not on Vercel).
+
+**Notable decisions:** Hard constraints include no paid data, no Google 3D Tiles, crime as day-old aggregates only, and MIT license with Living Boston notice; landmarks mix OSM and CyberCity3D sources per `SPEC.md`.
+
+**Links:** Live https://living-dc.fly.dev · Code https://github.com/asbadatala/living-dc
+
+## Enjoy the Show (seatmap-3d-viewer.vercel.app)
+
+**What it is:** "Enjoy the Show" (working name in `packages/brand/brand.json`)—a Chrome extension plus companion website that shows a scored 3D sightline from your seat. On AMC Theatres seat-picker pages it adds a read-only chip and modal; on the site, a sample hall demo lets you pick a seat and see tier and view. Not affiliated with AMC.
+
+**Problem:** Moviegoers cannot easily see what the screen looks like from a specific seat before booking; existing tools differ on UX and trust.
+
+**How it works:** Monorepo: `packages/core` (seat map types, validation, scoring), `packages/viewer` (vanilla three.js hall renderer), `packages/ui` (shared React UI), `apps/extension` (MV3 content script, Vite IIFE bundle), `apps/site` (Next.js marketing and demo). AMC seat data is read from the page the user already opened (no AMC API key, no server-side AMC calls). Share links encode state in the URL fragment; no database.
+
+**Stack:** Node 22+, TypeScript, three.js, React, Next.js (site), Vite (extension).
+
+**Notable decisions:** Read-only DOM overlay instead of server scraping; in-page modal rather than Chrome side panel; vanilla three.js in the viewer package for a smaller extension bundle; format-default screen sizes show `≈` and source labels when precision is limited (see repo `DECISIONS.md`).
+
+**Links:** Live https://seatmap-3d-viewer.vercel.app · Code https://github.com/asbadatala/seatmap-3d-viewer
+
+This project is not on the portfolio project grid; the chatbot can still describe it from this knowledge base.
 
 ## Past Android work — MemoryLane
 
-MemoryLane is a past Android project Ankit worked on. It is separate from the "Building a Mobile App" placeholder card on the portfolio grid, which is coming soon with no public details.
+MemoryLane is a past Android project Ankit worked on. It is not shown as a project card on the portfolio grid.
 
 ## Productivity and tooling notes
 

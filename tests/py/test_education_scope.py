@@ -42,6 +42,19 @@ def test_how_close_lists_3415_sites():
     assert "3,400" not in how_close["description"]
 
 
+def test_living_dc_has_visit_link_and_agreed_copy():
+    living_dc = next(p for p in get_portfolio()["projects"] if p["id"] == "living-dc")
+    assert living_dc["links"] == {
+        "visit": "https://living-dc.fly.dev",
+        "blog": "/blog/living-dc-many-public-data-feeds-one-3d-map.html",
+        "code": "https://github.com/asbadatala/living-dc",
+    }
+    assert living_dc["status"] == "Live"
+    assert "70+ live data sources" in living_dc["description"]
+    assert "miniature" not in living_dc["description"].lower()
+    assert "living boston" not in json.dumps(living_dc).lower()
+
+
 @pytest.mark.parametrize("template_name", ["speaker_prompt.j2", "voice_prompt.j2"])
 def test_prompts_forbid_georgia_tech_and_masters(template_name):
     from config import jinja_env

@@ -397,14 +397,43 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   }
   await expect(overlay.locator('a.pill', { hasText: 'Demo' })).toHaveCount(0);
   const portfolio = overlay.locator('[data-project="portfolio"]');
-  await expect(portfolio.locator('.pill-here')).toHaveText("You're here");
-  await expect(portfolio.locator('a.pill')).toHaveText(['Blog', 'Code ↗']);
-  await expect(overlay.locator('[data-project="how-close"] a.pill')).toHaveText(['Visit ↗', 'Blog']);
-  await expect(overlay.locator('[data-project="mobile-app"] a.pill')).toHaveCount(0);
+  await expect(portfolio.locator('a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
+  await expect(overlay.locator('[data-project="how-close"] a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
+  await expect(overlay.locator('[data-project="living-dc"] a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
+  await expect(overlay.locator('[data-project="mobile-app"]')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Home' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
   await expect(overlay).not.toHaveAttribute('data-open', '');
+});
+
+test('project cards align at phone and desktop widths', async ({ page }) => {
+  await installMocks(page);
+  await openHome(page);
+  await page.locator('#chat-input').click();
+  await page.keyboard.type('/work');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const desktopHeights = await page.locator('#projects-overlay .project-card').evaluateAll((cards) =>
+    cards.map((card) => Math.round(card.getBoundingClientRect().height)),
+  );
+  expect(desktopHeights.length).toBe(3);
+  expect(new Set(desktopHeights).size).toBe(1);
+
+  await page.setViewportSize({ width: 390, height: 900 });
+  const phone = await page.locator('#projects-overlay .project-card').evaluateAll((cards) =>
+    cards.map((card) => {
+      const desc = card.querySelector('.project-description');
+      return {
+        width: Math.round(card.getBoundingClientRect().width),
+        clipped: desc ? desc.scrollHeight > desc.clientHeight + 1 : false,
+      };
+    }),
+  );
+  expect(new Set(phone.map((c) => c.width)).size).toBe(1);
+  expect(phone.every((c) => !c.clipped)).toBe(true);
 });
 
 test('clicking a project pill, then “tell me more about this one”, is about that project', async ({ page }) => {

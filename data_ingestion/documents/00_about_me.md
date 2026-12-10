@@ -2,7 +2,7 @@
 
 ## Profile
 
-Ankit Badatala is a Senior AI Engineer on the Core AI team at Strategy (formerly MicroStrategy) in Tysons, Virginia. He builds enterprise AI products, voice AI, computer vision systems, and agentic workflows. He is the author of this portfolio site and the How Close data-center proximity map.
+Ankit Badatala is a Senior AI Engineer on the Core AI team at Strategy (formerly MicroStrategy) in Tysons, Virginia. He builds enterprise AI products, voice AI, computer vision systems, and agentic workflows. He is the author of this portfolio site, the How Close data-center proximity map, and Living DC (a 3D interactive model of Washington, DC with 60+ live data connectors).
 
 ## Education
 

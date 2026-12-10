@@ -6,17 +6,15 @@ import { projectPills } from '../../public/js/overlays/projects.js';
 import { linkTargets } from '../../public/js/actions.js';
 
 const content = JSON.parse(readFileSync(new URL('../../public/content/portfolio.json', import.meta.url), 'utf8'));
-const [site, howClose, mobile] = content.projects;
+const [site, livingDc, howClose] = content.projects;
 
 test('a card shows only the pills its project has, in frame 05’s order', () => {
-  const siteUrl = content.profile.links.site;
   assert.deepEqual(
-    projectPills(site, { site: siteUrl }).map((pill) => pill.label),
-    ["You're here", 'Blog', 'Code ↗'],
-    'Demo stays hidden until the video exists, and Visit of this site is not a link',
+    projectPills(site).map((pill) => pill.label),
+    ['Visit ↗', 'Blog', 'Code ↗'],
+    'Demo stays hidden until the video exists',
   );
-  assert.equal(projectPills(site, { site: siteUrl })[0].here, true);
-  assert.deepEqual(projectPills(howClose, { site: siteUrl }), [
+  assert.deepEqual(projectPills(howClose), [
     {
       kind: 'visit',
       label: 'Visit ↗',
@@ -32,8 +30,40 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
       external: false,
       reader: 'post',
     },
+    {
+      kind: 'code',
+      label: 'Code ↗',
+      href: 'https://github.com/asbadatala/data-center-proximity',
+      target: 'how-close.code',
+      external: true,
+      reader: null,
+    },
   ]);
-  assert.deepEqual(projectPills(mobile), []);
+  assert.deepEqual(projectPills(livingDc), [
+    {
+      kind: 'visit',
+      label: 'Visit ↗',
+      href: 'https://living-dc.fly.dev',
+      target: 'living-dc.visit',
+      external: true,
+      reader: null,
+    },
+    {
+      kind: 'blog',
+      label: 'Blog',
+      href: '/projects/living-dc/blog',
+      external: false,
+      reader: 'post',
+    },
+    {
+      kind: 'code',
+      label: 'Code ↗',
+      href: 'https://github.com/asbadatala/living-dc',
+      target: 'living-dc.code',
+      external: true,
+      reader: null,
+    },
+  ]);
   assert.deepEqual(projectPills({ id: 'x', links: { code: '/c', demo: '/d', visit: '/v', blog: '/b' } }).map((p) => p.kind), [
     'visit',
     'demo',
@@ -54,14 +84,13 @@ test('a same-origin video demo reuses the reader; an https demo stays a new tab'
 test('every external pill is a target the registry accepts', () => {
   const targets = linkTargets(content);
   for (const project of content.projects) {
-    for (const pill of projectPills(project, { site: content.profile.links.site })) {
+    for (const pill of projectPills(project)) {
       if (pill.target) assert.ok(targets.includes(pill.target), pill.target);
     }
   }
 });
 
-test('the mobile-app card says coming soon and never shows the word placeholder', () => {
-  assert.equal(mobile.description, 'Coming soon');
+test('project cards never show the word placeholder', () => {
   for (const project of content.projects) {
     const shown = [project.title, project.status, project.description, ...projectPills(project).map((p) => p.label)];
     assert.doesNotMatch(shown.join(' '), /placeholder/i);

@@ -128,7 +128,7 @@
       "id": "portfolio",
       "title": "AI-Powered Portfolio Website",
       "status": "Live · You're on it",
-      "description": "A RAG chatbot with real-time Voice AI that makes my résumé interactive.",
+      "description": "Portfolio site with RAG chat and streaming voice. Open the résumé, projects, and blog from one desk.",
       "image": {
         "src": "/objects/projects/portfolio-card.webp",
         "alt": "Illustration of Ankit coding at a white desk with a monitor, speakers and a plant, on a marble floor."
@@ -140,34 +140,34 @@
       }
     },
     {
-      "id": "how-close",
-      "title": "How Close",
+      "id": "living-dc",
+      "title": "Living DC",
       "status": "Live",
-      "description": "Search any US address and see the nearest of 3,415 data center sites.",
+      "description": "A 3D model of DC with live planes, Metro trains, buses, weather and radar, plus 70+ live data sources layered onto it.",
       "image": {
-        "placeholder": {
-          "tint": "#E6EAE3",
-          "icon": "map"
-        }
+        "src": "/objects/projects/living-dc-card.webp",
+        "alt": "Living DC 3D view of the Jefferson Memorial on the Tidal Basin"
       },
       "links": {
-        "visit": "https://howclose.vercel.app",
-        "blog": "/blog/how-close-data-center-proximity.html"
+        "visit": "https://living-dc.fly.dev",
+        "blog": "/blog/living-dc-many-public-data-feeds-one-3d-map.html",
+        "code": "https://github.com/asbadatala/living-dc"
       }
     },
     {
-      "id": "mobile-app",
-      "title": "Building a Mobile App",
-      "status": "In progress",
-      "description": "Coming soon",
-      "placeholder": true,
+      "id": "how-close",
+      "title": "How Close",
+      "status": "Live",
+      "description": "US map: enter an address, see the nearest of 3,415 data center sites from public registry data.",
       "image": {
-        "placeholder": {
-          "tint": "#ECE6DA",
-          "icon": "phone"
-        }
+        "src": "/objects/projects/how-close-card.webp",
+        "alt": "Map of US data center sites"
       },
-      "links": {}
+      "links": {
+        "visit": "https://howclose.vercel.app",
+        "blog": "/blog/how-close-data-center-proximity.html",
+        "code": "https://github.com/asbadatala/data-center-proximity"
+      }
     }
   ]
 }

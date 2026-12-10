@@ -191,14 +191,19 @@ def test_chat_route_offers_the_page_tools_with_enums_from_the_content(client):
         "show_projects",
     ]
     assert tools["open_document"]["properties"]["id"]["enum"] == ["resume"]
-    assert tools["focus_project"]["properties"]["id"]["enum"] == ["portfolio", "how-close", "mobile-app"]
+    assert tools["focus_project"]["properties"]["id"]["enum"] == [
+        "portfolio", "living-dc", "how-close",
+    ]
     assert tools["open_link"]["properties"]["target"]["enum"] == [
         "github",
         "linkedin",
         "spotify",
         "portfolio.visit",
         "portfolio.code",
+        "living-dc.visit",
+        "living-dc.code",
         "how-close.visit",
+        "how-close.code",
     ]
     assert tools["close_overlay"] == {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
 
@@ -577,7 +582,7 @@ def test_both_routes_send_the_site_content(client, path):
 
     system = sent(route)["messages"][0]["content"]
     assert "SITE CONTENT (" in system
-    assert "nearest of 3,415 data center sites" in system
+    assert "nearest of 3,415 data center sites from public registry data" in system
     assert "visit https://howclose.vercel.app" in system
 
 
@@ -603,6 +608,25 @@ def test_an_open_post_is_on_screen_and_no_other_post_is(client, slug, title, oth
     assert title in system
     assert other not in system
     assert f"- Post slug: {slug}" in system
+
+
+@pytest.mark.parametrize(
+    ("message", "snippets"),
+    [
+        ("Tell me about Living DC", ["living-dc.fly.dev", "SQLite", "github.com/asbadatala/living-dc"]),
+        ("What is Enjoy the Show?", ["seatmap-3d-viewer.vercel.app", "three.js", "Enjoy the Show"]),
+        ("How does How Close compute distance?", ["3,415", "haversine", "github.com/asbadatala/data-center-proximity"]),
+        ("How does this site's chatbot load career context?", ["knowledge_base()", "data_ingestion/documents"]),
+    ],
+)
+@respx.mock
+def test_project_questions_carry_kb_facts_in_the_prompt(client, message, snippets):
+    route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Ok.")))
+    assert client.post("/api/chat", json={"message": message}).status_code == 200
+    system = sent(route)["messages"][0]["content"]
+    assert "KNOWLEDGE BASE (" in system
+    for snippet in snippets:
+        assert snippet in system
 
 
 @respx.mock
