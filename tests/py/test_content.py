@@ -93,8 +93,10 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
     assert '- Résumé (id "resume"): one page, downloadable as a PDF.' in prompt
     assert (
         '- Living DC (id "living-dc") · Open source: '
-        "A 3D interactive model of Washington, DC with 60+ live data connectors—Metro trains, buses, and city layers on real-world data.\n  "
-        "Links: visit https://living-dc.fly.dev; code https://github.com/asbadatala/living-dc" in prompt
+        "How I layered live planes, trains, buses, weather and radar onto one baked 3D model of DC, "
+        "with a pinned and audited bake underneath.\n  "
+        "Links: visit https://living-dc.fly.dev; blog /blog/living-dc-many-public-data-feeds-one-3d-map.html; "
+        "code https://github.com/asbadatala/living-dc" in prompt
     )
     assert (
         '- How Close (id "how-close") · Live: US map: enter an address, see the nearest '

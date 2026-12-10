@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How I Built Living DC: Many Public Data Feeds, One 3D Map - Ankit Badatala</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+</head>
+<body class="blog-page">
+
+  <!-- Social Links - Top Right (loaded from component) -->
+  <div class="social-links" id="social-links"></div>
+  <script src="/components/social-links.js"></script>
+
+  <!-- Back Button (loaded from component) -->
+  <!-- Home Button (loaded from component) -->
+  <a class="home-button" id="home-button"></a>
+  <script src="/components/back-button.js"></script>
+
+  <!-- Table of Contents Sidebar (loaded from component) -->
+  <aside class="blog-toc" id="blog-toc"></aside>
+  <script src="/components/blog-toc.js"></script>
+
+  <!-- Blog Post Container -->
+  <article class="blog-post-container">
+    <header class="blog-post-header">
+      <span class="blog-post-date">December 2026</span>
+      <h1>How I Built Living DC: Many Public Data Feeds, One 3D Map</h1>
+      <p class="blog-post-subtitle">How I layered live planes, trains, buses, weather and radar onto one baked 3D model of DC, with a pinned and audited bake underneath.</p>
+    </header>
+
+    <div class="blog-post-content">
+
+      <h2>What I Was Building</h2>
+      <p>Living DC is a 3D miniature of Washington, DC and its Virginia side, driven by public data. Planes fly into Reagan National, the sun and weather follow the real ones, and Metro trains and regional buses come from live transit feeds that need a free API key. The Capitol, the Monument and the Pentagon are modeled as their own buildings. The code is at <a href="https://github.com/asbadatala/living-dc">asbadatala/living-dc</a>.</p>
+      <p>It's built on Philip Anderson's open-source Living Boston engine (MIT), and the license keeps his notice next to mine. It isn't deployed publicly yet, so there's no live link in this post.</p>
+      <p>I set three goals:</p>
+      <ul>
+        <li><strong>One map, many sources:</strong> every feed lands in the same coordinate frame and entity shape</li>
+        <li><strong>Free data:</strong> no paid models, so anyone can rebuild the city, and each source's terms are listed in <code>DATA_LICENSES.md</code></li>
+        <li><strong>Reproducible builds:</strong> every rebuild of the tiles is pinned and audited against the last one</li>
+      </ul>
+
+      <h2>Architecture Overview</h2>
+
+      <pre><code> PUBLIC DATA (live)                            PUBLIC DATA (offline, pinned)
+ adsb.fi / adsb.lol, Open-Meteo,               DC 3D buildings 2024, OpenStreetMap,
+ NEXRAD, WMATA, ART, Fairfax,                  Overture, USGS LiDAR, transit GTFS
+ tide, river, bikeshare, civic counts                       │
+          │                                                 ▼
+          ▼                                     bake (GitHub Actions)
+   adapters (one per feed)                         10 fetch ▶ 20 OSM landmarks
+          │                                        ▶ 30 CC3D landmarks ▶ 80 merge
+          ▼                                        ▶ 90 pack ▶ audit ▶ release tar
+   store ──▶ SQLite history                                 │
+     │         (some feeds excluded)                        ▼
+     ▼                                              tiles (pinned by sha256)
+   Server-Sent Events                                       │
+     │                                                      │
+     └───────────────▶  browser (WebGL city)  ◀─────────────┘
+
+ cities/dc/ holds: city.json, adapters/, registry/, rules.ts, bake/, tiles.env</code></pre>
+      <p>Two paths meet in the browser. The tiles are heavy and change when I rebake. The live data is light and changes every few seconds. Keeping them apart means a feed outage leaves the city drawn. Everything about DC lives in <code>cities/dc/</code>, and the server loads the city's adapters before the shared ones, so a DC feed can replace a shared feed of the same name.</p>
+
+      <h2>Many Sources, One Scene</h2>
+      <p>The sources arrive in very different forms: aircraft as JSON, Metrorail as track circuit ids, buses as GTFS-realtime, radar as an image, weather as a model. This is how they end up on one map.</p>
+
+      <pre><code> source              cadence       adapter ──▶ shape
+ adsb.fi (adsb.lol)  5 s           aircraft   ─┐
+ WMATA trains        12 s          wmata-rail  │
+ ART / Fairfax / Metrobus  15 s    transit-*   ├─▶ Entity {id, kind, lat, lon, alt, heading,
+ Capital Bikeshare   60 s          bikeshare   │          speed, t, basis, expires, props}
+ NEXRAD radar        4 min         radar      ─┤
+ Open-Meteo          10 min        weather-now ├─▶ EnvReading {key, value, t, source, basis}
+ tide / river        6 / 15 min    tide, river ┘
+                          │
+        Runner per adapter: jittered schedule, backoff, health, dormant without a key
+                          │
+        Store: replace-by-scope, grid index, per-field patches, expiry sweep
+                          │ flush once a second
+        one delta, compressed once ──▶ every viewer (Server-Sent Events)
+                          │
+        browser: snapshot, then deltas ──▶ fleet on routes, sky, radar drape, baked tiles</code></pre>
+
+      <h3>One Contract per Feed</h3>
+      <p>Every feed is a small file that exports an adapter: an id, a poll interval, the environment variables it needs, and a <code>poll</code> function. Each id has a matching registry record with the provider, endpoint, rate limit, license and what turns it on, and the server warns at startup about an adapter with no record. I wrote the DC adapters and records: radar, tide, river, weather alerts, Capital Bikeshare, the civic counts and Metrorail.</p>
+      <p>Every adapter produces the same shapes. A moving or fixed thing becomes an <code>Entity</code> with an id of <code>source:nativeId</code>, a position, altitude in meters, heading, speed in meters per second, the provider's timestamp, and a <code>basis</code> that says whether it was observed, estimated or scheduled. A city-wide value like weather or radar becomes an <code>EnvReading</code>. Open-Meteo is a model for the city's center, so its readings are marked estimated.</p>
+      <p>Positions share one local frame, meters from the Washington Monument. The browser and the Python bake read the same center from <code>city.json</code>, so a plane, a train and a building share one origin. Live vehicles carry the same route keys as the bus and rail shapes baked into the tiles, so each can find its line.</p>
+
+      <h3>Scheduling and Rate Limits</h3>
+      <p>Each adapter runs under its own scheduler. Intervals are jittered by about 5%, start-up is staggered with the fastest feeds starting early, and a feed missing a required key stays dormant instead of failing. Cadence follows how fast the thing moves: aircraft every 5 seconds, Metrorail every 12, buses every 15, radar every 4 minutes, weather every 10.</p>
+      <p>The shared HTTP layer sends conditional requests, honors <code>Retry-After</code>, and backs off exponentially from a failure. On top of that I wrote a call budget that Metrorail and Metrobus share: 4 calls a second and 36,000 a day, set under the commonly cited free-tier limits, with a shared pause after a 429 or 503. Without a <code>WMATA_API_KEY</code>, both skip before sending any request.</p>
+      <p>Aircraft show a fallback. DC asks adsb.fi for a 25-nautical-mile circle around the city. If that fails, the adapter backs off from 20 seconds up to 10 minutes and asks adsb.lol instead, spaced to stay inside that service's daily allowance without a key. Between fallback polls it reports nothing new, not an error.</p>
+
+      <h3>Failure Isolation</h3>
+      <p>A feed can fail without touching another. Each adapter's errors are caught in its own runner, which records ok, stale or error, and the last good data stays up until it expires. Sources slower than five minutes save their last good result to SQLite, so a restart doesn't blank the city. The radar adapter refuses a frame more than 45 minutes old, so a stuck composite shows as stale and isn't drawn as current weather. Health shows in the app's data sources panel.</p>
+      <p>Dedup follows the same idea. If two boat feeds report one vessel, just one claims it for a few minutes, so a ship is never drawn twice. Boats are a small part of the city: Open Waters AIS is integrated, but shipping near DC is sparse, and aisstream is being dropped.</p>
+
+      <h3>Merge, Diff and Fan Out</h3>
+      <p>All adapters write into one in-memory store. An adapter replaces its own entities by scope, and anything it stops reporting is dropped. When an entity updates, just the fields that changed (position, altitude, heading, speed, time, label) go into a patch, and once a second the store flushes the changes into one delta.</p>
+      <p>That delta is compressed once and the same bytes go to every viewer. A new viewer gets a snapshot built at most once per change, and a viewer that can't keep up is dropped and resyncs. DC leaves bikeshare and transit positions out of replay history, so the server never re-serves old positions. I added that as a <code>noHistory</code> list in <code>city.json</code>.</p>
+
+      <h3>Drawing It Together</h3>
+      <p>In the browser, a snapshot arrives and deltas follow, with automatic reconnect. Rail and bus fixes are projected onto their baked routes, so a Blue Line train stays on the Blue Line, and the displayed position chases the latest fix over one reporting interval, so motion is smooth and never ahead of the data. Aircraft dead-reckon from reported speed and heading, and altitude is compressed above 250 m so cruising traffic stays inside the scene. Underground trains draw translucent.</p>
+      <p>Weather shapes the sky, clouds and rain. The radar image is draped over the ground, fetched through a server relay that serves just the images the live data points to and caches them for a minute, so many viewers don't multiply requests to Iowa Environmental Mesonet. Under all of it sit the baked buildings and 1,048,259 trees. Every layer uses the same frame, so they line up without per-layer fixes.</p>
+      <p>I also added DC's own layers: runway lights, approach strobes and threshold markings at Reagan National, drawn from thresholds in <code>city.json</code>, and glowing road-speed ribbons that appear when a traffic key is set.</p>
+
+      <h2>Feeds That Work Anywhere</h2>
+      <p>DC started with a little over 20 feeds. Another 41 had been written with Boston's box, airport or counties hard-coded. I generalized them, moved them into the shared adapter folder, and fed the place-specific values from an optional <code>areas</code> block in <code>city.json</code>. A feed whose setting is missing stays empty, so a city never shows another place's data. DC loads 60+ feeds, some of which wait for a free key, and <code>tests/shared-feeds.test.ts</code> keeps Boston's values out of shared code.</p>
+      <p>Events had a sharper version of the problem. The venue matcher snapped any listing that named a known venue onto that venue's point, so a DC event matching a Boston alias would have landed in Boston. I fixed it so a listing snaps to a venue inside the city's bounds and within 2 km of its own point. Boston's matches were identical before and after across 748 probes in a one-off comparison.</p>
+
+      <h2>Live Transit</h2>
+
+      <h3>Metrorail on Baked Lines</h3>
+      <p>WMATA's Train Positions feed doesn't give coordinates. It gives each train a track circuit id, so placing a train means placing its circuit on a line.</p>
+
+      <pre><code> Standard Routes ──▶ ordered circuits per line ─┐
+ Track Circuits  ──▶ neighbor graph ────────────┼──▶ place circuits on the baked line
+ Stations        ──▶ names                      │          │
+ baked metrorail.json (six lines) ──────────────┘          ▼
+                                                  train = circuit + line ──▶ position
+ Train Positions (every 12 s) ───────────────────────────────┘</code></pre>
+      <p>Circuits on a standard route are fixed by their distance along the baked polyline. The rest are filled by a search over the neighbor graph, up to four hops, with an anchor on the same line. I added that rule after catching Blue Line trains inheriting Silver or Orange positions from shared neighbors. A train now stays on its own line or stays off the map. I also fixed circuits past a line's end clamping trains backward, with a regression test near Downtown Largo.</p>
+      <p>The static network is cached for six hours, so each 12-second poll is one call. Positions come from live WMATA data and aren't stored.</p>
+
+      <h3>Buses Through One GTFS-Realtime Adapter</h3>
+      <p>ART, Fairfax Connector and Metrobus all publish GTFS-realtime. I extended the shared transit adapter so each agency is one entry in <code>city.json</code>, with optional trip updates, a key read from the environment, and a join on vehicle id where needed. Bus shapes are baked into the tiles so vehicles follow streets, and the next three stops ride along on the same poll. Metrobus's extra BusPositions call is limited to once a minute.</p>
+      <p>Living DC is an independent hobby project. WMATA, Arlington Transit and Fairfax Connector have not endorsed it or partnered on it. Data: WMATA. Arrival times are estimates and may change.</p>
+
+      <h2>The Bake: Pinned Inputs, Audited Output</h2>
+
+      <pre><code> pinned inputs (sources.env)                        published pack (tiles.env)
+   OSM extract by date + md5                                  │
+   Overture release 2026-11-18.0                              ▼
+   GTFS zips by sha256            ┌──────────────▶ audit baseline (before.json)
+   I3S node index by sha256       │                           │
+   LiDAR item list by sha256      │                           ▼
+          │                       │       bake ──▶ audit.py --against before.json
+          ▼                       │                    │ pass            │ fail
+     dc-bake workflow ────────────┘                    ▼                 ▼
+     (GitHub Actions)                         tar artifact + report    stop, nothing published
+                                                       │
+                                                       ▼
+                               dc-release ──▶ pin new file in tiles.env (reviewed PR)</code></pre>
+      <p><strong>Pins instead of "latest."</strong> OSM comes from a dated extract with an md5, Overture from one named release, and the GTFS files and 3D scene index are checked by sha256. A download that doesn't match is refused, so a change in the output has a traceable cause.</p>
+      <p><strong>The audit.</strong> <code>tools/bake/audit.py</code> counts building records within 500 m of 11 named places, such as Georgetown, the Mall and Old Town Alexandria, in the published pack and in the new one. A place fails if it moves by more than 5%, and a place I meant to fill must reach a target.</p>
+      <p>An early full bake failed two checks. The National Mall went from 82 to 88 buildings (7.3%), and the Pentagon had 19 records against a target of 20, because the Pentagon landmark clears generic shells within 250 m. I changed the rule so a place may move by 5% or by 10 buildings, whichever is larger, and set the Pentagon target to 15. I tuned the rule after checking the underlying data (the source holds 33 Pentagon footprints), not to make the number pass. Large places are still held to 5%.</p>
+      <p><strong>Why CI.</strong> The <code>dc-bake</code> workflow bakes on a cleaned GitHub runner, audits, and uploads the tar and report. Publishing is opt-in, and a bake that fails the audit never publishes through the bake workflow.</p>
+
+      <h2>Virginia Buildings and LiDAR</h2>
+      <p>The DC 3D scene stops at the District line, and the audit showed zero buildings at Reagan National, Crystal City, Old Town and the Pentagon. The bake now also extrudes each Overture footprint standing at least 30 m from every surveyed building. The test runs once over the whole city, so a footprint at a tile edge still sees its neighbor's meshes. Footprints inside DC sit under or beside surveyed buildings, so the fill should not add buildings inside DC, and the audit checks that DC places stay within tolerance.</p>
+      <p>For trees, ground and missing heights, I brought in USGS 3DEP LiDAR from Microsoft's Planetary Computer: the 2014 National Capital Region survey, plus Fairfax County 2018. A sha256 of the item list pins which tiles are used. Trees are canopy peaks, with mapped OpenStreetMap trees kept, which took the pack from 340,951 trees to 1,048,259. Footprints with no recorded height take a LiDAR percentile. The survey dates mean newer construction has no canopy data, and areas outside the LiDAR use Terrarium terrain tiles.</p>
+
+      <h2>Problems I Diagnosed and Fixed</h2>
+      <p><strong>A token request that failed from CI.</strong> The LiDAR download needs a read token from Planetary Computer. From GitHub's runners the collection-name token request returned a 502. I added retries (PR #46), then ran a probe job on a runner to compare routes. Asking by storage container worked, so PR #47 switched <code>fetch_hag.py</code> to the container route with the old one as a fallback, and a full bake on a runner then fetched all 58 LiDAR tiles and published the pack that PR #49 pins. I haven't added a unit test for the token call yet.</p>
+      <p><strong>Map shake while dragging.</strong> Dragging re-sampled the terrain under the cursor on every move, so on hills the map crept and snapped back. A drag now measures against the level it started at and holds the camera height until it ends. In my measurement over Rosslyn, the largest jump in one frame dropped from 123 m to 7.9 m.</p>
+
+      <h2>Landmarks</h2>
+      <p>Landmark meshes come from OpenStreetMap or from CyberCity3D models from the DC Office of Planning. For the Capitol and the Monument, where both exist, a numeric gate (<code>landmark_decision.py</code>) scores each mesh against published dimensions and records the winner. OSM won both: it matched the published heights (288 ft for the Capitol, 555 ft for the Monument). The Monument was close.</p>
+      <p>The Capitol dome is a surface of revolution from a profile in an override file, and the Monument is a dimensioned obelisk, because the OSM footprint read as a windowed tower.</p>
+
+      <h2>Where It Stands and What's Next</h2>
+      <p>DC is listed on the Living World globe as "building," with me as maintainer. The deploy setup is in the repo: a small VPS with Docker Compose and Cloudflare in front. I'm planning to open the project to developers in the DC area, starting with a contributing guide and starter issues. That plan isn't in place yet.</p>
+
+      <h2>Data and Credits</h2>
+      <p>City form: DC Buildings 3D Scene 2024 (CC BY 4.0) and OpenStreetMap contributors (ODbL). Landmarks: OpenStreetMap and, where noted, the District of Columbia Office of Planning with CyberCity3D (credit requested). Other base map: Overture Maps Foundation. Terrain and canopy: USGS 3DEP LiDAR (public domain) via Microsoft Planetary Computer, and AWS Terrarium (Mapzen) elevation tiles outside the LiDAR. Aircraft: adsb.fi (personal, non-commercial) with adsb.lol (ODbL) fallback. Ships: Open Waters AIS. Bikeshare: Capital Bikeshare / Lyft GBFS. Weather: Open-Meteo (CC BY 4.0), National Weather Service and Iowa Environmental Mesonet. Water: NOAA CO-OPS and USGS. Civic: District of Columbia Open Data (crime and 311 aggregates) and DDOT Vision Zero crash data (CC BY 4.0). Buses: Arlington Transit and Fairfax Connector. Data: WMATA, under the WMATA Transit Data Terms of Use. Times are estimates and may change. Positions are not stored and are not for navigation. No WMATA logo is used, and WMATA has not endorsed this project. Full credits are in the app's About panel and <code>DATA_LICENSES.md</code>.</p>
+
+    </div>
+  </article>
+
+</body>
+</html>

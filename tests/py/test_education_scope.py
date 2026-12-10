@@ -47,9 +47,10 @@ def test_living_dc_has_visit_link_and_agreed_copy():
     living_dc = next(p for p in get_portfolio()["projects"] if p["id"] == "living-dc")
     assert living_dc["links"] == {
         "visit": "https://living-dc.fly.dev",
+        "blog": "/blog/living-dc-many-public-data-feeds-one-3d-map.html",
         "code": "https://github.com/asbadatala/living-dc",
     }
-    assert "60+" in living_dc["description"]
+    assert "pinned and audited bake" in living_dc["description"]
     assert "miniature" not in living_dc["description"].lower()
     assert "living boston" not in json.dumps(living_dc).lower()
 

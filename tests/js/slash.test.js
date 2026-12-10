@@ -58,7 +58,7 @@ test('Enter runs the highlighted row while the menu is open', () => {
 });
 
 test('/blog lists posts, and /blog <id> opens one; a stray token stays a message', () => {
-  const ids = ['portfolio', 'how-close'];
+  const ids = ['portfolio', 'living-dc', 'how-close'];
   assert.equal(commandToRun('/blog', { open: false, active: 0 }, ids)?.action, 'list_posts');
   assert.deepEqual(commandToRun('/blog how-close', { open: true, active: 0 }, ids), {
     name: 'blog',
