@@ -16,6 +16,7 @@ import { isSitePath, isVideoPath } from '../actions.js';
  * @property {string} description
  * @property {{src: string, alt: string} | {placeholder: {tint: string, icon: string}}} image
  * @property {Record<string, string>} links
+ * @property {{src: string, poster: string}} [demo]
  */
 /**
  * @typedef {object} Pill
@@ -64,16 +65,17 @@ const ICONS = {
 
 /**
  * The pills a card shows, in frame 05's order.
- * A site-path blog opens in the reader. A same-origin video demo reuses that sheet.
+ * A site-path blog opens in the reader. A same-origin video demo opens the lightbox.
  * https Visit, Demo and Code open in a new tab and wear ↗.
- * @param {Pick<Project, 'id' | 'links'>} project
+ * @param {Pick<Project, 'id' | 'links' | 'demo'>} project
  * @returns {Pill[]}
  */
 export function projectPills(project) {
   /** @type {Pill[]} */
   const pills = [];
   for (const [kind, label] of PILLS) {
-    const href = project.links[kind];
+    const href =
+      kind === 'demo' ? (project.demo?.src ?? project.links[kind]) : project.links[kind];
     if (!href) continue;
     if (kind === 'blog' && isSitePath(href)) {
       pills.push({
@@ -206,7 +208,7 @@ function card(project) {
  * @param {{projects: Project[], profile?: {links?: {site?: string}}}} options.content
  * @param {Store} options.store
  * @param {RunUiClick} options.runUiClick  Registry actions the visitor clicked
- * @param {(id: string, href: string) => void} [options.onVideo]  Plain click on a same-origin video Demo
+ * @param {(id: string, href: string, trigger: HTMLAnchorElement) => void} [options.onVideo]
  */
 export function createProjectsOverlay({ root, content, store, runUiClick, onVideo }) {
   const board = /** @type {HTMLElement} */ (root.querySelector('.projects-board'));
@@ -253,7 +255,7 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
       }
       if (link.dataset.reader === 'video') {
         e.preventDefault();
-        if (link.dataset.project) onVideo?.(link.dataset.project, link.href);
+        if (link.dataset.project) onVideo?.(link.dataset.project, link.href, link);
         return;
       }
       if (!link.dataset.target) return;
@@ -285,7 +287,7 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
     if (open && !wasOpen) {
       const active = /** @type {HTMLElement | null} */ (document.activeElement);
       // Coming back from the reader should restore whatever opened the grid, not the post title.
-      if (!active?.closest('#reader-overlay')) returnFocus = active;
+      if (!active?.closest('#reader-overlay') && !active?.closest('#video-lightbox')) returnFocus = active;
       root.inert = false;
       root.setAttribute('data-open', '');
       root.scrollTop = 0;

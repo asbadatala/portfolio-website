@@ -9,8 +9,8 @@ Projects ({{ portfolio.projects | length }}):
 {%- if project.placeholder %}: {{ project.description }}. No details are public yet. When asked about it, say it's coming soon, in those words, and add nothing else about it. Never tie it to MemoryLane or any other project.
 {%- else %}: {{ project.description }}
 {%- endif %}
-  Links: {% for kind, url in project.links.items() %}{{ kind }} {{ url }}{% if not loop.last %}; {% endif %}{% else %}none yet{% endfor %}
+  Links: {% for kind, url in project.links.items() %}{{ kind }} {{ url }}{% if not loop.last %}; {% endif %}{% else %}none yet{% endfor %}{% if project.demo %} Demo video {{ project.demo.src }}{% endif %}
 {%- endfor %}
 Profiles: {% for kind, url in portfolio.profile.links.items() %}{{ kind }} {{ url }}{% if not loop.last %}; {% endif %}{% endfor %}
-Only these links exist. Never invent a URL or a link that isn't listed (for example, there is no demo video yet).
+Only these links exist. Never invent a URL or a link that isn't listed.
 {% endif %}

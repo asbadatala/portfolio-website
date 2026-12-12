@@ -8,9 +8,12 @@ const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 const TEMPLATE_TEXT = /^\s*\[.*\]\s*$/;
 // Browsers read "//host" and "/\host" as another origin, not a path on this site.
 const SITE_PATH = /^\/(?![/\\])/;
+const VIDEO_PATH = /\.(?:mp4|webm|mov)(?:$|[?#])/i;
 
 /** @param {unknown} value @returns {value is string} */
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
+/** @param {unknown} value @returns {value is string} */
+export const isVideoPath = (value) => isText(value) && VIDEO_PATH.test(value);
 /** @param {unknown} value @returns {value is string} */
 const isSitePath = (value) => isText(value) && SITE_PATH.test(value);
 /** @param {unknown} value */
@@ -128,6 +131,18 @@ export function validatePortfolio(data) {
       errors.push(`${where}.image needs either src and alt, or a placeholder`);
     }
     checkLinks(project.links, PROJECT_LINK_KEYS, `${where}.links`);
+    if ('demo' in project) {
+      const demo = project.demo;
+      if (!isObject(demo)) {
+        errors.push(`${where}.demo must be an object`);
+      } else {
+        if (!isUrl(demo.src)) errors.push(`${where}.demo.src must be an https:// URL or a site path`);
+        else if (isSitePath(demo.src) && !isVideoPath(demo.src)) {
+          errors.push(`${where}.demo.src must be a video path (.mp4, .webm or .mov)`);
+        }
+        if (!isSitePath(demo.poster)) errors.push(`${where}.demo.poster must be a site path`);
+      }
+    }
   });
   return errors;
 }
@@ -141,7 +156,11 @@ export function contentSitePaths(data) {
   const urls = [
     data.documents.resume.pdf,
     ...Object.values(data.profile.links),
-    ...data.projects.flatMap((/** @type {any} */ p) => [p.image.src, ...Object.values(p.links)]),
+    ...data.projects.flatMap((/** @type {any} */ p) => [
+      p.image.src,
+      ...Object.values(p.links),
+      ...(p.demo ? [p.demo.src, p.demo.poster] : []),
+    ]),
   ];
   return urls.filter(isSitePath);
 }

@@ -43,6 +43,8 @@ test('projects follow frame 05 and Ankit’s answers', () => {
   assert.equal(livingDc.links.visit, 'https://living-dc.fly.dev');
   assert.equal(livingDc.links.blog, '/blog/living-dc-many-public-data-feeds-one-3d-map.html');
   assert.equal(livingDc.links.code, 'https://github.com/asbadatala/living-dc');
+  assert.equal(livingDc.demo.src, '/videos/living-dc-demo.mp4');
+  assert.equal(livingDc.demo.poster, '/videos/living-dc-demo-poster.jpg');
   assert.equal(
     livingDc.image.alt,
     'Living DC 3D view of the Jefferson Memorial on the Tidal Basin',
@@ -117,6 +119,8 @@ test('lists the site paths the content points at', () => {
     '/content/blog/streaming-voice-ai-pipeline.html',
     '/objects/projects/living-dc-card.webp',
     '/blog/living-dc-many-public-data-feeds-one-3d-map.html',
+    '/videos/living-dc-demo.mp4',
+    '/videos/living-dc-demo-poster.jpg',
     '/objects/projects/how-close-card.webp',
     '/blog/how-close-data-center-proximity.html',
   ]);

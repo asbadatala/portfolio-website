@@ -131,12 +131,24 @@
             <h1 class="reader-title" tabindex="-1"></h1>
             <p class="reader-intro"></p>
             <div class="reader-body"></div>
-            <video class="reader-video" controls playsinline hidden></video>
           </div>
         </article>
       </div>
     </div>
   </main>
+
+  <div class="video-lightbox" id="video-lightbox" role="dialog" aria-modal="true" inert>
+    <div class="video-lightbox-panel">
+      <button class="video-lightbox-close" type="button" aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+      <div class="video-lightbox-frame">
+        <video class="video-lightbox-video" controls playsinline muted preload="none"></video>
+      </div>
+    </div>
+  </div>
 
   <aside class="panel" id="panel" aria-label="Chat with Ankit's agent" data-sheet="collapsed" data-mode="text">
     <button class="sheet-grip" id="sheet-grip" type="button" aria-controls="panel" aria-expanded="false" aria-label="Expand chat"></button>

@@ -822,17 +822,93 @@ button {
   border-collapse: collapse;
 }
 
-.reader-video {
-  width: 100%;
-  max-height: 60vh;
-  margin-top: 12px;
-  background: #111;
-}
-
-.reader-video[hidden],
 .reader-intro[hidden],
 .reader-body[hidden] {
   display: none;
+}
+
+/* ---------- Project demo video: compact centered lightbox ---------- */
+
+html.video-lightbox-locked {
+  overflow: hidden;
+}
+
+.video-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overflow: hidden;
+  background: rgba(43, 38, 31, 0.52);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 160ms ease, visibility 0s linear 160ms;
+}
+
+.video-lightbox[data-open] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 160ms ease;
+}
+
+.video-lightbox-panel {
+  position: relative;
+  flex: 0 0 auto;
+  width: min(92vw, 1100px, calc(85vh * 16 / 9));
+  max-height: 85vh;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 24px 48px rgba(43, 38, 31, 0.35);
+}
+
+.video-lightbox-frame {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 85vh;
+  line-height: 0;
+}
+
+.video-lightbox-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 85vh;
+  object-fit: contain;
+  background: #000;
+}
+
+.video-lightbox-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: #fdfbf7;
+  background: rgba(43, 38, 31, 0.55);
+  cursor: pointer;
+}
+
+.video-lightbox-close:hover {
+  background: rgba(43, 38, 31, 0.72);
+}
+
+.video-lightbox-close:focus-visible {
+  outline: 2px solid #fdfbf7;
+  outline-offset: 2px;
 }
 
 @container desk (max-width: 760px) {
