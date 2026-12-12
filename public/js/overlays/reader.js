@@ -18,12 +18,16 @@ export function createReader({ root, store, content, onOpen }) {
   const title = /** @type {HTMLElement} */ (root.querySelector('.reader-title'));
   const intro = /** @type {HTMLElement} */ (root.querySelector('.reader-intro'));
   const body = /** @type {HTMLElement} */ (root.querySelector('.reader-body'));
+  const videoWrap = /** @type {HTMLElement} */ (root.querySelector('.reader-video-wrap'));
   const video = /** @type {HTMLVideoElement} */ (root.querySelector('.reader-video'));
+  const closeBtn = /** @type {HTMLButtonElement} */ (root.querySelector('.reader-close'));
   const desk = root.closest('.desk');
   /** Post id last announced, so a re-render doesn't speak it twice. */
   let announced = '';
   /** A demo video is showing in this sheet without a store overlay. */
   let videoOnly = false;
+  /** @type {HTMLElement | null} */
+  let videoReturnFocus = null;
 
   /** @param {ExtractedPost} post @param {string} id */
   function fillPost(post, id) {
@@ -32,9 +36,9 @@ export function createReader({ root, store, content, onOpen }) {
     intro.textContent = post.subtitle;
     intro.hidden = !post.subtitle;
     body.innerHTML = post.html;
-    video.hidden = true;
-    video.removeAttribute('src');
+    hideVideo();
     body.hidden = false;
+    closeBtn.hidden = true;
     const scroll = /** @type {HTMLElement} */ (root.querySelector('.reader-scroll'));
     scroll.scrollTop = 0;
     title.focus({ preventScroll: true });
@@ -44,31 +48,46 @@ export function createReader({ root, store, content, onOpen }) {
     }
   }
 
-  function closeShell() {
+  function hideVideo() {
+    videoWrap.hidden = true;
+    video.pause();
+    video.removeAttribute('src');
+    video.removeAttribute('poster');
+    video.load();
+  }
+
+  /**
+   * @param {boolean} [returnFocus]
+   */
+  function closeShell(returnFocus) {
     const hadFocus = root.contains(document.activeElement);
+    const returnTo = returnFocus ? videoReturnFocus : null;
+    videoReturnFocus = null;
     root.removeAttribute('data-open');
     root.inert = true;
     videoOnly = false;
     delete root.dataset.video;
     if (desk instanceof HTMLElement) delete desk.dataset.reader;
-    video.pause();
-    video.removeAttribute('src');
+    document.documentElement.classList.remove('reader-video-locked');
+    hideVideo();
+    closeBtn.hidden = true;
     // Leave the inert sheet so close_post can move focus to the card's Blog control.
-    if (hadFocus && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (returnTo?.isConnected) returnTo.focus({ preventScroll: true });
+    else if (hadFocus && document.activeElement instanceof HTMLElement) document.activeElement.blur();
   }
 
   /** @param {UiState} state */
   function render(state) {
     if (videoOnly) return;
     if (state.overlay.kind !== 'post') {
-      if (root.hasAttribute('data-open')) closeShell();
+      if (root.hasAttribute('data-open')) closeShell(false);
       announced = '';
       return;
     }
     const id = state.overlay.id;
     const project = content.projects.find((item) => item.id === id);
     if (!project || !project.links.blog) {
-      closeShell();
+      closeShell(false);
       return;
     }
     root.inert = false;
@@ -90,30 +109,61 @@ export function createReader({ root, store, content, onOpen }) {
 
   /**
    * A same-origin demo video uses this sheet; Esc closes it.
-   * @param {{title: string, src: string}} demo
+   * @param {{title: string, src: string, poster?: string}} demo
+   * @param {HTMLElement} [trigger]
    */
-  function openVideo(demo) {
+  function openVideo(demo, trigger) {
     videoOnly = true;
+    videoReturnFocus = trigger ?? null;
     root.dataset.video = '';
     if (desk instanceof HTMLElement) desk.dataset.reader = 'video';
+    document.documentElement.classList.add('reader-video-locked');
     root.inert = false;
     root.setAttribute('data-open', '');
+    closeBtn.hidden = false;
     meta.textContent = 'Demo';
     title.textContent = demo.title;
+    title.hidden = false;
     intro.hidden = true;
     body.hidden = true;
-    video.hidden = false;
+    videoWrap.hidden = false;
+    if (demo.poster) video.poster = demo.poster;
+    else video.removeAttribute('poster');
     video.src = demo.src;
-    title.focus({ preventScroll: true });
+    void video.play().catch(() => {});
+    closeBtn.focus({ preventScroll: true });
   }
 
   function closeVideo() {
     if (!videoOnly) return false;
-    closeShell();
+    closeShell(true);
     announced = '';
     render(store.getState());
     return true;
   }
+
+  closeBtn.addEventListener('click', () => {
+    closeVideo();
+  });
+
+  root.addEventListener('click', (e) => {
+    if (!videoOnly || e.target !== root) return;
+    closeVideo();
+  });
+
+  root.addEventListener('keydown', (e) => {
+    if (!videoOnly || e.key !== 'Tab') return;
+    const focusable = [closeBtn, video];
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
 
   store.subscribe(render);
   render(store.getState());

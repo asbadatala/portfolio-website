@@ -395,11 +395,16 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
     await expect(pill).toHaveAttribute('href', /^(?:https:\/\/|\/)/);
     await expect(pill).toHaveText(/Visit|Demo|Blog|Code/);
   }
-  await expect(overlay.locator('a.pill', { hasText: 'Demo' })).toHaveCount(0);
+  await expect(overlay.locator('a.pill', { hasText: 'Demo' })).toHaveCount(1);
   const portfolio = overlay.locator('[data-project="portfolio"]');
   await expect(portfolio.locator('a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
   await expect(overlay.locator('[data-project="how-close"] a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
-  await expect(overlay.locator('[data-project="living-dc"] a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
+  await expect(overlay.locator('[data-project="living-dc"] a.pill')).toHaveText([
+    'Visit ↗',
+    'Demo',
+    'Blog',
+    'Code ↗',
+  ]);
   await expect(overlay.locator('[data-project="mobile-app"]')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Home' }).click();

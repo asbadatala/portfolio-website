@@ -21,6 +21,11 @@ HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 TEMPLATE_TEXT = re.compile(r"^\s*\[.*\]\s*$")
 # Browsers read "//host" and "/\host" as another origin, not a path on this site.
 SITE_PATH = re.compile(r"^/(?![/\\])")
+VIDEO_PATH = re.compile(r"\.(?:mp4|webm|mov)(?:$|[?#])", re.IGNORECASE)
+
+
+def _is_video(url: str) -> bool:
+    return isinstance(url, str) and bool(VIDEO_PATH.search(url))
 
 
 class ContentError(ValueError):
@@ -138,6 +143,18 @@ def validate_portfolio(data) -> list[str]:
         else:
             errors.append(f"{where}.image needs either src and alt, or a placeholder")
         check_links(project.get("links"), PROJECT_LINK_KEYS, f"{where}.links")
+        if "demo" in project:
+            demo = project.get("demo")
+            if not isinstance(demo, dict):
+                errors.append(f"{where}.demo must be an object")
+            else:
+                src = demo.get("src")
+                if not _url(src):
+                    errors.append(f"{where}.demo.src must be an https:// URL or a site path")
+                elif _site_path(src) and not _is_video(src):
+                    errors.append(f"{where}.demo.src must be a video path (.mp4, .webm or .mov)")
+                if not _site_path(demo.get("poster")):
+                    errors.append(f"{where}.demo.poster must be a site path")
 
     return errors
 

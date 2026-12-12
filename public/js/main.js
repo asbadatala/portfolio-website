@@ -62,7 +62,7 @@ const sheet = createSheet({
   composer: byId('composer'),
 });
 
-/** @type {{openVideo: (demo: {title: string, src: string}) => void, closeVideo: () => boolean}} */
+/** @type {{openVideo: (demo: {title: string, src: string, poster?: string}, trigger?: HTMLElement) => void, closeVideo: () => boolean}} */
 let reader = { openVideo() {}, closeVideo: () => false };
 
 const historyDesk = createDeskHistory({
@@ -448,9 +448,18 @@ fetch('/content/portfolio.json', { credentials: 'same-origin' })
       content: data,
       store,
       runUiClick,
-      onVideo: (id, href) => {
-        const project = data.projects.find((/** @type {{id: string, title?: string}} */ item) => item.id === id);
-        reader.openVideo({ title: project?.title ?? 'Demo', src: href });
+      onVideo: (id, href, trigger) => {
+        const project = data.projects.find(
+          (/** @type {{id: string, title?: string, demo?: {poster?: string}}} */ item) => item.id === id,
+        );
+        reader.openVideo(
+          {
+            title: project?.title ?? 'Demo',
+            src: href,
+            poster: project?.demo?.poster,
+          },
+          trigger,
+        );
       },
     });
     reader = createReader({
