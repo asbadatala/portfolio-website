@@ -79,7 +79,7 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
   ]);
 });
 
-test('a same-origin video demo reuses the reader; an https demo stays a new tab', () => {
+test('a same-origin video demo opens the lightbox; an https demo stays a new tab', () => {
   const video = projectPills({
     id: 'clips',
     links: {},

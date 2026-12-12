@@ -7,6 +7,7 @@ import { createNotice } from './notice.js';
 import { syncModality } from './overlays/modality.js';
 import { createProjectsOverlay } from './overlays/projects.js';
 import { createReader } from './overlays/reader.js';
+import { createVideoLightbox } from './overlays/video-lightbox.js';
 import { createResumeOverlay } from './overlays/resume.js';
 import { afterTransition } from './overlays/settle.js';
 import { createSheet, SHEET_QUERY } from './sheet.js';
@@ -62,8 +63,7 @@ const sheet = createSheet({
   composer: byId('composer'),
 });
 
-/** @type {{openVideo: (demo: {title: string, src: string, poster?: string}, trigger?: HTMLElement) => void, closeVideo: () => boolean}} */
-let reader = { openVideo() {}, closeVideo: () => false };
+const videoLightbox = createVideoLightbox({ root: byId('video-lightbox') });
 
 const historyDesk = createDeskHistory({
   apply(landed) {
@@ -424,7 +424,7 @@ const NAV_ARG_KEYS = /** @type {Record<string, string>} */ ({ open_document: 'id
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
-  if (reader.closeVideo()) {
+  if (videoLightbox.close()) {
     e.preventDefault();
     return;
   }
@@ -452,17 +452,18 @@ fetch('/content/portfolio.json', { credentials: 'same-origin' })
         const project = data.projects.find(
           (/** @type {{id: string, title?: string, demo?: {poster?: string}}} */ item) => item.id === id,
         );
-        reader.openVideo(
+        const name = project?.title ?? 'Project';
+        videoLightbox.open(
           {
-            title: project?.title ?? 'Demo',
             src: href,
             poster: project?.demo?.poster,
+            label: `${name} demo`,
           },
           trigger,
         );
       },
     });
-    reader = createReader({
+    createReader({
       root: readerRoot,
       store,
       content: data,

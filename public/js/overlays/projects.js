@@ -65,7 +65,7 @@ const ICONS = {
 
 /**
  * The pills a card shows, in frame 05's order.
- * A site-path blog opens in the reader. A same-origin video demo reuses that sheet.
+ * A site-path blog opens in the reader. A same-origin video demo opens the lightbox.
  * https Visit, Demo and Code open in a new tab and wear ↗.
  * @param {Pick<Project, 'id' | 'links' | 'demo'>} project
  * @returns {Pill[]}
@@ -287,7 +287,7 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
     if (open && !wasOpen) {
       const active = /** @type {HTMLElement | null} */ (document.activeElement);
       // Coming back from the reader should restore whatever opened the grid, not the post title.
-      if (!active?.closest('#reader-overlay')) returnFocus = active;
+      if (!active?.closest('#reader-overlay') && !active?.closest('#video-lightbox')) returnFocus = active;
       root.inert = false;
       root.setAttribute('data-open', '');
       root.scrollTop = 0;
