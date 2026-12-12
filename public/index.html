@@ -137,19 +137,6 @@
     </div>
   </main>
 
-  <div class="video-lightbox" id="video-lightbox" role="dialog" aria-modal="true" inert>
-    <div class="video-lightbox-panel">
-      <button class="video-lightbox-close" type="button" aria-label="Close">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6 6 18" />
-        </svg>
-      </button>
-      <div class="video-lightbox-frame">
-        <video class="video-lightbox-video" controls playsinline muted preload="none"></video>
-      </div>
-    </div>
-  </div>
-
   <aside class="panel" id="panel" aria-label="Chat with Ankit's agent" data-sheet="collapsed" data-mode="text">
     <button class="sheet-grip" id="sheet-grip" type="button" aria-controls="panel" aria-expanded="false" aria-label="Expand chat"></button>
 
@@ -276,6 +263,19 @@
       </p>
     </div>
   </aside>
+
+  <div class="video-lightbox" id="video-lightbox" role="dialog" aria-modal="true" inert>
+    <div class="video-lightbox-panel">
+      <button class="video-lightbox-close" type="button" aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+      <div class="video-lightbox-frame">
+        <video class="video-lightbox-video" controls playsinline muted preload="none"></video>
+      </div>
+    </div>
+  </div>
 
   <!-- Markdown rendering for agent replies; DOMPurify sanitizes it before it reaches innerHTML -->
   <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js" integrity="sha384-NNQgBjjuhtXzPmmy4gurS5X7P4uTt1DThyevz4Ua0IVK5+kazYQI1W27JHjbbxQz" crossorigin="anonymous"></script>

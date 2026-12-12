@@ -393,15 +393,15 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   expect(await pills.count()).toBeGreaterThan(0);
   for (const pill of await pills.all()) {
     await expect(pill).toHaveAttribute('href', /^(?:https:\/\/|\/)/);
-    await expect(pill).toHaveText(/Visit|Demo|Blog|Code/);
+    await expect(pill).toHaveText(/Visit|Blog|Code/);
   }
-  await expect(overlay.locator('a.pill', { hasText: 'Demo' })).toHaveCount(1);
+  await expect(overlay.locator('a.pill', { hasText: 'Demo' })).toHaveCount(0);
+  await expect(overlay.locator('.project-demo-chip')).toHaveCount(1);
   const portfolio = overlay.locator('[data-project="portfolio"]');
   await expect(portfolio.locator('a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
   await expect(overlay.locator('[data-project="how-close"] a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
   await expect(overlay.locator('[data-project="living-dc"] a.pill')).toHaveText([
     'Visit ↗',
-    'Demo',
     'Blog',
     'Code ↗',
   ]);
@@ -412,57 +412,102 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   await expect(overlay).not.toHaveAttribute('data-open', '');
 });
 
-for (const size of [
-  { width: 1440, height: 900 },
-  { width: 1280, height: 800 },
-  { width: 390, height: 844 },
-]) {
-  test(`Living DC Demo opens a compact video lightbox at ${size.width}×${size.height}`, async ({ page }) => {
-    await installMocks(page);
-    await page.setViewportSize(size);
-    await openHome(page);
-    await page.locator('#chat-input').click();
-    await page.keyboard.type('/work');
-    await page.keyboard.press('Enter');
-    await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+const demoLightboxViewports = [
+  { width: 1440, height: 900, chat: ['open', 'closed'] },
+  { width: 1280, height: 800, chat: ['open', 'closed'] },
+  { width: 390, height: 844, chat: ['collapsed', 'full'] },
+];
 
-    await page.locator('[data-project="living-dc"] a.pill', { hasText: 'Demo' }).click();
-    const lightbox = page.locator('#video-lightbox');
-    await expect(lightbox).toHaveAttribute('data-open', '');
-    await expect(page.locator('#reader-overlay')).not.toHaveAttribute('data-open', '');
-    await expect(lightbox.locator('.reader-meta')).toHaveCount(0);
-
-    const layout = await lightbox.evaluate(() => {
-      const panel = document.querySelector('.video-lightbox-panel');
-      const frame = document.querySelector('.video-lightbox-frame');
-      const video = document.querySelector('.video-lightbox-video');
-      if (!(panel instanceof HTMLElement && frame instanceof HTMLElement && video instanceof HTMLVideoElement)) {
-        return null;
+for (const { width, height, chat } of demoLightboxViewports) {
+  for (const sheet of chat) {
+    const chatLabel = width >= 1024 ? `chat ${sheet}` : `chat ${sheet}`;
+    test(`Living DC demo lightbox is fully visible at ${width}×${height} (${chatLabel})`, async ({ page }) => {
+      await installMocks(page);
+      await page.setViewportSize({ width, height });
+      await openHome(page);
+      const panel = page.locator('#panel');
+      if (width < 1024) {
+        if (sheet === 'full') {
+          await page.locator('#sheet-grip').click();
+          await expect(panel).toHaveAttribute('data-sheet', 'full');
+        } else {
+          await expect(panel).toHaveAttribute('data-sheet', 'collapsed');
+        }
       }
-      const p = panel.getBoundingClientRect();
-      const f = frame.getBoundingClientRect();
-      const v = video.getBoundingClientRect();
-      const gapBelow = p.bottom - Math.max(f.bottom, v.bottom);
-      return {
-        panelH: Math.round(p.height),
-        frameH: Math.round(f.height),
-        videoH: Math.round(v.height),
-        gapBelow: Math.round(gapBelow),
-        scrollH: document.documentElement.scrollHeight,
-        innerH: window.innerHeight,
-      };
-    });
-    if (layout === null) throw new Error('lightbox layout missing');
-    expect(layout.gapBelow).toBeLessThanOrEqual(2);
-    expect(layout.frameH).toBeGreaterThan(0);
-    expect(layout.videoH).toBeGreaterThan(0);
-    expect(layout.scrollH).toBeLessThanOrEqual(layout.innerH + 1);
+      await page.locator('#chat-input').click();
+      await page.keyboard.type('/work');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
 
-    await page.keyboard.press('Escape');
-    await expect(lightbox).not.toHaveAttribute('data-open', '');
-    await expect(page.locator('[data-project="living-dc"] a.pill', { hasText: 'Demo' })).toBeFocused();
-  });
+      const pillTops = await page.locator('[data-project="living-dc"] a.pill').evaluateAll((nodes) =>
+        nodes.map((node) => (node instanceof HTMLElement ? node.offsetTop : -1)),
+      );
+      expect(new Set(pillTops).size).toBe(1);
+
+      await page.locator('[data-project="living-dc"] .project-demo-chip').click();
+      const lightbox = page.locator('#video-lightbox');
+      await expect(lightbox).toHaveAttribute('data-open', '');
+      await expect(page.locator('#reader-overlay')).not.toHaveAttribute('data-open', '');
+
+      const metrics = await page.evaluate(() => {
+        const root = document.getElementById('video-lightbox');
+        const panel = document.querySelector('.video-lightbox-panel');
+        const frame = document.querySelector('.video-lightbox-frame');
+        const video = document.querySelector('.video-lightbox-video');
+        if (
+          !(root instanceof HTMLElement && panel instanceof HTMLElement && frame instanceof HTMLElement
+            && video instanceof HTMLVideoElement)
+        ) {
+          return null;
+        }
+        const rootBox = root.getBoundingClientRect();
+        const p = panel.getBoundingClientRect();
+        const f = frame.getBoundingClientRect();
+        const vx = window.innerWidth / 2;
+        const vy = window.innerHeight / 2;
+        const hit = document.elementFromPoint(vx, vy);
+        const gapBelow = p.bottom - Math.max(f.bottom, video.getBoundingClientRect().bottom);
+        return {
+          backdropHeight: Math.round(rootBox.height),
+          innerH: Math.round(window.innerHeight),
+          gapBelow: Math.round(gapBelow),
+          viewportCenterHitsLightbox: Boolean(hit?.closest('#video-lightbox')),
+          scrollH: document.documentElement.scrollHeight,
+        };
+      });
+      if (metrics === null) throw new Error('lightbox layout missing');
+      expect(metrics.backdropHeight).toBe(metrics.innerH);
+      expect(metrics.gapBelow).toBeLessThanOrEqual(2);
+      expect(metrics.viewportCenterHitsLightbox).toBe(true);
+      expect(metrics.scrollH).toBeLessThanOrEqual(metrics.innerH + 1);
+
+      await page.keyboard.press('Escape');
+      await expect(lightbox).not.toHaveAttribute('data-open', '');
+      await expect(page.locator('[data-project="living-dc"] .project-demo-chip')).toBeFocused();
+    });
+  }
 }
+
+test('Living DC pills stay on one row at a 341px-wide card', async ({ page }) => {
+  await installMocks(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openHome(page);
+  await page.locator('#chat-input').click();
+  await page.keyboard.type('/work');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+
+  const living = page.locator('[data-project="living-dc"].project-card');
+  const cardWidth = await living.evaluate((node) => Math.round(node.getBoundingClientRect().width));
+  expect(cardWidth).toBeLessThanOrEqual(358);
+  expect(cardWidth).toBeGreaterThanOrEqual(330);
+
+  const pillTops = await living.locator('a.pill').evaluateAll((nodes) =>
+    nodes.map((node) => (node instanceof HTMLElement ? node.offsetTop : -1)),
+  );
+  expect(pillTops.length).toBe(3);
+  expect(new Set(pillTops).size).toBe(1);
+});
 
 test('project cards align at phone and desktop widths', async ({ page }) => {
   await installMocks(page);
