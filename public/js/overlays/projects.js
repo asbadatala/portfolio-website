@@ -83,8 +83,8 @@ export function projectPills(project) {
   /** @type {Pill[]} */
   const pills = [];
   for (const [kind, label] of PILLS) {
-    if (kind === 'demo') continue;
-    const href = project.links[kind];
+    const href =
+      kind === 'demo' ? (project.demo?.src ?? project.links[kind]) : project.links[kind];
     if (!href) continue;
     if (kind === 'blog' && isSitePath(href)) {
       pills.push({
@@ -94,6 +94,10 @@ export function projectPills(project) {
         external: false,
         reader: 'post',
       });
+      continue;
+    }
+    if (kind === 'demo' && isSitePath(href) && isVideoPath(href)) {
+      pills.push({ kind, label, href, external: false, reader: 'video' });
       continue;
     }
     pills.push({
@@ -148,31 +152,18 @@ function icon(name, size, stroke = 2) {
 
 /** @param {Project} project */
 function art(project) {
-  const wrap = el('div', 'project-art-wrap');
   const { image } = project;
   if ('src' in image) {
     const img = el('img', 'project-art');
     img.src = image.src;
     img.alt = image.alt;
     img.decoding = 'async';
-    wrap.append(img);
-  } else {
-    const tile = el('div', 'project-art project-art-icon');
-    tile.style.setProperty('--tint', image.placeholder.tint);
-    tile.append(icon(image.placeholder.icon, 36, 1.5));
-    wrap.append(tile);
+    return img;
   }
-  const demoSrc = projectDemoVideo(project);
-  if (demoSrc) {
-    wrap.classList.add('project-art-wrap--demo');
-    wrap.dataset.project = project.id;
-    wrap.dataset.demoSrc = demoSrc;
-    const chip = el('button', 'pill project-demo-chip');
-    chip.type = 'button';
-    chip.append(icon('demo', 16, 1.75), el('span', undefined, 'Demo'));
-    wrap.append(chip);
-  }
-  return wrap;
+  const tile = el('div', 'project-art project-art-icon');
+  tile.style.setProperty('--tint', image.placeholder.tint);
+  tile.append(icon(image.placeholder.icon, 36, 1.5));
+  return tile;
 }
 
 /** @param {Project} project */
@@ -262,16 +253,6 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
 
   root.addEventListener('click', (e) => {
     const target = /** @type {HTMLElement} */ (e.target);
-    const demoWrap = /** @type {HTMLElement | null} */ (target.closest('.project-art-wrap--demo'));
-    if (demoWrap?.dataset.demoSrc && demoWrap.dataset.project) {
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      const trigger = /** @type {HTMLElement} */ (
-        target.closest('.project-demo-chip') ?? demoWrap.querySelector('.project-demo-chip') ?? demoWrap
-      );
-      onVideo?.(demoWrap.dataset.project, demoWrap.dataset.demoSrc, trigger);
-      return;
-    }
     const link = /** @type {HTMLAnchorElement | null} */ (target.closest('a.pill'));
     if (link) {
       // Modified clicks keep the browser's own behaviour (new window, background tab).
@@ -279,6 +260,11 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
       if (link.dataset.reader === 'post') {
         e.preventDefault();
         if (link.dataset.project) runUiClick('open_post', { slug: link.dataset.project });
+        return;
+      }
+      if (link.dataset.reader === 'video') {
+        e.preventDefault();
+        if (link.dataset.project) onVideo?.(link.dataset.project, link.href, link);
         return;
       }
       if (!link.dataset.target) return;

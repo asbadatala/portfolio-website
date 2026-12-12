@@ -393,15 +393,15 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   expect(await pills.count()).toBeGreaterThan(0);
   for (const pill of await pills.all()) {
     await expect(pill).toHaveAttribute('href', /^(?:https:\/\/|\/)/);
-    await expect(pill).toHaveText(/Visit|Blog|Code/);
+    await expect(pill).toHaveText(/Visit|Demo|Blog|Code/);
   }
-  await expect(overlay.locator('a.pill', { hasText: 'Demo' })).toHaveCount(0);
-  await expect(overlay.locator('.project-demo-chip')).toHaveCount(1);
+  await expect(overlay.locator('.project-demo-chip')).toHaveCount(0);
   const portfolio = overlay.locator('[data-project="portfolio"]');
   await expect(portfolio.locator('a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
   await expect(overlay.locator('[data-project="how-close"] a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
-  await expect(overlay.locator('[data-project="living-dc"] a.pill')).toHaveText([
+  await expect(overlay.locator('[data-project="living-dc"] ul.project-pills a.pill')).toHaveText([
     'Visit ↗',
+    'Demo',
     'Blog',
     'Code ↗',
   ]);
@@ -439,12 +439,46 @@ for (const { width, height, chat } of demoLightboxViewports) {
       await page.keyboard.press('Enter');
       await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
 
-      const pillTops = await page.locator('[data-project="living-dc"] a.pill').evaluateAll((nodes) =>
-        nodes.map((node) => (node instanceof HTMLElement ? node.offsetTop : -1)),
-      );
-      expect(new Set(pillTops).size).toBe(1);
+      const pillGroup = await page.locator('[data-project="living-dc"].project-card').evaluate((card) => {
+        const list = card.querySelector('ul.project-pills');
+        if (!(list instanceof HTMLElement)) return null;
+        const cardBox = card.getBoundingClientRect();
+        const pills = [...list.querySelectorAll('a.pill')];
+        const rows = new Map();
+        for (const pill of pills) {
+          if (!(pill instanceof HTMLElement)) continue;
+          const box = pill.getBoundingClientRect();
+          const top = Math.round(box.top);
+          if (!rows.has(top)) rows.set(top, []);
+          rows.get(top).push(box);
+        }
+        const rowTops = [...rows.keys()].sort((a, b) => a - b);
+        const rowGaps = [];
+        for (let i = 1; i < rowTops.length; i++) {
+          const prevBottom = Math.max(...rows.get(rowTops[i - 1]).map((/** @type {DOMRect} */ b) => b.bottom));
+          const nextTop = Math.min(...rows.get(rowTops[i]).map((/** @type {DOMRect} */ b) => b.top));
+          rowGaps.push(Math.round(nextTop - prevBottom));
+        }
+        return {
+          listCount: card.querySelectorAll('ul.project-pills').length,
+          pillCount: pills.length,
+          labels: pills.map((p) => p.textContent?.trim() ?? ''),
+          allInList: pills.every((p) => p.closest('ul.project-pills') === list),
+          overflow: pills.some((p) => p.getBoundingClientRect().right > cardBox.right + 1),
+          rowGaps,
+        };
+      });
+      if (pillGroup === null) throw new Error('pill group missing');
+      expect(pillGroup.listCount).toBe(1);
+      expect(pillGroup.pillCount).toBe(4);
+      expect(pillGroup.labels).toEqual(['Visit ↗', 'Demo', 'Blog', 'Code ↗']);
+      expect(pillGroup.allInList).toBe(true);
+      expect(pillGroup.overflow).toBe(false);
+      if (pillGroup.rowGaps.length > 0) {
+        expect(new Set(pillGroup.rowGaps).size).toBe(1);
+      }
 
-      await page.locator('[data-project="living-dc"] .project-demo-chip').click();
+      await page.locator('[data-project="living-dc"] a.pill', { hasText: 'Demo' }).click();
       const lightbox = page.locator('#video-lightbox');
       await expect(lightbox).toHaveAttribute('data-open', '');
       await expect(page.locator('#reader-overlay')).not.toHaveAttribute('data-open', '');
@@ -483,31 +517,10 @@ for (const { width, height, chat } of demoLightboxViewports) {
 
       await page.keyboard.press('Escape');
       await expect(lightbox).not.toHaveAttribute('data-open', '');
-      await expect(page.locator('[data-project="living-dc"] .project-demo-chip')).toBeFocused();
+      await expect(page.locator('[data-project="living-dc"] a.pill', { hasText: 'Demo' })).toBeFocused();
     });
   }
 }
-
-test('Living DC pills stay on one row at a 341px-wide card', async ({ page }) => {
-  await installMocks(page);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openHome(page);
-  await page.locator('#chat-input').click();
-  await page.keyboard.type('/work');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
-
-  const living = page.locator('[data-project="living-dc"].project-card');
-  const cardWidth = await living.evaluate((node) => Math.round(node.getBoundingClientRect().width));
-  expect(cardWidth).toBeLessThanOrEqual(358);
-  expect(cardWidth).toBeGreaterThanOrEqual(330);
-
-  const pillTops = await living.locator('a.pill').evaluateAll((nodes) =>
-    nodes.map((node) => (node instanceof HTMLElement ? node.offsetTop : -1)),
-  );
-  expect(pillTops.length).toBe(3);
-  expect(new Set(pillTops).size).toBe(1);
-});
 
 test('project cards align at phone and desktop widths', async ({ page }) => {
   await installMocks(page);

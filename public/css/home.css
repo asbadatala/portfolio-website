@@ -1004,15 +1004,6 @@ html.video-lightbox-locked {
   outline-offset: 2px;
 }
 
-.project-art-wrap {
-  position: relative;
-  display: block;
-}
-
-.project-art-wrap--demo {
-  cursor: pointer;
-}
-
 .project-art {
   display: block;
   width: 100%;
@@ -1020,28 +1011,6 @@ html.video-lightbox-locked {
   aspect-ratio: 243 / 170;
   border-radius: 10px;
   object-fit: cover;
-}
-
-.project-demo-chip {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  z-index: 1;
-  border: 0;
-  cursor: pointer;
-  background: rgba(43, 38, 31, 0.58);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  color: #fdfbf7;
-}
-
-.project-demo-chip:hover {
-  background: rgba(43, 38, 31, 0.72);
-}
-
-.project-demo-chip:focus-visible {
-  outline: 2px solid #fdfbf7;
-  outline-offset: 2px;
 }
 
 .project-art-icon {
