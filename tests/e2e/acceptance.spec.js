@@ -536,7 +536,7 @@ const lightboxLayoutViewports = [
 
 for (const { width, height } of lightboxLayoutViewports) {
   for (const mode of /** @type {const} */ (['demo', 'post'])) {
-    test(`lightbox chrome clears ${mode} media at ${width}×${height}`, async ({ page }) => {
+    test(`lightbox close clears ${mode} media at ${width}×${height}`, async ({ page }) => {
       await installMocks(page);
       await page.setViewportSize({ width, height });
       await openHome(page);
@@ -558,6 +558,7 @@ for (const { width, height } of lightboxLayoutViewports) {
         ) {
           return null;
         }
+        const root = document.getElementById('video-lightbox');
         const closeBox = close.getBoundingClientRect();
         const frameBox = frame.getBoundingClientRect();
         const mediaBox = media.getBoundingClientRect();
@@ -572,9 +573,25 @@ for (const { width, height } of lightboxLayoutViewports) {
           && closeBox.top >= 0
           && closeBox.right <= window.innerWidth
           && closeBox.bottom <= window.innerHeight;
+        let containerWidth = window.innerWidth;
+        if (root instanceof HTMLElement) {
+          const pad = getComputedStyle(root);
+          const padX = parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight);
+          containerWidth = root.getBoundingClientRect().width - padX;
+        }
+        const gapPx = closeBox.left - mediaBox.right;
+        const topDelta = Math.abs(closeBox.top - mediaBox.top);
         const expectedEmbedHeight = Math.min(842, window.innerHeight * 0.88);
         const video = media instanceof HTMLVideoElement ? media : null;
         return {
+          containerWidth,
+          closeBesideMedia: closeBox.left >= mediaBox.right + 7,
+          closeStackedAbove:
+            closeBox.bottom <= mediaBox.top + 2
+            && Math.abs(closeBox.right - mediaBox.right) <= 2,
+          topAligned: topDelta <= 2,
+          gapPx: Math.round(gapPx),
+          topDelta: Math.round(topDelta),
           close: {
             left: Math.round(closeBox.left),
             top: Math.round(closeBox.top),
@@ -599,7 +616,6 @@ for (const { width, height } of lightboxLayoutViewports) {
             width: Math.round(mediaBox.width),
             height: Math.round(mediaBox.height),
           },
-          closeAboveFrame: closeBox.bottom <= frameBox.top + 1,
           closeIntersectsMedia: intersects,
           closeInViewport,
           innerWidth: Math.round(window.innerWidth),
@@ -615,8 +631,15 @@ for (const { width, height } of lightboxLayoutViewports) {
       if (layout === null) throw new Error('lightbox layout missing');
 
       expect(layout.closeIntersectsMedia).toBe(false);
-      expect(layout.closeAboveFrame).toBe(true);
       expect(layout.closeInViewport).toBe(true);
+      if (layout.containerWidth >= 560) {
+        expect(layout.closeBesideMedia).toBe(true);
+        expect(layout.topAligned).toBe(true);
+        expect(layout.gapPx).toBeGreaterThanOrEqual(8);
+        expect(layout.gapPx).toBeLessThanOrEqual(14);
+      } else {
+        expect(layout.closeStackedAbove).toBe(true);
+      }
       expect(layout.close.width).toBeGreaterThanOrEqual(44);
       expect(layout.close.height).toBeGreaterThanOrEqual(44);
       expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth + 1);
@@ -625,7 +648,7 @@ for (const { width, height } of lightboxLayoutViewports) {
       if (mode === 'post') {
         expect(layout.media.height).toBeGreaterThanOrEqual(layout.expectedEmbedHeight - 2);
         expect(layout.media.height).toBeLessThanOrEqual(layout.expectedEmbedHeight + 2);
-        const maxFrame = Math.min(width * 0.92, 504);
+        const maxFrame = Math.min(layout.containerWidth * 0.92, 504);
         expect(layout.frame.width).toBeGreaterThanOrEqual(Math.round(maxFrame) - 2);
         expect(layout.frame.width).toBeLessThanOrEqual(Math.round(maxFrame) + 2);
       } else {
