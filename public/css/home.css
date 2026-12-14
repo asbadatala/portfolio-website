@@ -909,7 +909,7 @@ html.video-lightbox-locked {
 @container video-lightbox (max-width: 559px) {
   .video-lightbox-frame {
     align-self: stretch;
-    width: min(92cqw, 1100px, calc(85vh * 16 / 9));
+    width: min(92vw, 1100px, calc(85vh * 16 / 9));
   }
 }
 
@@ -928,7 +928,7 @@ html.video-lightbox-locked {
 
 @container video-lightbox (max-width: 559px) {
   .video-lightbox-panel[data-mode='embed'] .video-lightbox-frame {
-    width: min(92cqw, 504px);
+    width: min(92vw, 504px);
   }
 }
 

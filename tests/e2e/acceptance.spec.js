@@ -648,9 +648,15 @@ for (const { width, height } of lightboxLayoutViewports) {
       if (mode === 'post') {
         expect(layout.media.height).toBeGreaterThanOrEqual(layout.expectedEmbedHeight - 2);
         expect(layout.media.height).toBeLessThanOrEqual(layout.expectedEmbedHeight + 2);
-        const maxFrame = Math.min(layout.containerWidth * 0.92, 504);
+        const maxFrame =
+          layout.containerWidth >= 560
+            ? Math.min(layout.containerWidth * 0.92, 504)
+            : Math.min(layout.innerWidth * 0.92, 504);
         expect(layout.frame.width).toBeGreaterThanOrEqual(Math.round(maxFrame) - 2);
         expect(layout.frame.width).toBeLessThanOrEqual(Math.round(maxFrame) + 2);
+        if (width === 390) {
+          expect(layout.media.width).toBeGreaterThanOrEqual(356);
+        }
       } else {
         await expect.poll(async () => page.evaluate(() => {
           const video = document.querySelector('.video-lightbox-video');
