@@ -528,6 +528,121 @@ for (const { width, height, chat } of demoLightboxViewports) {
 const LIVING_DC_LINKEDIN_EMBED =
   'https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7537636921590788100';
 
+const lightboxLayoutViewports = [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+];
+
+for (const { width, height } of lightboxLayoutViewports) {
+  for (const mode of /** @type {const} */ (['demo', 'post'])) {
+    test(`lightbox chrome clears ${mode} media at ${width}×${height}`, async ({ page }) => {
+      await installMocks(page);
+      await page.setViewportSize({ width, height });
+      await openHome(page);
+      await page.locator('#chat-input').click();
+      await page.keyboard.type('/work');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+
+      const pillLabel = mode === 'demo' ? 'Demo' : 'Post';
+      await page.locator('[data-project="living-dc"] a.pill', { hasText: pillLabel }).click();
+      await expect(page.locator('#video-lightbox')).toHaveAttribute('data-open', '');
+
+      const layout = await page.evaluate((kind) => {
+        const close = document.querySelector('.video-lightbox-close');
+        const frame = document.querySelector('.video-lightbox-frame');
+        const media = document.querySelector(kind === 'post' ? '.video-lightbox-embed' : '.video-lightbox-video');
+        if (
+          !(close instanceof HTMLElement && frame instanceof HTMLElement && media instanceof HTMLElement)
+        ) {
+          return null;
+        }
+        const closeBox = close.getBoundingClientRect();
+        const frameBox = frame.getBoundingClientRect();
+        const mediaBox = media.getBoundingClientRect();
+        const intersects = !(
+          closeBox.right <= mediaBox.left
+          || closeBox.left >= mediaBox.right
+          || closeBox.bottom <= mediaBox.top
+          || closeBox.top >= mediaBox.bottom
+        );
+        const closeInViewport =
+          closeBox.left >= 0
+          && closeBox.top >= 0
+          && closeBox.right <= window.innerWidth
+          && closeBox.bottom <= window.innerHeight;
+        const expectedEmbedHeight = Math.min(842, window.innerHeight * 0.88);
+        const video = media instanceof HTMLVideoElement ? media : null;
+        return {
+          close: {
+            left: Math.round(closeBox.left),
+            top: Math.round(closeBox.top),
+            right: Math.round(closeBox.right),
+            bottom: Math.round(closeBox.bottom),
+            width: Math.round(closeBox.width),
+            height: Math.round(closeBox.height),
+          },
+          frame: {
+            left: Math.round(frameBox.left),
+            top: Math.round(frameBox.top),
+            right: Math.round(frameBox.right),
+            bottom: Math.round(frameBox.bottom),
+            width: Math.round(frameBox.width),
+            height: Math.round(frameBox.height),
+          },
+          media: {
+            left: Math.round(mediaBox.left),
+            top: Math.round(mediaBox.top),
+            right: Math.round(mediaBox.right),
+            bottom: Math.round(mediaBox.bottom),
+            width: Math.round(mediaBox.width),
+            height: Math.round(mediaBox.height),
+          },
+          closeAboveFrame: closeBox.bottom <= frameBox.top + 1,
+          closeIntersectsMedia: intersects,
+          closeInViewport,
+          innerWidth: Math.round(window.innerWidth),
+          scrollWidth: document.documentElement.scrollWidth,
+          expectedEmbedHeight: Math.round(expectedEmbedHeight),
+          mediaHasSrc:
+            kind === 'post'
+              ? media instanceof HTMLIFrameElement && Boolean(media.src)
+              : video instanceof HTMLVideoElement && Boolean(video.currentSrc || video.src),
+          videoPlaying: video ? !video.paused && video.readyState >= 2 : null,
+        };
+      }, mode);
+      if (layout === null) throw new Error('lightbox layout missing');
+
+      expect(layout.closeIntersectsMedia).toBe(false);
+      expect(layout.closeAboveFrame).toBe(true);
+      expect(layout.closeInViewport).toBe(true);
+      expect(layout.close.width).toBeGreaterThanOrEqual(44);
+      expect(layout.close.height).toBeGreaterThanOrEqual(44);
+      expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth + 1);
+      expect(layout.mediaHasSrc).toBe(true);
+
+      if (mode === 'post') {
+        expect(layout.media.height).toBeGreaterThanOrEqual(layout.expectedEmbedHeight - 2);
+        expect(layout.media.height).toBeLessThanOrEqual(layout.expectedEmbedHeight + 2);
+        const maxFrame = Math.min(width * 0.92, 504);
+        expect(layout.frame.width).toBeGreaterThanOrEqual(Math.round(maxFrame) - 2);
+        expect(layout.frame.width).toBeLessThanOrEqual(Math.round(maxFrame) + 2);
+      } else {
+        await expect.poll(async () => page.evaluate(() => {
+          const video = document.querySelector('.video-lightbox-video');
+          return video instanceof HTMLVideoElement
+            && Boolean(video.currentSrc || video.src)
+            && video.readyState >= 2
+            && !video.paused;
+        })).toBe(true);
+      }
+
+      await page.keyboard.press('Escape');
+    });
+  }
+}
+
 test('Living DC Post opens the shared lightbox with a lazy-loaded iframe', async ({ page }) => {
   await installMocks(page);
   await page.setViewportSize({ width: 390, height: 844 });
