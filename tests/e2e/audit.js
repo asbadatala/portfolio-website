@@ -106,6 +106,7 @@ export function hitOffenders(page) {
     const offenders = [];
     for (const el of document.querySelectorAll('button, a[href], input, [role="option"]')) {
       if (!(el instanceof HTMLElement)) continue;
+      if (el.closest('[inert]')) continue;
       if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const hit = box(el);
       if (hit.width >= 44 && hit.height >= 44) continue;
