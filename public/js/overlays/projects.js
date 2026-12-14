@@ -17,6 +17,7 @@ import { isSitePath, isVideoPath } from '../actions.js';
  * @property {{src: string, alt: string} | {placeholder: {tint: string, icon: string}}} image
  * @property {Record<string, string>} links
  * @property {{src: string, poster: string}} [demo]
+ * @property {string} [linkedinPost]  LinkedIn embed URL for the Post pill
  */
 /**
  * @typedef {object} Pill
@@ -26,13 +27,14 @@ import { isSitePath, isVideoPath } from '../actions.js';
  * @property {string} [target]  An open_link target, only for links that leave the desk
  * @property {boolean} [here]  The portfolio card's own site: muted text, not a link
  * @property {boolean} [external]
- * @property {'post' | 'video' | null} [reader]
+ * @property {'post' | 'video' | 'embed' | null} [reader]
  */
 
 /** Frame 05's pill order; a card shows only the ones its project has. */
 const PILLS = [
   ['visit', 'Visit'],
   ['demo', 'Demo'],
+  ['post', 'Post'],
   ['blog', 'Blog'],
   ['code', 'Code'],
 ];
@@ -48,6 +50,11 @@ const ICONS = {
     ['path', { d: 'M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z' }],
   ],
   demo: [['path', { d: 'M7 4.5v15l12-7.5z' }]],
+  post: [
+    ['path', { d: 'M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z' }],
+    ['path', { d: 'M2 9h4v12H2z' }],
+    ['circle', { cx: '4', cy: '4', r: '2' }],
+  ],
   blog: [
     ['path', { d: 'M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z' }],
     ['path', { d: 'M14 3v5h5M9 13h6M9 17h6' }],
@@ -67,7 +74,7 @@ const ICONS = {
  * The pills a card shows, in frame 05's order.
  * A site-path blog opens in the reader. A same-origin video demo opens the lightbox.
  * https Visit, Demo and Code open in a new tab and wear ↗.
- * @param {Pick<Project, 'id' | 'links' | 'demo'>} project
+ * @param {Pick<Project, 'id' | 'links' | 'demo' | 'linkedinPost'>} project
  * @returns {Pill[]}
  */
 /** Same-origin demo video URL for the card thumbnail, if any.
@@ -78,11 +85,17 @@ export function projectDemoVideo(project) {
   return href;
 }
 
-/** @param {Pick<Project, 'id' | 'links' | 'demo'>} project */
+/** @param {Pick<Project, 'id' | 'links' | 'demo' | 'linkedinPost'>} project */
 export function projectPills(project) {
   /** @type {Pill[]} */
   const pills = [];
   for (const [kind, label] of PILLS) {
+    if (kind === 'post') {
+      const embed = project.linkedinPost;
+      if (!embed) continue;
+      pills.push({ kind, label, href: embed, external: false, reader: 'embed' });
+      continue;
+    }
     const href =
       kind === 'demo' ? (project.demo?.src ?? project.links[kind]) : project.links[kind];
     if (!href) continue;
@@ -218,8 +231,9 @@ function card(project) {
  * @param {Store} options.store
  * @param {RunUiClick} options.runUiClick  Registry actions the visitor clicked
  * @param {(id: string, href: string, trigger: HTMLElement) => void} [options.onVideo]
+ * @param {(id: string, href: string, trigger: HTMLElement) => void} [options.onEmbed]
  */
-export function createProjectsOverlay({ root, content, store, runUiClick, onVideo }) {
+export function createProjectsOverlay({ root, content, store, runUiClick, onVideo, onEmbed }) {
   const board = /** @type {HTMLElement} */ (root.querySelector('.projects-board'));
   const grid = /** @type {HTMLElement} */ (root.querySelector('.projects-grid'));
   grid.replaceChildren(...content.projects.map((project) => card(project)));
@@ -265,6 +279,11 @@ export function createProjectsOverlay({ root, content, store, runUiClick, onVide
       if (link.dataset.reader === 'video') {
         e.preventDefault();
         if (link.dataset.project) onVideo?.(link.dataset.project, link.href, link);
+        return;
+      }
+      if (link.dataset.reader === 'embed') {
+        e.preventDefault();
+        if (link.dataset.project) onEmbed?.(link.dataset.project, link.href, link);
         return;
       }
       if (!link.dataset.target) return;

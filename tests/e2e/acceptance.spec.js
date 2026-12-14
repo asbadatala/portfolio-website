@@ -393,7 +393,7 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   expect(await pills.count()).toBeGreaterThan(0);
   for (const pill of await pills.all()) {
     await expect(pill).toHaveAttribute('href', /^(?:https:\/\/|\/)/);
-    await expect(pill).toHaveText(/Visit|Demo|Blog|Code/);
+    await expect(pill).toHaveText(/Visit|Demo|Post|Blog|Code/);
   }
   await expect(overlay.locator('.project-demo-chip')).toHaveCount(0);
   const portfolio = overlay.locator('[data-project="portfolio"]');
@@ -402,9 +402,12 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   await expect(overlay.locator('[data-project="living-dc"] ul.project-pills a.pill')).toHaveText([
     'Visit ↗',
     'Demo',
+    'Post',
     'Blog',
     'Code ↗',
   ]);
+  await expect(overlay.locator('[data-project="portfolio"] a.pill', { hasText: 'Post' })).toHaveCount(0);
+  await expect(overlay.locator('[data-project="how-close"] a.pill', { hasText: 'Post' })).toHaveCount(0);
   await expect(overlay.locator('[data-project="mobile-app"]')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Home' }).click();
@@ -470,8 +473,8 @@ for (const { width, height, chat } of demoLightboxViewports) {
       });
       if (pillGroup === null) throw new Error('pill group missing');
       expect(pillGroup.listCount).toBe(1);
-      expect(pillGroup.pillCount).toBe(4);
-      expect(pillGroup.labels).toEqual(['Visit ↗', 'Demo', 'Blog', 'Code ↗']);
+      expect(pillGroup.pillCount).toBe(5);
+      expect(pillGroup.labels).toEqual(['Visit ↗', 'Demo', 'Post', 'Blog', 'Code ↗']);
       expect(pillGroup.allInList).toBe(true);
       expect(pillGroup.overflow).toBe(false);
       if (pillGroup.rowGaps.length > 0) {
@@ -521,6 +524,51 @@ for (const { width, height, chat } of demoLightboxViewports) {
     });
   }
 }
+
+const LIVING_DC_LINKEDIN_EMBED =
+  'https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7537636921590788100';
+
+test('Living DC Post opens the shared lightbox with a lazy-loaded iframe', async ({ page }) => {
+  await installMocks(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openHome(page);
+  await page.locator('#chat-input').click();
+  await page.keyboard.type('/work');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+
+  const postPill = page.locator('[data-project="living-dc"] a.pill', { hasText: 'Post' });
+  const homeUrl = page.url();
+
+  await expect(page.locator('.video-lightbox-embed')).not.toHaveAttribute('src');
+  await postPill.click();
+  await expect(page.locator('#video-lightbox')).toHaveAttribute('data-open', '');
+  await expect(page.locator('#reader-overlay')).not.toHaveAttribute('data-open', '');
+  expect(page.url()).toBe(homeUrl);
+
+  const embed = page.locator('.video-lightbox-embed');
+  await expect(embed).toHaveAttribute('src', LIVING_DC_LINKEDIN_EMBED);
+  await expect(embed).toHaveAttribute('title', 'Embedded post');
+  await expect(embed).toHaveAttribute('allowfullscreen', '');
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#video-lightbox')).not.toHaveAttribute('data-open', '');
+  await expect(embed).not.toHaveAttribute('src');
+  await expect(postPill).toBeFocused();
+
+  await postPill.click();
+  await expect(embed).toHaveAttribute('src', LIVING_DC_LINKEDIN_EMBED);
+  await page.locator('.video-lightbox-close').click();
+  await expect(page.locator('#video-lightbox')).not.toHaveAttribute('data-open', '');
+  await expect(embed).not.toHaveAttribute('src');
+
+  await postPill.click();
+  await expect(embed).toHaveAttribute('src', LIVING_DC_LINKEDIN_EMBED);
+  await page.locator('#video-lightbox').click({ position: { x: 8, y: 8 } });
+  await expect(page.locator('#video-lightbox')).not.toHaveAttribute('data-open', '');
+  await expect(embed).not.toHaveAttribute('src');
+  await expect(postPill).toBeFocused();
+});
 
 test('project cards align at phone and desktop widths', async ({ page }) => {
   await installMocks(page);

@@ -8,11 +8,15 @@ import { linkTargets } from '../../public/js/actions.js';
 const content = JSON.parse(readFileSync(new URL('../../public/content/portfolio.json', import.meta.url), 'utf8'));
 const [site, livingDc, howClose] = content.projects;
 
+const LIVING_DC_EMBED =
+  'https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7537636921590788100';
+
 test('a card shows only the pills its project has, in frame 05’s order', () => {
   assert.deepEqual(
     projectPills(site).map((pill) => pill.label),
     ['Visit ↗', 'Blog', 'Code ↗'],
   );
+  assert.equal(projectPills(site).some((p) => p.kind === 'post'), false);
   assert.deepEqual(projectPills(howClose), [
     {
       kind: 'visit',
@@ -38,6 +42,7 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
       reader: null,
     },
   ]);
+  assert.equal(projectPills(howClose).some((p) => p.kind === 'post'), false);
   assert.deepEqual(projectPills(livingDc), [
     {
       kind: 'visit',
@@ -53,6 +58,13 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
       href: '/videos/living-dc-demo.mp4',
       external: false,
       reader: 'video',
+    },
+    {
+      kind: 'post',
+      label: 'Post',
+      href: LIVING_DC_EMBED,
+      external: false,
+      reader: 'embed',
     },
     {
       kind: 'blog',
@@ -71,6 +83,7 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
     },
   ]);
   assert.equal(projectDemoVideo(livingDc), '/videos/living-dc-demo.mp4');
+  assert.equal(livingDc.linkedinPost, LIVING_DC_EMBED);
   assert.deepEqual(projectPills({ id: 'x', links: { code: '/c', demo: '/d', visit: '/v', blog: '/b' } }).map((p) => p.kind), [
     'visit',
     'demo',
@@ -92,6 +105,18 @@ test('a same-origin video demo is a pill that opens the lightbox; an https demo 
   const remote = projectPills({ id: 'clips', links: { demo: 'https://example.com/demo' } });
   assert.equal(remote[0].label, 'Demo ↗');
   assert.equal(remote[0].target, 'clips.demo');
+});
+
+test('linkedinPost adds a Post pill that opens the embed lightbox, not a new tab', () => {
+  const pills = projectPills({
+    id: 'x',
+    links: { visit: 'https://example.com' },
+    linkedinPost: LIVING_DC_EMBED,
+  });
+  assert.deepEqual(pills.map((p) => p.kind), ['visit', 'post']);
+  assert.equal(pills[1].reader, 'embed');
+  assert.equal(pills[1].label, 'Post');
+  assert.equal(pills[1].target, undefined);
 });
 
 test('every external pill is a target the registry accepts', () => {

@@ -9,6 +9,7 @@ const TEMPLATE_TEXT = /^\s*\[.*\]\s*$/;
 // Browsers read "//host" and "/\host" as another origin, not a path on this site.
 const SITE_PATH = /^\/(?![/\\])/;
 const VIDEO_PATH = /\.(?:mp4|webm|mov)(?:$|[?#])/i;
+const LINKEDIN_EMBED = /^https:\/\/www\.linkedin\.com\/embed\//;
 
 /** @param {unknown} value @returns {value is string} */
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
@@ -141,6 +142,12 @@ export function validatePortfolio(data) {
           errors.push(`${where}.demo.src must be a video path (.mp4, .webm or .mov)`);
         }
         if (!isSitePath(demo.poster)) errors.push(`${where}.demo.poster must be a site path`);
+      }
+    }
+    if ('linkedinPost' in project) {
+      const embed = project.linkedinPost;
+      if (!isText(embed) || !LINKEDIN_EMBED.test(embed)) {
+        errors.push(`${where}.linkedinPost must be a https://www.linkedin.com/embed/ URL`);
       }
     }
   });

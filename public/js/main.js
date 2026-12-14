@@ -455,9 +455,24 @@ fetch('/content/portfolio.json', { credentials: 'same-origin' })
         const name = project?.title ?? 'Project';
         videoLightbox.open(
           {
+            kind: 'video',
             src: href,
             poster: project?.demo?.poster,
             label: `${name} demo`,
+          },
+          trigger,
+        );
+      },
+      onEmbed: (id, href, trigger) => {
+        const project = data.projects.find(
+          (/** @type {{id: string, title?: string}} */ item) => item.id === id,
+        );
+        const name = project?.title ?? 'Project';
+        videoLightbox.open(
+          {
+            kind: 'embed',
+            src: href,
+            label: `${name} post`,
           },
           trigger,
         );
