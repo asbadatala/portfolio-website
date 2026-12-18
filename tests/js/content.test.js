@@ -22,7 +22,7 @@ test('the projects knowledge-base doc covers each public shipped project', () =>
     'howclose.vercel.app',
     'living-dc.fly.dev',
     'seatmap-3d-viewer.vercel.app',
-    'ankitsdesk.vercel.app',
+    'badatala.com',
     '3,415',
   ]) {
     assert.ok(kb.includes(phrase), phrase);
@@ -118,7 +118,7 @@ test('rejects protocol-relative paths that point at another host', () => {
 
 test('lists the site paths the content points at', () => {
   assert.deepEqual(contentSitePaths(portfolio), [
-    '/objects/Ankit_Badatala_Resume_Dec_7.pdf',
+    '/objects/Ankit_Badatala_Resume_Dec_18.pdf',
     '/objects/projects/portfolio-card.webp',
     '/content/blog/streaming-voice-ai-pipeline.html',
     '/objects/projects/living-dc-card.webp',

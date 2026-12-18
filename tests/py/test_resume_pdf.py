@@ -36,3 +36,5 @@ def test_resume_pdf_matches_the_sheet_and_has_no_georgia_tech():
         assert job["dates"].lower() in text
     assert "u.s. patent application no. 19/561,107" in text
     assert "saving $5m annually" in text
+    assert "badatala.com" in text
+    assert "ankitsdesk.vercel.app" not in text

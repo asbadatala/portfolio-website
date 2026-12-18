@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { seedPlan, stepsTo } from '../../public/js/desk-history.js';
 
 test('a cold post is the desk, then the grid, then the post', () => {
-  const plan = seedPlan('https://ankitsdesk.vercel.app/projects/how-close/blog');
+  const plan = seedPlan('https://badatala.com/projects/how-close/blog');
   assert.deepEqual(plan.landed, { desk: 'post', id: 'how-close' });
   assert.deepEqual(plan.replace, { state: { desk: 'none', nav: 0 }, url: '/' });
   assert.deepEqual(plan.pushes.map((step) => step.url), ['/?view=projects', '/projects/how-close/blog']);

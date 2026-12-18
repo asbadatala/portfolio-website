@@ -36,7 +36,7 @@ DEEPGRAM_PROJECT_ID = os.getenv("DEEPGRAM_PROJECT_ID", "")
 UPSTASH_NAMESPACE = os.getenv("UPSTASH_NAMESPACE", "portfolio_rag_v2")
 UPSTASH_REDIS_URL = os.getenv("UPSTASH_REDIS_REST_URL")
 UPSTASH_REDIS_TOKEN = os.getenv("UPSTASH_REDIS_REST_TOKEN")
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "https://ankitsdesk.vercel.app").split(",")
+ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "https://badatala.com").split(",")
 
 # --------------------------
 # Jinja2 Templates
