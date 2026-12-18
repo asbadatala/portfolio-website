@@ -1,6 +1,6 @@
 # Projects and extras
 
-## AI-Powered Portfolio Website (ankitsdesk.vercel.app)
+## AI-Powered Portfolio Website (badatala.com)
 
 Card copy: Portfolio site with AI chat and streaming voice. Open the résumé, projects, and blog from one desk.
 
@@ -16,7 +16,7 @@ Card copy: Portfolio site with AI chat and streaming voice. Open the résumé, p
 
 **Evals:** Ankit measures every change to the agent with an eval set in LangSmith: golden questions covering facts, on-screen summaries, tool calls and guardrails, scored by rule-based checks and an LLM judge. Switching from retrieval to the whole knowledge base raised the pass rate from 65/69 to 69/69 runs.
 
-**Links:** Live https://ankitsdesk.vercel.app · Code https://github.com/asbadatala/portfolio-website
+**Links:** Live https://badatala.com · Code https://github.com/asbadatala/portfolio-website
 
 He developed 15+ specialized agents and MCP tool-calling patterns in his enterprise work; this site is a focused public example of grounded answering, evals, prompt caching, session memory, and low-latency voice orchestration.
 

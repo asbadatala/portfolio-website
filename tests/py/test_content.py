@@ -105,7 +105,7 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
     )
     assert prompt.index("Living DC") < prompt.index("How Close")
     assert (
-        "Links: visit https://ankitsdesk.vercel.app; blog /content/blog/streaming-voice-ai-pipeline.html; "
+        "Links: visit https://badatala.com; blog /content/blog/streaming-voice-ai-pipeline.html; "
         "code https://github.com/asbadatala/portfolio-website" in prompt
     )
     assert "mobile-app" not in prompt
@@ -119,7 +119,7 @@ def test_chat_prompt_gives_each_live_project_its_link(portfolio):
     prompt = render("speaker_prompt.j2", portfolio)
     assert (
         "LIVE LINKS (each project's live site, as a ready-to-paste markdown link):\n"
-        "- AI-Powered Portfolio Website: [ankitsdesk.vercel.app](https://ankitsdesk.vercel.app)\n"
+        "- AI-Powered Portfolio Website: [badatala.com](https://badatala.com)\n"
         "- Living DC: [living-dc.fly.dev](https://living-dc.fly.dev)\n"
         "- How Close: [howclose.vercel.app](https://howclose.vercel.app)\n" in prompt
     )

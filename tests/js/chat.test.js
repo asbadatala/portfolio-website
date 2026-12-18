@@ -192,7 +192,7 @@ test('a reply link has to be in the content file or on this site', () => {
   assert.equal(replyLinkAllowed('https://www.linkedin.com/in/ankit-badatala', allow), true, 'trailing slash is optional');
   assert.equal(replyLinkAllowed('https://github.com/asbadatala/portfolio-website', allow), true);
   assert.equal(replyLinkAllowed('/blog/streaming-voice-ai-pipeline.html', allow), true);
-  assert.equal(replyLinkAllowed('https://ankitsdesk.vercel.app/blog/streaming-voice-ai-pipeline.html', allow), true);
+  assert.equal(replyLinkAllowed('https://badatala.com/blog/streaming-voice-ai-pipeline.html', allow), true);
 
   assert.equal(replyLinkAllowed('https://evil.example/phish', allow), false);
   assert.equal(replyLinkAllowed('https://github.com/asbadatala/other', allow), false);

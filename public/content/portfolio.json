@@ -3,7 +3,7 @@
     "name": "Ankit Badatala",
     "title": "Senior AI Engineer · Strategy",
     "links": {
-      "site": "https://ankitsdesk.vercel.app",
+      "site": "https://badatala.com",
       "linkedin": "https://www.linkedin.com/in/ankit-badatala/",
       "github": "https://github.com/asbadatala",
       "spotify": "https://open.spotify.com/playlist/37i9dQZF1EId7X707AWDvX"
@@ -13,7 +13,7 @@
   "documents": {
     "resume": {
       "title": "Résumé",
-      "pdf": "/objects/Ankit_Badatala_Resume_Dec_7.pdf",
+      "pdf": "/objects/Ankit_Badatala_Resume_Dec_18.pdf",
       "experience": [
         {
           "org": "Strategy (formerly MicroStrategy)",
@@ -79,7 +79,7 @@
         },
         {
           "title": "AI-powered Portfolio Website",
-          "url": "https://ankitsdesk.vercel.app",
+          "url": "https://badatala.com",
           "highlights": [
             "Built an AI agent with low-latency Voice AI, prompt caching and tool calling that answers recruiter questions about my experience, grounded in a knowledge base I curated.",
             "Built a LangSmith evaluation harness with rule-based checks and LLM-as-a-judge to reduce hallucinations."
@@ -134,7 +134,7 @@
         "alt": "Illustration of Ankit coding at a white desk with a monitor, speakers and a plant, on a marble floor."
       },
       "links": {
-        "visit": "https://ankitsdesk.vercel.app",
+        "visit": "https://badatala.com",
         "blog": "/content/blog/streaming-voice-ai-pipeline.html",
         "code": "https://github.com/asbadatala/portfolio-website"
       }

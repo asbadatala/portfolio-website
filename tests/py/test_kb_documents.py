@@ -87,7 +87,7 @@ def test_kb_projects_fixes_agent_count_and_typo():
             "AI-Powered Portfolio",
             (
                 "knowledge_base()",
-                "ankitsdesk.vercel.app",
+                "badatala.com",
                 "github.com/asbadatala/portfolio-website",
                 "Deepgram",
             ),

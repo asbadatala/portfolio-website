@@ -1,6 +1,6 @@
-# ankitsdesk: product spec
+# badatala.com: product spec
 
-What the homepage at [ankitsdesk.vercel.app](https://ankitsdesk.vercel.app) does, and what it is being redesigned to do. The redesign is chat-first: an AI agent in a right-hand panel operates the page, and every opened thing also has normal buttons.
+What the homepage at [badatala.com](https://badatala.com) does, and what it is being redesigned to do. The redesign is chat-first: an AI agent in a right-hand panel operates the page, and every opened thing also has normal buttons.
 
 Sources of truth: Ankit's redesign brief for behaviour, the five design frames for visuals. Rulings on conflicts between them are in [DECISIONS.md](DECISIONS.md); Ankit's answers are in [FEEDBACK.md](FEEDBACK.md). Each redesign PR updates the status column below.
 
