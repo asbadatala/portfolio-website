@@ -245,6 +245,7 @@ runUiClick = createUiClick({
 });
 
 handleUtterance = async (transcript, speaker, signal) => {
+  chat.beginLinkOfferTurn();
   chat.showInterim('');
   chat.addMessage(transcript, true);
   let failed = false;

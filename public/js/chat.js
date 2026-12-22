@@ -16,6 +16,19 @@ const CHAT_STALL_TIMEOUT_MS = 30000;
 /** The server offers tools for this many rounds per visitor turn, then answers in text. */
 export const MAX_TOOL_ROUNDS = 2;
 
+/** At most one link button per target per assistant turn. */
+export function createLinkOfferTurn() {
+  const offered = new Set();
+  return {
+    /** @param {string} target */
+    tryOffer(target) {
+      if (offered.has(target)) return false;
+      offered.add(target);
+      return true;
+    },
+  };
+}
+
 /**
  * A call the server treats as the end of the turn. Posting it back fails validation
  * (`end_voice` is not a text tool) and the visitor would hear the error line.
@@ -281,6 +294,11 @@ export function createChat({
   onSend,
   getPortfolio,
 }) {
+  let linkOfferTurn = createLinkOfferTurn();
+
+  function beginLinkOfferTurn() {
+    linkOfferTurn = createLinkOfferTurn();
+  }
   const sendIcon = /** @type {SVGElement} */ (sendBtn.querySelector('.send-icon'));
   const stopIcon = /** @type {SVGElement} */ (sendBtn.querySelector('.stop-icon'));
   let isStreaming = false;
@@ -375,8 +393,12 @@ export function createChat({
    * @param {string} url
    */
   function addLinkBubble(target, url) {
+<<<<<<< HEAD
     if (turnLinkTargets.has(target)) return;
     turnLinkTargets.add(target);
+=======
+    if (!linkOfferTurn.tryOffer(target)) return;
+>>>>>>> 31beaaf (Fix link bubble dedupe to scope per assistant turn)
     const bubble = createBubble(false);
     bubble.classList.add('bubble-link');
     const a = document.createElement('a');
@@ -507,7 +529,11 @@ export function createChat({
    *   new visitor bubble; `fallback` runs through the registry if the turn fails
    */
   async function send(message, { echo = true, fallback = null } = {}) {
+<<<<<<< HEAD
     turnLinkTargets = new Set();
+=======
+    beginLinkOfferTurn();
+>>>>>>> 31beaaf (Fix link bubble dedupe to scope per assistant turn)
     setStreamingMode(true);
     const requestController = new AbortController();
     abortController = requestController;
@@ -657,6 +683,7 @@ export function createChat({
     appendSpoken,
     endSpoken,
     ask,
+    beginLinkOfferTurn,
     offerLinkIfBlocked: showLinkIfBlocked,
   };
 }
