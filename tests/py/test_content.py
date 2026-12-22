@@ -95,15 +95,17 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
         '- Living DC (id "living-dc") · Live: '
         "A 3D model of DC with live planes, Metro trains, buses, weather and radar, "
         "plus 70+ live data sources layered onto it.\n  "
-        "Links: visit https://living-dc.fly.dev; blog /blog/living-dc-many-public-data-feeds-one-3d-map.html; "
+        "Links: visit https://dc.badatala.com; blog /blog/living-dc-many-public-data-feeds-one-3d-map.html; "
         "code https://github.com/asbadatala/living-dc" in prompt
     )
+    assert '- OSU Campus Simulator (id "osu-campus-simulator") · Live:' in prompt
+    assert "Links: visit https://osu.badatala.com" in prompt
     assert (
         '- How Close (id "how-close") · Live: US map: enter an address, see the nearest '
         "of 3,415 data center sites from public registry data.\n  Links: visit https://howclose.vercel.app; "
         "blog /blog/how-close-data-center-proximity.html" in prompt
     )
-    assert prompt.index("Living DC") < prompt.index("How Close")
+    assert prompt.index("Living DC") < prompt.index("OSU Campus Simulator") < prompt.index("How Close")
     assert (
         "Links: visit https://badatala.com; blog /content/blog/streaming-voice-ai-pipeline.html; "
         "code https://github.com/asbadatala/portfolio-website" in prompt
@@ -120,7 +122,8 @@ def test_chat_prompt_gives_each_live_project_its_link(portfolio):
     assert (
         "LIVE LINKS (each project's live site, as a ready-to-paste markdown link):\n"
         "- AI-Powered Portfolio Website: [badatala.com](https://badatala.com)\n"
-        "- Living DC: [living-dc.fly.dev](https://living-dc.fly.dev)\n"
+        "- Living DC: [dc.badatala.com](https://dc.badatala.com)\n"
+        "- OSU Campus Simulator: [osu.badatala.com](https://osu.badatala.com)\n"
         "- How Close: [howclose.vercel.app](https://howclose.vercel.app)\n" in prompt
     )
     assert "Building a Mobile App" not in prompt

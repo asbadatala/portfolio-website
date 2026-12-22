@@ -8,7 +8,8 @@
       "github": "https://github.com/asbadatala",
       "spotify": "https://open.spotify.com/playlist/37i9dQZF1EId7X707AWDvX"
     },
-    "email": "ankitbadatala2019@gmail.com"
+    "email": "ankitbadatala2019@gmail.com",
+    "phone": "703-989-0542"
   },
   "documents": {
     "resume": {
@@ -154,9 +155,26 @@
       },
       "linkedinPost": "https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7537636921590788100",
       "links": {
-        "visit": "https://living-dc.fly.dev",
+        "visit": "https://dc.badatala.com",
         "blog": "/blog/living-dc-many-public-data-feeds-one-3d-map.html",
         "code": "https://github.com/asbadatala/living-dc"
+      }
+    },
+    {
+      "id": "osu-campus-simulator",
+      "title": "OSU Campus Simulator",
+      "status": "Live",
+      "description": "Interactive 3D Ohio State campus with landmark buildings, live weather and buses, dorm tours, and game-day stadium replay.",
+      "image": {
+        "src": "/objects/projects/osu-campus-simulator-card.webp",
+        "alt": "OSU Campus Simulator 3D view of Ohio Stadium and the Oval"
+      },
+      "demo": {
+        "src": "/videos/osu-campus-simulator-demo.mp4",
+        "poster": "/videos/osu-campus-simulator-demo-poster.jpg"
+      },
+      "links": {
+        "visit": "https://osu.badatala.com"
       }
     },
     {

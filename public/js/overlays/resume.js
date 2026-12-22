@@ -154,6 +154,12 @@ export function createResumeOverlay({ root, content, store, runUiClick }) {
     mail.href = `mailto:${profile.email}`;
     links.append(mail);
   }
+  if (profile.phone) {
+    const phone = el('a', undefined, profile.phone);
+    phone.href = `tel:${profile.phone.replace(/\D/g, '')}`;
+    if (links.childNodes.length) links.append(' · ');
+    links.append(phone);
+  }
   for (const key of SHEET_LINKS) {
     const url = profile.links[key];
     if (!url) continue;
