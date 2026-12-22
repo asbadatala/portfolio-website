@@ -396,6 +396,11 @@ test('agent open_link offers one clickable link per turn without a second tool c
   await page.locator('#chat-send-btn').click();
   await expect(page.locator('.tool-step', { hasText: 'open_link("github")' })).toHaveCount(1);
   await expect(page.locator('.bubble-link a[data-link-offer="github"]')).toHaveCount(1);
+
+  await page.locator('#chat-input').fill('Take me to his GitHub');
+  await page.locator('#chat-send-btn').click();
+  await expect(page.locator('.tool-step', { hasText: 'open_link("github")' })).toHaveCount(2);
+  await expect(page.locator('.bubble-link a[data-link-offer="github"]')).toHaveCount(2);
 });
 
 test('the projects grid opens on a blurred desk, its pills are real links, and the home icon closes it', async ({ page }) => {

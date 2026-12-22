@@ -286,6 +286,8 @@ export function createChat({
   let isStreaming = false;
   /** @type {AbortController | null} */
   let abortController = null;
+  /** Link targets already shown as a button during the current assistant turn. */
+  let turnLinkTargets = new Set();
 
   function scrollToEnd() {
     messages.scrollTop = messages.scrollHeight;
@@ -373,7 +375,8 @@ export function createChat({
    * @param {string} url
    */
   function addLinkBubble(target, url) {
-    if (messages.querySelector(`[data-link-offer="${CSS.escape(target)}"]`)) return;
+    if (turnLinkTargets.has(target)) return;
+    turnLinkTargets.add(target);
     const bubble = createBubble(false);
     bubble.classList.add('bubble-link');
     const a = document.createElement('a');
@@ -504,6 +507,7 @@ export function createChat({
    *   new visitor bubble; `fallback` runs through the registry if the turn fails
    */
   async function send(message, { echo = true, fallback = null } = {}) {
+    turnLinkTargets = new Set();
     setStreamingMode(true);
     const requestController = new AbortController();
     abortController = requestController;
