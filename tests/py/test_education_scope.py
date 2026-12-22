@@ -87,6 +87,9 @@ def test_osu_campus_simulator_has_live_link_and_demo():
     assert osu["links"] == {"visit": "https://osu.badatala.com"}
     assert osu["demo"]["src"] == "/videos/osu-campus-simulator-demo.mp4"
     assert osu["status"] == "Live"
+    assert osu["description"].startswith("A playable 3D Ohio State campus game.")
+    assert "jetpack" in osu["description"]
+    assert "Michigan" in osu["description"]
 
 
 @pytest.mark.parametrize("template_name", ["speaker_prompt.j2", "voice_prompt.j2"])

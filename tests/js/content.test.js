@@ -22,6 +22,7 @@ test('the projects knowledge-base doc covers each public shipped project', () =>
     'howclose.vercel.app',
     'dc.badatala.com',
     'osu.badatala.com',
+    'jetpack',
     'seatmap-3d-viewer.vercel.app',
     'badatala.com',
     '3,415',

@@ -164,7 +164,7 @@
       "id": "osu-campus-simulator",
       "title": "OSU Campus Simulator",
       "status": "Live",
-      "description": "Interactive 3D Ohio State campus with landmark buildings, live weather and buses, dorm tours, and game-day stadium replay.",
+      "description": "A playable 3D Ohio State campus game. Walk, jetpack, and glide across campus in live Columbus weather, tour real dorm rooms, dance inside bars, and watch OSU beat Michigan in Ohio Stadium.",
       "image": {
         "src": "/objects/projects/osu-campus-simulator-card.webp",
         "alt": "OSU Campus Simulator 3D view of Ohio Stadium and the Oval"

@@ -72,8 +72,9 @@ def test_kb_projects_fixes_agent_count_and_typo():
             "OSU Campus Simulator",
             (
                 "osu.badatala.com",
-                "Three.js",
+                "jetpack",
                 "Ohio Stadium",
+                "Michigan",
             ),
         ),
         (

@@ -54,17 +54,17 @@ Card copy (portfolio grid): A 3D model of DC with live planes, Metro trains, bus
 
 ## OSU Campus Simulator (osu.badatala.com)
 
-Card copy: Interactive 3D Ohio State campus with landmark buildings, live weather and buses, dorm tours, and game-day stadium replay.
+Card copy: A playable 3D Ohio State campus game. Walk, jetpack, and glide across campus in live Columbus weather, tour real dorm rooms, dance inside bars, and watch OSU beat Michigan in Ohio Stadium.
 
-**What it is:** A full-scale 3D interactive model of Ohio State’s campus in Three.js: roughly 3,000 OpenStreetMap buildings, 16 hand-built landmarks (including Ohio Stadium and Thompson Library), live Columbus weather, live COTA and Campus Connector buses, dorm room tours, and a game-day Ohio Stadium replay.
+**What it is:** A playable 3D Ohio State campus game in Three.js—you walk, jetpack, and glide across a full-scale campus with roughly 3,000 OpenStreetMap buildings and 16 hand-built landmarks (including Ohio Stadium and Thompson Library), live Columbus weather, tours of real dorm rooms, bar interiors where you can dance, and a game-day replay of OSU beating Michigan in Ohio Stadium.
 
-**Problem:** Ankit wanted a public, explorable campus scene with recognizable landmarks and live local context without paid 3D tile APIs.
+**Problem:** Ankit wanted a public, playable campus experience with recognizable landmarks, live local context, and fun set pieces—not just a static flythrough.
 
-**How it works:** The browser renders the campus in WebGL/Three.js with OSM massing plus detailed landmark meshes. Weather and transit feeds update the scene; dorm tours and the game-day replay are scripted experiences inside the same world.
+**How it works:** The browser runs the game in WebGL/Three.js with OSM massing plus detailed landmark meshes. Movement modes include walking, jetpack, and gliding; weather feeds match Columbus; dorm tours, bar dance spots, and the Michigan-game replay are scripted experiences inside the same world.
 
 **Stack:** TypeScript, Three.js, WebGL; deployed at https://osu.badatala.com.
 
-**Links:** Live https://osu.badatala.com (no public GitHub for this project)
+**Links:** Live https://osu.badatala.com
 
 ## Enjoy the Show (seatmap-3d-viewer.vercel.app)
 
