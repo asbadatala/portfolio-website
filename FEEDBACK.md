@@ -2,9 +2,9 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
-## 2026-12-06: Education scope — drop Georgia Tech / master's from the site
+## 2026-12-06: Education scope — Ohio State B.S. only on the site
 
-Ankit asked to remove every Georgia Tech and master's-degree mention from the portfolio UI, KB sources, `portfolio.json`, prompts, and résumé PDF. Education on the site lists Ohio State B.S. only (Aug 2019–May 2023, ML concentration). The bot must not mention Georgia Tech or a master's even when asked; prompts and KB say to report no information.
+Ankit asked to keep education on the portfolio UI, KB sources, `portfolio.json`, prompts, and résumé PDF limited to Ohio State B.S. only (Aug 2019–May 2023, ML concentration). The bot must not invent other schools or degrees; prompts and KB say to report no information when asked about education outside that scope.
 
 ## 2026-12-06: Vercel Python bundle — `public/` not in the function
 

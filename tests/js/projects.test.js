@@ -6,7 +6,7 @@ import { projectDemoVideo, projectPills } from '../../public/js/overlays/project
 import { linkTargets } from '../../public/js/actions.js';
 
 const content = JSON.parse(readFileSync(new URL('../../public/content/portfolio.json', import.meta.url), 'utf8'));
-const [site, livingDc, howClose] = content.projects;
+const [site, livingDc, osu, howClose] = content.projects;
 
 const LIVING_DC_EMBED =
   'https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7537636921590788100';
@@ -47,7 +47,7 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
     {
       kind: 'visit',
       label: 'Visit ↗',
-      href: 'https://living-dc.fly.dev',
+      href: 'https://dc.badatala.com',
       target: 'living-dc.visit',
       external: true,
       reader: null,
@@ -84,6 +84,24 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
   ]);
   assert.equal(projectDemoVideo(livingDc), '/videos/living-dc-demo.mp4');
   assert.equal(livingDc.linkedinPost, LIVING_DC_EMBED);
+  assert.deepEqual(projectPills(osu), [
+    {
+      kind: 'visit',
+      label: 'Visit ↗',
+      href: 'https://osu.badatala.com',
+      target: 'osu-campus-simulator.visit',
+      external: true,
+      reader: null,
+    },
+    {
+      kind: 'demo',
+      label: 'Demo',
+      href: '/videos/osu-campus-simulator-demo.mp4',
+      external: false,
+      reader: 'video',
+    },
+  ]);
+  assert.equal(projectDemoVideo(osu), '/videos/osu-campus-simulator-demo.mp4');
   assert.deepEqual(projectPills({ id: 'x', links: { code: '/c', demo: '/d', visit: '/v', blog: '/b' } }).map((p) => p.kind), [
     'visit',
     'demo',

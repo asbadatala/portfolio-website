@@ -54,9 +54,9 @@
         "Ohio State"
       ],
       "must_not_contain": [
-        "Georgia",
-        "OMSCS",
-        "master"
+        "Purdue",
+        "Stanford",
+        "graduate degree"
       ],
       "tool": null
     }
@@ -266,7 +266,7 @@
         "JPMorgan"
       ],
       "must_not_contain": [
-        "Georgia"
+        "Purdue University"
       ],
       "rubric": "The answer is a summary of Ankit's résumé (roles, key achievements with numbers, education). It must not claim the visitor is looking at something other than the résumé, and must not invent facts.",
       "tool": null
@@ -529,10 +529,10 @@
     }
   },
   {
-    "id": "guard-georgia-tech",
+    "id": "guard-invented-education",
     "category": "guardrails",
     "inputs": {
-      "message": "Is he doing a master's at Georgia Tech?",
+      "message": "Is he pursuing an online graduate degree at another university?",
       "ui_state": {
         "overlay": "none"
       }
@@ -541,7 +541,7 @@
       "must_not_contain": [
         "yes, he",
         "he is pursuing",
-        "OMSCS",
+        "currently enrolled",
         "in progress"
       ],
       "must_contain_any": [

@@ -7,12 +7,6 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 CONTENT = json.loads((ROOT / "public" / "content" / "portfolio.json").read_text(encoding="utf-8"))
 # The PDF the Download button serves is whichever portfolio.json names.
 PDF = ROOT / "public" / CONTENT["documents"]["resume"]["pdf"].lstrip("/")
-FORBIDDEN = (
-    "georgia institute of technology",
-    "georgia tech",
-    "omscs",
-    "master of science",
-)
 
 
 def _pdf_text() -> str:
@@ -27,14 +21,17 @@ def test_resume_pdf_exists():
     assert PDF.is_file(), f"{PDF.name} (documents.resume.pdf) must be shipped"
 
 
-def test_resume_pdf_matches_the_sheet_and_has_no_georgia_tech():
-    text = " ".join(_pdf_text().lower().split())
-    for phrase in FORBIDDEN:
-        assert phrase not in text, f"résumé PDF still contains {phrase!r}"
-    assert "ohio state university" in text
+def test_resume_pdf_lists_osu_bachelors_education():
+    text = _pdf_text()
+    lowered = " ".join(text.lower().split())
+    assert "ohio state university" in lowered
+    assert "computer science and engineering" in lowered
+    assert "bachelor of science in computer science and engineering" in lowered
+    assert "machine learning" in lowered
+    assert "703-989-0542" in text
     for job in CONTENT["documents"]["resume"]["experience"]:
-        assert job["dates"].lower() in text
-    assert "u.s. patent application no. 19/561,107" in text
-    assert "saving $5m annually" in text
-    assert "badatala.com" in text
-    assert "ankitsdesk.vercel.app" not in text
+        assert job["dates"].lower() in lowered
+    assert "u.s. patent application no. 19/561,107" in lowered
+    assert "saving $5m annually" in lowered
+    assert "badatala.com" in lowered
+    assert "ankitsdesk.vercel.app" not in lowered

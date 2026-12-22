@@ -726,7 +726,7 @@ test('project cards align at phone and desktop widths', async ({ page }) => {
   const desktopHeights = await page.locator('#projects-overlay .project-card').evaluateAll((cards) =>
     cards.map((card) => Math.round(card.getBoundingClientRect().height)),
   );
-  expect(desktopHeights.length).toBe(3);
+  expect(desktopHeights.length).toBe(4);
   expect(new Set(desktopHeights).size).toBe(1);
 
   await page.setViewportSize({ width: 390, height: 900 });

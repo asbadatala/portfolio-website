@@ -20,7 +20,9 @@ test('the projects knowledge-base doc covers each public shipped project', () =>
   );
   for (const phrase of [
     'howclose.vercel.app',
-    'living-dc.fly.dev',
+    'dc.badatala.com',
+    'osu.badatala.com',
+    'jetpack',
     'seatmap-3d-viewer.vercel.app',
     'badatala.com',
     '3,415',
@@ -34,13 +36,15 @@ test('the projects knowledge-base doc covers each public shipped project', () =>
 test('projects follow frame 05 and Ankit’s answers', () => {
   assert.deepEqual(
     portfolio.projects.map((/** @type {any} */ p) => p.id),
-    ['portfolio', 'living-dc', 'how-close'],
+    ['portfolio', 'living-dc', 'osu-campus-simulator', 'how-close'],
   );
-  const [site, livingDc, howClose] = portfolio.projects;
+  const [site, livingDc, osu, howClose] = portfolio.projects;
   assert.equal(site.links.demo, undefined, 'Demo stays hidden until the video exists');
   assert.match(howClose.description, /3,415 data center sites/);
   assert.equal(howClose.links.visit, 'https://howclose.vercel.app');
-  assert.equal(livingDc.links.visit, 'https://living-dc.fly.dev');
+  assert.equal(livingDc.links.visit, 'https://dc.badatala.com');
+  assert.equal(osu.links.visit, 'https://osu.badatala.com');
+  assert.equal(osu.demo.src, '/videos/osu-campus-simulator-demo.mp4');
   assert.equal(livingDc.links.blog, '/blog/living-dc-many-public-data-feeds-one-3d-map.html');
   assert.equal(livingDc.links.code, 'https://github.com/asbadatala/living-dc');
   assert.equal(livingDc.demo.src, '/videos/living-dc-demo.mp4');
@@ -125,6 +129,9 @@ test('lists the site paths the content points at', () => {
     '/blog/living-dc-many-public-data-feeds-one-3d-map.html',
     '/videos/living-dc-demo.mp4',
     '/videos/living-dc-demo-poster.jpg',
+    '/objects/projects/osu-campus-simulator-card.webp',
+    '/videos/osu-campus-simulator-demo.mp4',
+    '/videos/osu-campus-simulator-demo-poster.jpg',
     '/objects/projects/how-close-card.webp',
     '/blog/how-close-data-center-proximity.html',
   ]);

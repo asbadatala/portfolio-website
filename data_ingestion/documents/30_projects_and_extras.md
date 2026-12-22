@@ -36,7 +36,7 @@ Card copy: US map: enter an address, see the nearest of 3,415 data center sites 
 
 **Links:** Live https://howclose.vercel.app · Code https://github.com/asbadatala/data-center-proximity · Portfolio blog `/blog/how-close-data-center-proximity.html`
 
-## Living DC (living-dc.fly.dev)
+## Living DC (dc.badatala.com)
 
 Card copy (portfolio grid): A 3D model of DC with live planes, Metro trains, buses, weather and radar, plus 70+ live data sources layered onto it. Living DC uses **70+ live data sources**.
 
@@ -46,11 +46,25 @@ Card copy (portfolio grid): A 3D model of DC with live planes, Metro trains, bus
 
 **How it works:** `server/src/main.ts` is one Node process (default port 8787): serves the built page, keeps SQLite history in `data/living.db`, polls feed adapters, and pushes updates over SSE (`/api/stream`). Vite dev proxies `/api` to that server. Tiles are downloaded via `tools/get-city.sh` from a pinned pack in `cities/dc/tiles.env` (not in git). Optional API keys (WMATA, TomTom, NPS, Ticketmaster) unlock more feeds; the map runs with no keys. DC config lives under `cities/dc/` (bake pipeline, `DATA_SOURCES.md`, landmark meshes). Built on Living Boston (MIT) with upstream credit; this repo tracks Ankit's DC port.
 
-**Stack:** Node.js 22+, TypeScript, Vite, WebGL, SQLite, SSE. Deployed at https://living-dc.fly.dev (not on Vercel).
+**Stack:** Node.js 22+, TypeScript, Vite, WebGL, SQLite, SSE. Deployed at https://dc.badatala.com (not on Vercel).
 
 **Notable decisions:** Hard constraints include no paid data, no Google 3D Tiles, crime as day-old aggregates only, and MIT license with Living Boston notice; landmarks mix OSM and CyberCity3D sources per `SPEC.md`.
 
-**Links:** Live https://living-dc.fly.dev · Code https://github.com/asbadatala/living-dc
+**Links:** Live https://dc.badatala.com · Code https://github.com/asbadatala/living-dc
+
+## OSU Campus Simulator (osu.badatala.com)
+
+Card copy: A playable 3D Ohio State campus game. Walk, jetpack, and glide across campus in live Columbus weather, tour real dorm rooms, dance inside bars, and watch OSU beat Michigan in Ohio Stadium.
+
+**What it is:** A playable 3D Ohio State campus game in Three.js—you walk, jetpack, and glide across a full-scale campus with roughly 3,000 OpenStreetMap buildings and 16 hand-built landmarks (including Ohio Stadium and Thompson Library), live Columbus weather, tours of real dorm rooms, bar interiors where you can dance, and a game-day replay of OSU beating Michigan in Ohio Stadium.
+
+**Problem:** Ankit wanted a public, playable campus experience with recognizable landmarks, live local context, and fun set pieces—not just a static flythrough.
+
+**How it works:** The browser runs the game in WebGL/Three.js with OSM massing plus detailed landmark meshes. Movement modes include walking, jetpack, and gliding; weather feeds match Columbus; dorm tours, bar dance spots, and the Michigan-game replay are scripted experiences inside the same world.
+
+**Stack:** TypeScript, Three.js, WebGL; deployed at https://osu.badatala.com.
+
+**Links:** Live https://osu.badatala.com
 
 ## Enjoy the Show (seatmap-3d-viewer.vercel.app)
 
@@ -64,7 +78,7 @@ Card copy (portfolio grid): A 3D model of DC with live planes, Metro trains, bus
 
 **Notable decisions:** Read-only DOM overlay instead of server scraping; in-page modal rather than Chrome side panel; vanilla three.js in the viewer package for a smaller extension bundle; format-default screen sizes show `≈` and source labels when precision is limited (see repo `DECISIONS.md`).
 
-**Links:** Live https://seatmap-3d-viewer.vercel.app · Code https://github.com/asbadatala/seatmap-3d-viewer
+**Links:** Live https://seatmap-3d-viewer.vercel.app
 
 This project is not on the portfolio project grid; the chatbot can still describe it from this knowledge base.
 

@@ -34,7 +34,7 @@ Highlights:
 ---
 
 ## Company: JPMorgan Chase
-**Role:** Software Engineer on Personalization and Insights team 
+**Role:** Software Engineer on the Personalization and Insights team 
 **Timeline:** Aug 2023 – May 2025
 
 Highlights:

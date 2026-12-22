@@ -84,7 +84,7 @@ test('enums come from the content file', () => {
   assert.deepEqual(registry.download.params(content), { id: ['resume'] });
   assert.deepEqual(registry.show_projects.params(content), { layout: ['grid'] });
   assert.deepEqual(registry.focus_project.params(content), {
-    id: ['portfolio', 'living-dc', 'how-close'],
+    id: ['portfolio', 'living-dc', 'osu-campus-simulator', 'how-close'],
   });
   assert.deepEqual(linkTargets(content), [
     'github',
@@ -94,6 +94,7 @@ test('enums come from the content file', () => {
     'portfolio.code',
     'living-dc.visit',
     'living-dc.code',
+    'osu-campus-simulator.visit',
     'how-close.visit',
     'how-close.code',
   ]);

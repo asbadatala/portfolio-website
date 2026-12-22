@@ -28,5 +28,5 @@ def test_health_reports_loaded_site_content(monkeypatch):
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert body["site_content"]["projects"] == 3
+    assert body["site_content"]["projects"] == 4
     assert body["site_content"]["profile"] == "Ankit Badatala"

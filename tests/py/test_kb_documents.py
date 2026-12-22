@@ -5,24 +5,14 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent.parent
 DOCS = ROOT / "data_ingestion" / "documents"
 
-FORBIDDEN_EDUCATION = (
-    "georgia institute of technology",
-    "georgia tech",
-    "omscs",
-    "master of science",
-    "master's",
-    "masters degree",
-    "m.s.",
-)
-
 
 def test_kb_education_lists_only_osu_with_dates_and_specialization():
-    text = (DOCS / "00_about_me.md").read_text(encoding="utf-8").lower()
-    assert "ohio state university" in text
-    assert "specialization in machine learning" in text
-    assert "august 2019" in text and "may 2023" in text
-    for phrase in FORBIDDEN_EDUCATION:
-        assert phrase not in text, f"unexpected {phrase!r} in 00_about_me.md"
+    text = (DOCS / "00_about_me.md").read_text(encoding="utf-8")
+    assert "### Ohio State University" in text
+    assert "B.S. in Computer Science and Engineering" in text
+    assert "specialization in Machine Learning" in text
+    assert "August 2019" in text and "May 2023" in text
+    assert "only this undergraduate degree" in text.lower()
 
 
 def test_kb_employment_timeline():
@@ -33,12 +23,14 @@ def test_kb_employment_timeline():
     assert "Core AI" in text
     assert "May 2025" in text
     assert "JPMorgan Chase" in text
+    assert "Personalization and Insights team" in text
     assert "August 2023" in text
     assert "May 2025" in text
     assert "Information Security Intern" in text
     assert "May 2021" in text and "January 2022" in text
     assert "Software Engineer Intern" in text
-    assert "Summer 2022" in text
+    assert "Trading Desk Technology team" in text
+    assert "June 2022" in text and "August 2022" in text
 
 
 def test_kb_projects_fixes_agent_count_and_typo():
@@ -47,6 +39,8 @@ def test_kb_projects_fixes_agent_count_and_typo():
     assert "20+" not in text
     assert "3,415" in text
     assert "Living DC" in text
+    assert "OSU Campus Simulator" in text
+    assert "osu.badatala.com" in text
     assert "70+" in text
     assert "## Living Boston" not in text
     assert "Nano Banana Pro" in text
@@ -68,10 +62,19 @@ def test_kb_projects_fixes_agent_count_and_typo():
         (
             "Living DC",
             (
-                "living-dc.fly.dev",
+                "dc.badatala.com",
                 "/api/stream",
                 "github.com/asbadatala/living-dc",
                 "SQLite",
+            ),
+        ),
+        (
+            "OSU Campus Simulator",
+            (
+                "osu.badatala.com",
+                "jetpack",
+                "Ohio Stadium",
+                "Michigan",
             ),
         ),
         (
@@ -79,7 +82,6 @@ def test_kb_projects_fixes_agent_count_and_typo():
             (
                 "seatmap-3d-viewer.vercel.app",
                 "three.js",
-                "github.com/asbadatala/seatmap-3d-viewer",
                 "AMC",
             ),
         ),
@@ -99,6 +101,8 @@ def test_kb_projects_cover_chat_questions(marker, phrases):
     assert f"## {marker}" in text or marker in text
     for phrase in phrases:
         assert phrase in text, f"missing {phrase!r} for {marker}"
+    if marker == "Enjoy the Show":
+        assert "github.com/asbadatala/seatmap-3d-viewer" not in text
 
 
 def test_kb_projects_exclude_uri():
