@@ -1,24 +1,54 @@
 import json
+import re
 from pathlib import Path
 
 import pytest
 
-from education_forbidden import forbidden_education_phrases
 from services.content import get_portfolio
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-FORBIDDEN = forbidden_education_phrases()
+DOCS = ROOT / "data_ingestion" / "documents"
+OSU_SCHOOL = "Ohio State University"
+OSU_DEGREE = (
+    "Bachelor of Science in Computer Science and Engineering, "
+    "specialization in Machine Learning"
+)
+NAMED_UNIVERSITY = re.compile(
+    r"\b([A-Z][A-Za-z&]+(?: [A-Z][A-Za-z&]+)* University)\b",
+)
 
 
-def test_portfolio_education_is_osu_only():
+def test_portfolio_education_is_osu_bachelors_only():
     education = get_portfolio()["documents"]["resume"]["education"]
-    assert len(education) == 1
-    assert education[0]["school"] == "Ohio State University"
-    # Worded as on the Dec 7 PDF; the knowledge base keeps the dates (Aug 2019 – May 2023).
-    assert "specialization in machine learning" in education[0]["degree"].lower()
-    blob = json.dumps(education).lower()
-    for phrase in FORBIDDEN:
-        assert phrase not in blob
+    assert education == [
+        {
+            "school": OSU_SCHOOL,
+            "degree": OSU_DEGREE,
+        },
+    ]
+
+
+def test_portfolio_json_education_section_matches_resume_sheet():
+    raw = json.loads((ROOT / "public" / "content" / "portfolio.json").read_text(encoding="utf-8"))
+    assert raw["documents"]["resume"]["education"] == [
+        {"school": OSU_SCHOOL, "degree": OSU_DEGREE},
+    ]
+
+
+def test_kb_about_me_documents_osu_undergraduate_only():
+    text = (DOCS / "00_about_me.md").read_text(encoding="utf-8")
+    assert "### Ohio State University" in text
+    assert "B.S. in Computer Science and Engineering" in text
+    assert "specialization in Machine Learning" in text
+    assert "August 2019" in text and "May 2023" in text
+    assert "only this undergraduate degree" in text.lower()
+
+
+def test_kb_markdown_names_only_ohio_state_as_university():
+  institutions = set()
+  for path in sorted(DOCS.glob("*.md")):
+      institutions.update(m.group(1) for m in NAMED_UNIVERSITY.finditer(path.read_text(encoding="utf-8")))
+  assert institutions == {OSU_SCHOOL}
 
 
 def test_portfolio_experience_matches_the_pdf_without_internships():
@@ -68,13 +98,7 @@ def test_prompts_limit_education_to_knowledge_base(template_name):
         portfolio=get_portfolio(),
     ).lower()
     assert "never invent schools" in prompt
-    assert "ohio state" in prompt
-
-
-def test_shipped_portfolio_json_has_no_extra_education():
-    raw = (ROOT / "public" / "content" / "portfolio.json").read_text(encoding="utf-8").lower()
-    for phrase in FORBIDDEN:
-        assert phrase not in raw, "portfolio.json still contains blocked phrase"
+    assert "ohio state b.s. in computer science and engineering" in prompt
 
 
 def test_profile_includes_phone():

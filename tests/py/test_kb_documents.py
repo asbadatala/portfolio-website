@@ -2,21 +2,17 @@ from pathlib import Path
 
 import pytest
 
-from education_forbidden import forbidden_education_phrases
-
 ROOT = Path(__file__).resolve().parent.parent.parent
 DOCS = ROOT / "data_ingestion" / "documents"
 
-FORBIDDEN_EDUCATION = forbidden_education_phrases()
-
 
 def test_kb_education_lists_only_osu_with_dates_and_specialization():
-    text = (DOCS / "00_about_me.md").read_text(encoding="utf-8").lower()
-    assert "ohio state university" in text
-    assert "specialization in machine learning" in text
-    assert "august 2019" in text and "may 2023" in text
-    for phrase in FORBIDDEN_EDUCATION:
-        assert phrase not in text, "unexpected blocked phrase in 00_about_me.md"
+    text = (DOCS / "00_about_me.md").read_text(encoding="utf-8")
+    assert "### Ohio State University" in text
+    assert "B.S. in Computer Science and Engineering" in text
+    assert "specialization in Machine Learning" in text
+    assert "August 2019" in text and "May 2023" in text
+    assert "only this undergraduate degree" in text.lower()
 
 
 def test_kb_employment_timeline():
