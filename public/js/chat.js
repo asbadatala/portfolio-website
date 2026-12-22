@@ -304,8 +304,6 @@ export function createChat({
   let isStreaming = false;
   /** @type {AbortController | null} */
   let abortController = null;
-  /** Link targets already shown as a button during the current assistant turn. */
-  let turnLinkTargets = new Set();
 
   function scrollToEnd() {
     messages.scrollTop = messages.scrollHeight;
@@ -393,12 +391,7 @@ export function createChat({
    * @param {string} url
    */
   function addLinkBubble(target, url) {
-<<<<<<< HEAD
-    if (turnLinkTargets.has(target)) return;
-    turnLinkTargets.add(target);
-=======
     if (!linkOfferTurn.tryOffer(target)) return;
->>>>>>> 31beaaf (Fix link bubble dedupe to scope per assistant turn)
     const bubble = createBubble(false);
     bubble.classList.add('bubble-link');
     const a = document.createElement('a');
@@ -529,11 +522,7 @@ export function createChat({
    *   new visitor bubble; `fallback` runs through the registry if the turn fails
    */
   async function send(message, { echo = true, fallback = null } = {}) {
-<<<<<<< HEAD
-    turnLinkTargets = new Set();
-=======
     beginLinkOfferTurn();
->>>>>>> 31beaaf (Fix link bubble dedupe to scope per assistant turn)
     setStreamingMode(true);
     const requestController = new AbortController();
     abortController = requestController;
