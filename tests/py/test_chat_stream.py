@@ -410,7 +410,7 @@ def test_needs_click_results_reach_the_model(client):
 
     request = sent(route)
     assert request["messages"][-1]["content"] == '{"ok": true, "status": "needs_click"}'
-    assert '"needs_click" means the browser blocked the new tab' in request["messages"][0]["content"]
+    assert '"needs_click" means the chat already shows the visitor an "Open' in request["messages"][0]["content"]
 
 
 @respx.mock

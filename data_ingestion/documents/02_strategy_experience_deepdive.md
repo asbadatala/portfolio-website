@@ -16,7 +16,7 @@ I’m a Senior AI Engineer on Strategy’s Core AI team. My work centers on buil
 - Built an **AI-powered GTM platform** that replaced **6 SaaS tools** (Marketo, Salesloft, Cvent), saving **$5M annually**; its trigger-based sales agents drove **3× more prospect meetings** and the **highest prospect registration quarter in company history**, adopted by **500+ employees**.
 - Co-engineered an enterprise AI platform that lets businesses query **200GB+** of structured data in natural language; helped drive adoption from **0 → 25 Fortune 500 companies** (e.g., Cisco, Pfizer) in ~**3 quarters**.
 - Shipped a **Voice AI** feature for Strategy’s mobile app serving **~4,000 DAU**, achieving **< 500ms Time to First Audio (TTFA)** and **8× cost reduction (−87.5%)** through GPU utilization improvements.
-- Led a **global team of 15** to deliver a sketch-to-dashboard computer vision pipeline that cut build time from **40 minutes to 2 (20× faster)**, now **U.S. Patent Application No. 19/561,107**; trained **RF-DETR** detection (COCO **mAP@0.50:0.95 = 0.55**), built a lightweight **feature extractor + RBF-SVM** classifier (**ROC-AUC 1.0**, **F1 0.984**), and migrated inference from **PyTorch → ONNX Runtime** for deployability.
+- Led a **global team of 15** to deliver a sketch-to-dashboard computer vision pipeline that cut build time from **40 minutes to 2 (20× faster)**, now **U.S. Patent Application No. 19/561,107 (patent pending)**; trained **RF-DETR** detection (COCO **mAP@0.50:0.95 = 0.55**), built a lightweight **feature extractor + RBF-SVM** classifier (**ROC-AUC 1.0**, **F1 0.984**), and migrated inference from **PyTorch → ONNX Runtime** for deployability.
 
 ---
 

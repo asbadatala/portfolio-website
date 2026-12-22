@@ -17,26 +17,26 @@ const LINKEDIN = { action: 'open_link', args: { target: 'linkedin' } };
 /** @type {Record<DeskState, readonly Suggestion[]>} */
 export const SUGGESTIONS = {
   none: [
-    { text: 'Open your résumé', icon: 'document', fallback: RESUME },
-    { text: 'Show me the AI projects', icon: 'folder', fallback: GRID },
-    { text: 'Take me to LinkedIn', icon: 'arrow', fallback: LINKEDIN },
+    { text: 'Open his résumé', icon: 'document', fallback: RESUME },
+    { text: 'Show me his projects', icon: 'folder', fallback: GRID },
+    { text: 'Take me to his LinkedIn', icon: 'arrow', fallback: LINKEDIN },
     { text: 'Why should we hire Ankit?', icon: 'chat', fallback: RESUME },
   ],
   document: [
     // The résumé is already open, so there is nothing on the desk to fall back to.
     { text: 'Summarize it in 3 lines', icon: 'lines', fallback: null },
-    { text: 'Show the projects behind it', icon: 'folder', fallback: GRID },
-    { text: 'Take me to LinkedIn', icon: 'arrow', fallback: LINKEDIN },
+    { text: 'Show his projects', icon: 'folder', fallback: GRID },
+    { text: 'Take me to his LinkedIn', icon: 'arrow', fallback: LINKEDIN },
   ],
   projects: [
     { text: 'How was this site built?', icon: 'lines', fallback: { action: 'focus_project', args: { id: 'portfolio' } } },
-    { text: 'Tell me about How Close', icon: 'folder', fallback: { action: 'focus_project', args: { id: 'how-close' } } },
-    { text: 'Open the résumé', icon: 'arrow', fallback: RESUME },
+    { text: 'Tell me about Living DC', icon: 'folder', fallback: { action: 'focus_project', args: { id: 'living-dc' } } },
+    { text: 'Open his résumé', icon: 'arrow', fallback: RESUME },
   ],
   post: [
     { text: 'Summarize this post', icon: 'lines', fallback: null },
     { text: 'What stack did he use?', icon: 'lines', fallback: null },
-    { text: 'Back to projects', icon: 'arrow', fallback: POST_BACK },
+    { text: 'Back to his projects', icon: 'arrow', fallback: POST_BACK },
   ],
 };
 

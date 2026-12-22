@@ -343,7 +343,8 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
   expect(title?.width ?? 0).toBeLessThanOrEqual(2);
   expect(title?.height ?? 0).toBeLessThanOrEqual(2);
   await expect(page.locator('.bubble-agent').first()).toContainText('Ankit’s agent');
-  await expect(page.locator('.bubble-agent').first()).toContainText('senior AI engineer');
+  await expect(page.locator('.bubble-agent').first()).toContainText('Senior AI Engineer');
+  await expect(page.locator('.bubble-agent').nth(1)).toContainText('Show his résumé');
 });
 
 test('typing, /resume, and the suggestion open the résumé with the same chip', async ({ page }) => {
@@ -371,10 +372,30 @@ test('typing, /resume, and the suggestion open the résumé with the same chip',
   expect(api.chats).toEqual([]);
 
   await openHome(page);
-  await page.getByRole('button', { name: 'Open your résumé' }).click();
-  await expect(page.locator('.bubble-visitor', { hasText: 'Open your résumé' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open his résumé' }).click();
+  await expect(page.locator('.bubble-visitor', { hasText: 'Open his résumé' })).toBeVisible();
   await expect(page.locator('.bubble-agent', { hasText: 'The résumé is on the desk.' })).toBeVisible();
   await expectResume();
+});
+
+test('agent open_link offers one clickable link per turn without a second tool chip', async ({ page }) => {
+  await installMocks(page);
+  await openHome(page);
+  await page.locator('#chat-input').fill("Open Living DC's GitHub repo");
+  await page.locator('#chat-send-btn').click();
+  await expect(page.locator('.tool-step', { hasText: 'open_link("living-dc.code")' })).toHaveCount(1);
+  const link = page.locator('.bubble-link a[data-link-offer="living-dc.code"]');
+  await expect(link).toHaveAttribute('href', 'https://github.com/asbadatala/living-dc');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  const popup = page.waitForEvent('popup');
+  await link.click();
+  await (await popup).close();
+  await expect(page.locator('.tool-step', { hasText: 'open_link("living-dc.code")' })).toHaveCount(1);
+
+  await page.locator('#chat-input').fill('Take me to his GitHub');
+  await page.locator('#chat-send-btn').click();
+  await expect(page.locator('.tool-step', { hasText: 'open_link("github")' })).toHaveCount(1);
+  await expect(page.locator('.bubble-link a[data-link-offer="github"]')).toHaveCount(1);
 });
 
 test('the projects grid opens on a blurred desk, its pills are real links, and the home icon closes it', async ({ page }) => {

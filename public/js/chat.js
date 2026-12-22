@@ -256,7 +256,7 @@ const CHECK_ICON =
  * @property {(call: ToolCall) => Promise<ActionResult>} runTool  Runs an LLM tool call through the registry
  * @property {(fallback: Fallback) => Promise<ActionResult>} runFallback  Runs a suggestion's fallback through the registry
  * @property {(target: string) => string} describeLink  e.g. "LinkedIn" for `linkedin`
- * @property {(target: string) => void} openLink  Runs `open_link` as the visitor's own click
+ * @property {(target: string) => void} [recordLinkClick]  Queues a quiet event when the visitor opens an offered link
  * @property {(message: string, durationMs?: number) => void} notify
  * @property {() => void} [onSend]  Called when the visitor sends a message
  * @property {() => any} [getPortfolio]  The loaded content file, for the reply-link allowlist
@@ -276,7 +276,7 @@ export function createChat({
   runTool,
   runFallback,
   describeLink,
-  openLink,
+  recordLinkClick,
   notify,
   onSend,
   getPortfolio,
@@ -373,17 +373,18 @@ export function createChat({
    * @param {string} url
    */
   function addLinkBubble(target, url) {
+    if (messages.querySelector(`[data-link-offer="${CSS.escape(target)}"]`)) return;
     const bubble = createBubble(false);
     bubble.classList.add('bubble-link');
     const a = document.createElement('a');
     a.href = url;
     a.target = '_blank';
-    a.rel = 'noopener';
+    a.rel = 'noopener noreferrer';
+    a.dataset.linkOffer = target;
     a.textContent = `Open ${describeLink(target)} ↗`;
     a.addEventListener('click', (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      openLink(target);
+      recordLinkClick?.(target);
     });
     bubble.appendChild(a);
     scrollToEnd();
