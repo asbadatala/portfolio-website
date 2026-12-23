@@ -151,14 +151,28 @@ def test_chat_prompt_describes_site_content_without_placeholder_wording(portfoli
     assert "mobile-app" not in prompt
 
 
-def test_voice_prompt_speaks_as_ankits_agent_in_the_third_person(portfolio):
+@pytest.mark.parametrize("template", ["speaker_prompt.j2", "voice_prompt.j2"])
+def test_chat_and_voice_share_one_identity(portfolio, template):
+    from config import jinja_env
+
+    prompt = render(template, portfolio)
+    assert prompt.startswith("You are Ankit's AI agent, built by Ankit Badatala")
+    assert jinja_env.get_template("_identity.j2").render().strip() in prompt
+    for old in ("Portfolio Assistant", "I'm a bot", "You ARE Ankit", "CONTEXT ABOUT ME", "Ankit's agent", "Ankit’s agent"):
+        assert old not in prompt
+
+
+@pytest.mark.parametrize("template", ["speaker_prompt.j2", "voice_prompt.j2"])
+def test_both_prompts_know_the_email_but_not_the_phone_number(portfolio, template):
+    prompt = render(template, portfolio)
+    assert f"Email: {portfolio['profile']['email']}." in prompt
+    assert portfolio["profile"]["phone"] not in prompt
+
+
+def test_voice_prompt_says_the_visitor_is_not_calling_ankit(portfolio):
     prompt = render("voice_prompt.j2", portfolio)
-    assert prompt.startswith("You are Ankit's agent: an AI that Ankit Badatala, a Senior AI Engineer, built")
-    assert "You are not Ankit, and the visitor is not calling him." in prompt
-    assert "Talk about Ankit in the third person" in prompt
-    assert "You ARE Ankit" not in prompt
-    assert "calling" not in prompt.replace("is not calling him", "")
-    assert "CONTEXT ABOUT ME" not in prompt
+    assert "The visitor is not calling Ankit" in prompt
+    assert "calling" not in prompt.replace("is not calling Ankit", "")
 
 
 def test_voice_prompt_gets_the_desk_and_voice_tool_rules():

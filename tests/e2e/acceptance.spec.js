@@ -142,7 +142,7 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
   const title = await page.locator('h1.sr-only').boundingBox();
   expect(title?.width ?? 0).toBeLessThanOrEqual(2);
   expect(title?.height ?? 0).toBeLessThanOrEqual(2);
-  await expect(page.locator('.bubble-agent').first()).toContainText('Ankit’s agent');
+  await expect(page.locator('.bubble-agent').first()).toContainText('Ankit’s AI agent');
   await expect(page.locator('.bubble-agent').first()).toContainText('Senior AI Engineer');
   await expect(page.locator('.bubble-agent').nth(1)).toContainText('Show his résumé');
   await expect(page.locator('.bubble-agent').nth(2)).toContainText('Press the green button');

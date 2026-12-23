@@ -162,20 +162,20 @@ def test_chat_route_streams_sse_with_the_chat_model(client, saved):
     from config import CHAT_MODEL
 
     route = respx.post(OPENAI_URL).mock(
-        return_value=httpx.Response(200, text=openai_stream("Hi, ", "I'm Ankit's agent."))
+        return_value=httpx.Response(200, text=openai_stream("Hi, ", "I'm Ankit's AI agent."))
     )
 
     response = client.post("/api/chat", json={"message": "who are you?", "session_id": "s1"})
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/event-stream")
-    assert sse_events(response.text) == [{"content": "Hi, "}, {"content": "I'm Ankit's agent."}, "[DONE]"]
+    assert sse_events(response.text) == [{"content": "Hi, "}, {"content": "I'm Ankit's AI agent."}, "[DONE]"]
     request = sent(route)
     assert (request["model"], request["reasoning_effort"]) == (CHAT_MODEL.model, CHAT_MODEL.reasoning_effort)
     assert request["messages"][-1] == {"role": "user", "content": "who are you?"}
     assert saved["s1"] == [
         {"role": "user", "content": "who are you?"},
-        {"role": "assistant", "content": "Hi, I'm Ankit's agent."},
+        {"role": "assistant", "content": "Hi, I'm Ankit's AI agent."},
     ]
 
 
@@ -457,7 +457,7 @@ def test_voice_route_streams_sse_with_the_voice_model_and_prompt(client, saved):
     assert (request["model"], request["reasoning_effort"]) == (VOICE_MODEL.model, VOICE_MODEL.reasoning_effort)
     assert request["max_completion_tokens"] == VOICE_MODEL.max_completion_tokens
     system = request["messages"][0]["content"]
-    assert system.startswith("You are Ankit's agent")
+    assert system.startswith("You are Ankit's AI agent")
     assert "PAGE TOOLS" in system and "- Open: nothing (the bare desk)" in system
     assert saved["v1"] == [
         {"role": "user", "content": "what does he do?"},
