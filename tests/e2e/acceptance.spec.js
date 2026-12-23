@@ -1042,13 +1042,18 @@ test('below 1024px the chat is a bottom sheet and pages open above it', async ({
   expect(new Set(gripOffsets).size).toBe(1);
   await expect.poll(async () => Math.round((await boxOf(panel)).height)).toBe(Math.round(sheet.height));
   expect(await page.evaluate(() => history.state?.sheet ?? null)).toBeNull();
-  // The desk sits evenly between the pill and the chat bar. The desk itself
-  // fills 15%-88% of the frame's height.
+  // The name and the desk are one group, centred between the pill and the chat bar. The desk itself
+  // fills 15%-88% of the frame's height, and the name's letters 72% of its font size.
   const scene = await boxOf(page.locator('.desk-scene'));
-  const above = scene.y + 0.147 * scene.height - (nav.y + nav.height);
+  const name = await boxOf(page.locator('.desk-name'));
+  const letters = { top: name.y + 0.145 * name.height, bottom: name.y + 0.865 * name.height };
+  const above = letters.top - (nav.y + nav.height);
   const below = sheet.y - (scene.y + 0.881 * scene.height);
-  expect(Math.abs(above - below)).toBeLessThan(2);
+  expect(Math.abs(above - below)).toBeLessThan(3);
   expect(above).toBeGreaterThan(20);
+  expect(scene.y + 0.147 * scene.height - letters.bottom).toBeCloseTo(28, 0);
+  expect(name.x + name.width / 2).toBeCloseTo(195, 0);
+  expect((0.77 - 0.381) * scene.width).toBeLessThan(390 * 0.7);
   // The subject (chair back to desk edge, 38%-77% of the frame's width) is
   // centred left to right; the shadow to its left doesn't count.
   const leftGap = scene.x + 0.381 * scene.width;

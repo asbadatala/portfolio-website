@@ -1874,25 +1874,36 @@ html.video-lightbox-locked {
 /* ---------- Below 1024px: full-screen desk and a bottom sheet ---------- */
 
 @media (max-width: 1023.98px) {
-  /* In the empty marble left of the monitor. Behind a page it blurs with the desk. */
-  .desk-name {
-    position: absolute;
-    top: calc(74px + env(safe-area-inset-top));
-    left: 22px;
-    margin: 0 0 0 -0.055em;
-    font: 700 min(15.2cqw, 100px) / 1 var(--font-display);
-    letter-spacing: -0.055em;
-  }
-
-  /* The desk is centred in the gap between the quick-links pill and the chat bar. The subject (chair back to desk
-     edge) spans 38%-77% of the render's width and 15%-88% of its height. It is as large as the gap or the screen's
-     width allows, with 24px to spare. */
+  /* The name and the desk are one group, centred between the quick-links pill and the chat bar: the name's
+     letters (--caps tall), a gap, then the desk. The subject (chair back to desk edge) spans 38%-77% of the
+     render's width and 15%-88% of its height. It takes two thirds of the screen's width, less on a short one. */
+  .desk-name,
   .desk-scene {
     --nav-bottom: calc(66px + env(safe-area-inset-top));
     --bar-top: calc(100cqh - var(--sheet-collapsed, 140px));
-    --scene-h: min((var(--bar-top) - var(--nav-bottom) - 48px) / 0.734, (100cqw - 48px) / 0.389 * 9 / 16);
+    --name-size: min(31cqw, 170px);
+    --caps: calc(var(--name-size) * 0.72);
+    --between: 28px;
+    --scene-h: min((var(--bar-top) - var(--nav-bottom) - var(--caps) - var(--between) - 48px) / 0.734, 66cqw / 0.389 * 9 / 16);
+    --group-top: calc((var(--nav-bottom) + var(--bar-top) - var(--caps) - var(--between) - var(--scene-h) * 0.734) / 2);
+  }
+
+  /* Behind a page it blurs with the desk. */
+  .desk-name {
+    position: absolute;
+    top: calc(var(--group-top) - var(--name-size) * 0.145);
+    right: 0;
+    left: 0;
+    margin: 0;
+    font: 700 var(--name-size) / 1 var(--font-display);
+    letter-spacing: -0.055em;
+    text-align: center;
+    text-indent: -0.055em;
+  }
+
+  .desk-scene {
     left: calc(50cqw - var(--scene-h) * 16 / 9 * 0.5755);
-    top: calc((var(--nav-bottom) + var(--bar-top)) / 2 - var(--scene-h) * 0.514);
+    top: calc(var(--group-top) + var(--caps) + var(--between) - var(--scene-h) * 0.147);
     width: calc(var(--scene-h) * 16 / 9);
     height: var(--scene-h);
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 91%, transparent), linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);

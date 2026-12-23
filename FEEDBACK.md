@@ -2,6 +2,10 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-23: phone home screen, second pass
+
+The name read as an afterthought beside a desk that filled the screen. The desk is a quarter smaller, the name is about twice as big and centred over it, and the two are laid out as one group.
+
 ## 2026-12-23: phone and small laptop review
 
 Fixed first: the phone's home screen shows the name; the message box stays under the résumé and projects; pages fade out under the nav instead of ending in a hard line; no keyboard hints on a phone. Still open: shorter project pictures, the OSU picture's cut-off caption, the résumé's contact line on a small laptop, the blog title's line break, and the suggestions during a call.
