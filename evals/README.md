@@ -10,13 +10,13 @@ good answer must or must not do. `run.py` sends every case through the real agen
 ```bash
 .venv/bin/python -m evals.run                         # every case, uploaded to LangSmith
 .venv/bin/python -m evals.run --repetitions 3         # each case 3 times (LLM answers vary)
-.venv/bin/python -m evals.run --only tools            # facts | on-screen | tools | guardrails
+.venv/bin/python -m evals.run --only tools            # facts | on-screen | tools | guardrails | identity
 .venv/bin/python -m evals.run --local                 # no LangSmith, just a pass/fail table
 .venv/bin/python -m evals.run --prefix my-change --description "what I changed"
 ```
 
-It needs `OPENAI_API_KEY`, plus `LANGSMITH_API_KEY` to upload. A full run is about 25
-model calls (75 with `--repetitions 3`) and costs cents.
+It needs `OPENAI_API_KEY`, plus `LANGSMITH_API_KEY` to upload. A full run is 55 turns
+(165 with `--repetitions 3`), plus the judge's calls, and costs cents.
 
 ## Reading results in LangSmith
 
@@ -61,6 +61,8 @@ Use `--repetitions 3` before trusting a result: one run can pass or fail by chan
   }
 }
 ```
+
+Cases run in the chat. Add `"modes": ["text", "voice"]` beside `category` to run one in each.
 
 `ui_state.overlay` is `none`, `resume`, `projects` or `post` (with `"post": "<project id>"`).
 The next run syncs the dataset in LangSmith to the file.

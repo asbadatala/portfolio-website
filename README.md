@@ -76,7 +76,7 @@ The prompt is ordered for **prompt caching**: the rules, site content, knowledge
 
 ### Evals: A Golden Set in LangSmith
 
-`evals/golden_set.json` holds 31 cases: facts, "summarize this" on each page, tool calls (for example "Open up his LinkedIn" must call `open_link("linkedin")`) and guardrails. `evals/run.py` sends each one through the real agent and scores it with rule-based checks (required and banned phrases, the right tool and arguments) and, for four cases, an LLM judge with a rubric. Each run is a LangSmith experiment, so two versions of a prompt or setup compare side by side. Run it before and after a change to the prompt, content or model; see [evals/README.md](evals/README.md).
+`evals/golden_set.json` holds 43 questions: facts, "summarize this" on each page, tool calls (for example "Open up his LinkedIn" must call `open_link("linkedin")`) guardrails, and who the agent says it is (asked in both chat and voice, so a full run is 55 turns). `evals/run.py` sends each one through the real agent and scores it with rule-based checks (required and banned phrases, the right tool and arguments) and, for the cases a phrase can't settle, an LLM judge with a rubric. Each run is a LangSmith experiment, so two versions of a prompt or setup compare side by side. Run it before and after a change to the prompt, content or model; see [evals/README.md](evals/README.md).
 
 ### Voice: Client-Side WebSocket Architecture
 
@@ -130,7 +130,8 @@ website/
 │   └── llm.py                   # stream_completion(): one streaming OpenAI call for both routes
 ├── prompts/
 │   ├── speaker_prompt.j2        # Chat system prompt (Jinja2)
-│   ├── voice_prompt.j2          # Voice system prompt (Ankit's agent, third person)
+│   ├── voice_prompt.j2          # Voice system prompt (short and spoken)
+│   ├── _identity.j2             # Who the agent is and how it speaks; both prompts include it
 │   └── _site_content.j2         # Project, document and link list both prompts include
 ├── public/                      # Static frontend
 │   ├── index.html               # Homepage shell: desk scene + chat panel
