@@ -60,7 +60,7 @@ One registry serves LLM tool calls, slash commands, suggestion fallbacks and ove
 
 ### Overlays
 - **Résumé:** a blog-style reading card over the blurred desk, with Download PDF at the top and the PDF's content below. The whole overlay scrolls. The home button or Esc closes it. The sheet fills the stage up to 1480px; from 1120px of stage, experience takes the main column and the other sections sit beside it.
-- **Projects:** a grid over the blurred desk; as many columns as fit, so four cards share one row from a 1700px window up; no visible heading ("Projects" is screen-reader only). Every card is cream and turns green under the pointer, or while the keyboard is on one of its links. Cards show picture, status, title, description and only the Visit / Demo / Blog / Code pills that exist. The focused card has a 2px taupe outline.
+- **Projects:** a grid over the blurred desk; as many columns as fit, with every card at least 350px wide (three on a 1728px laptop, four from about 2050px); no visible heading ("Projects" is screen-reader only). Every card is cream and turns green under the pointer, or while the keyboard is on one of its links. Cards show picture, status, title, description and only the Visit / Demo / Blog / Code pills that exist. The focused card has a 2px taupe outline.
 - One blurred veil covers the whole page behind every overlay; the chat stays sharp above it.
 - Opening an overlay moves focus into it; Esc closes it.
 

@@ -590,6 +590,20 @@ test('project cards align at phone and desktop widths', async ({ page }) => {
   expect(desktopHeights.length).toBe(4);
   expect(new Set(desktopHeights).size).toBe(1);
 
+  // No card is ever tighter than 350px beside the chat, and Living DC's links stay on one line.
+  for (const [width, columns] of [[1280, 2], [1728, 3], [2560, 4]]) {
+    await page.setViewportSize({ width, height: 900 });
+    const boxes = await page.locator('.project-card').evaluateAll((cards) =>
+      cards.map((card) => card.getBoundingClientRect()).map(({ width: w, y }) => ({ w, y })),
+    );
+    expect(Math.min(...boxes.map((box) => box.w)), `${width}px`).toBeGreaterThanOrEqual(350);
+    expect(boxes.filter((box) => box.y === boxes[0].y).length, `${width}px`).toBe(columns);
+    const rows = await page.locator('[data-project="living-dc"] .pill').evaluateAll((pills) =>
+      new Set(pills.map((pill) => pill.getBoundingClientRect().y)).size,
+    );
+    expect(rows, `${width}px`).toBe(1);
+  }
+
   await page.setViewportSize({ width: 390, height: 900 });
   const phone = await page.locator('#projects-overlay .project-card').evaluateAll((cards) =>
     cards.map((card) => {

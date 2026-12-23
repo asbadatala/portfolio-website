@@ -236,3 +236,4 @@ Measured on 2026-12-01 through a temporary, preview-only endpoint on a throwaway
 - **"Ankit's agent" speaks about him in the third person,** in text and voice, so suggestions say "Ankit's résumé" rather than "your résumé".
 - **The name is the only way home in the nav (PR 46).** Back to desk repeated what the "Ankit" button does. Esc still closes an overlay, and phones keep the home icon.
 - **A wide résumé becomes two columns rather than longer lines (PR 46).** One column across an ultrawide stage would run past 150 characters a line. The section order in the page is unchanged, so screen readers and phones read it as before.
+- **Cards have a 350px minimum (PR 46).** Four across a laptop left them tight, with Living DC's five links on two lines. At 350px the links fit on one line, and the grid drops a column rather than going under it.

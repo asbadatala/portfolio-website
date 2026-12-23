@@ -874,9 +874,12 @@ html.video-lightbox-locked {
   outline: none;
 }
 
+/* As many columns as fit with every card at least --card-min wide, which holds five links on one line.
+   A card is never squeezed below that; the grid drops a column instead. Spare columns close up. */
 .projects-grid {
+  --card-min: 350px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card-min)), 1fr));
   align-items: stretch;
   gap: 16px;
   max-width: 2080px;
@@ -890,16 +893,10 @@ html.video-lightbox-locked {
   min-width: 0;
 }
 
-@container desk (min-width: 560px) {
-  .projects-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* As many columns as fit. Four cards make one row on a laptop or wider, and any spare columns close up. */
-@container desk (min-width: 780px) {
-  .projects-grid {
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+/* One wide card per row: a shorter picture keeps the text in view. */
+@container desk (min-width: 560px) and (max-width: 787.98px) {
+  .project-art {
+    aspect-ratio: 16 / 9;
   }
 }
 
@@ -1047,7 +1044,7 @@ html.video-lightbox-locked {
 .project-pills {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 20px;
+  column-gap: 16px;
   align-content: flex-end;
   margin: auto 0 0;
   padding: 8px 0 0;
@@ -1070,7 +1067,7 @@ html.video-lightbox-locked {
 .pill::after {
   content: '';
   position: absolute;
-  inset: 0 -9px;
+  inset: 0 -8px;
 }
 
 .pill:hover {
