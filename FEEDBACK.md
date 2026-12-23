@@ -2,6 +2,10 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-23: the role on the desktop too
+
+"Senior AI Engineer" sits small under the big name on a wide window, as it does on a phone. It fades as the name moves into the nav.
+
 ## 2026-12-23: résumé header
 
 No LinkedIn or GitHub link on the rendered résumé. This also settles the contact line that wrapped on a small laptop.

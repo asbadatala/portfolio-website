@@ -148,22 +148,41 @@ button {
     mask-image: linear-gradient(to left, transparent, #000 10%);
   }
 
-  /* On a wide window the chat's greeting, always in view, says this. */
-  .desk-role {
-    display: none;
-  }
-
   .desk-name {
     position: absolute;
     /* Above the page it passes on its way to the nav, and behind the tabs (name-flight.js). */
     z-index: 3;
     transform-origin: 0 0;
     pointer-events: none;
-    top: 96px;
+    top: var(--name-top);
     left: 48px;
     margin: 0 0 0 -0.055em;
-    font: 700 min(var(--stage) * 0.129, 17cqh) / 1 var(--font-display);
+    font: 700 var(--name-size) / 1 var(--font-display);
     letter-spacing: -0.055em;
+  }
+
+  .desk-name,
+  .desk-role {
+    --name-size: min(var(--stage) * 0.129, 17cqh);
+    --name-top: min(96px, 72px + var(--name-size) * 0.16);
+  }
+
+  /* Under the name's letters, which end at 0.865 of its line. It returns once the name has grown back. */
+  .desk-role {
+    position: absolute;
+    top: calc(var(--name-top) + var(--name-size) * 0.96);
+    left: 48px;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: clamp(15px, var(--name-size) * 0.145, 32px);
+    font-weight: 600;
+    line-height: 1.3;
+    transition: opacity 200ms ease 360ms;
+  }
+
+  .desk:not([data-overlay='none']) .desk-role {
+    opacity: 0;
+    transition: opacity 100ms ease;
   }
 }
 

@@ -747,7 +747,11 @@ test('the name shrinks into the nav as a page slides up, and grows back on the w
   await release();
   await expect.poll(async () => (await boxOf(name)).width).toBeCloseTo(full.width, 0);
   await expect(home).toBeHidden();
-  await expect(page.locator('.desk-role')).toBeHidden();
+  // The role sits under the name, and comes back once the name has.
+  const role = page.locator('.desk-role');
+  await expect(role).toHaveCSS('opacity', '1');
+  await expect(role).toHaveText('Senior AI Engineer');
+  expect((await boxOf(role)).y).toBeGreaterThan(full.y + 0.865 * full.height);
 
   // The big name ends exactly on the small one, which takes over.
   await clickAndHold('[data-nav-action="open_document"]', 599.9);
@@ -757,6 +761,7 @@ test('the name shrinks into the nav as a page slides up, and grows back on the w
   expect(Math.abs(landed.y + landed.height / 2 - (label.y + label.height / 2))).toBeLessThan(2);
   await release();
   await expect(name).toBeHidden();
+  await expect(role).toHaveCSS('opacity', '0');
   await expect(home.locator('.desk-nav-label')).toHaveCSS('opacity', '1');
   await expect.poll(async () => (await boxOf(overlay)).y).toBe(60);
 
