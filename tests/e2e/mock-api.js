@@ -33,7 +33,7 @@ function chatEvents(body) {
     return [{ tool_call: { id: 'call_blog', name: 'open_post', arguments: { slug: 'portfolio' } } }];
   }
   if (body.tool_results?.length) return [{ content: 'The résumé is on the desk.' }];
-  if (/open (your |the )?r[eé]sum[eé]/i.test(body.message)) {
+  if (/open (ankit’s |your |the )?r[eé]sum[eé]/i.test(body.message)) {
     return [{ tool_call: { id: 'call_resume', name: 'open_document', arguments: { id: 'resume' } } }];
   }
   if (body.message === 'tell me more about this one') {
@@ -91,7 +91,7 @@ export async function installMocks(page) {
 export async function openHome(page) {
   await page.goto('/');
   await expect(page.locator('#resume-name')).toHaveText('Ankit Badatala');
-  await expect(page.locator('#suggestions button')).toHaveCount(4);
+  await expect(page.locator('#suggestions button')).toHaveCount(3);
 }
 
 /**

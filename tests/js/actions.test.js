@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import {
   chipText,
+  stepLabel,
   createActions,
   describeCall,
   linkName,
@@ -347,4 +348,11 @@ test('blocked links are named for the visitor', () => {
   assert.equal(linkName(content, 'living-dc.blog'), 'the blog post for Living DC');
   assert.equal(linkName(content, 'how-close.blog'), 'the blog post for How Close');
   assert.equal(linkName(content, 'portfolio.blog'), 'the blog post for AI-Powered Portfolio Website');
+});
+
+test('a chip reads as plain words, with the link it opened by name', () => {
+  assert.equal(stepLabel('open_document("resume") · 140ms'), 'Opened the résumé');
+  assert.equal(stepLabel('open_link("linkedin") · 3ms'), 'Opened LinkedIn');
+  assert.equal(stepLabel('open_link("how-close.code") · 3ms'), 'Opened the code');
+  assert.equal(stepLabel('close_overlay() · 3ms'), 'Cleared the desk');
 });

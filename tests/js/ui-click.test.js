@@ -36,4 +36,10 @@ test('a UI click logs one chip and no click note through the shared runner', asy
   log.chips.length = 0;
   await runUiClick('open_post', { slug: 'portfolio' });
   assert.match(log.chips[0], /^open_post\("portfolio"\) · \d+ms$/);
+
+  // The page itself shows these, so the chat stays quiet about them.
+  log.chips.length = 0;
+  await runUiClick('close_post', {});
+  await runUiClick('close_overlay', {});
+  assert.deepEqual(log.chips, []);
 });

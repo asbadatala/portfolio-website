@@ -1,3 +1,4 @@
+import { stepLabel } from './actions.js';
 import { parseSse, SSE_DONE } from './sse.js';
 
 /** @typedef {import('./store.js').UiState} UiState */
@@ -476,10 +477,18 @@ export function createChat({
     chip.className = 'tool-step';
     chip.innerHTML = CHECK_ICON;
     const label = document.createElement('span');
-    label.textContent = text;
-    chip.appendChild(label);
+    label.className = 'tool-step-label';
+    label.textContent = stepLabel(text);
+    const [call, latency = ''] = text.split(' · ');
+    const code = document.createElement('code');
+    code.textContent = call;
+    const time = document.createElement('span');
+    time.className = 'tool-step-time';
+    time.textContent = latency && ` · ${latency}`;
+    code.append(time);
+    chip.append(label, ' ', code);
     messages.appendChild(chip);
-    announce(`Done: ${text}`);
+    announce(label.textContent);
     scrollToEnd();
   }
 

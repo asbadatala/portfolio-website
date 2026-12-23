@@ -1,7 +1,6 @@
 import { blogSlugs, createActions, createUiClick, linkName } from './actions.js';
 import { loadPost } from './blog-extract.js';
 import { createChat, fallbackToRun, runTurn } from './chat.js';
-import { createDesk } from './desk.js';
 import { createDeskHistory } from './desk-history.js';
 import { createNotice } from './notice.js';
 import { syncModality } from './overlays/modality.js';
@@ -54,7 +53,6 @@ const resumeRoot = byId('resume-overlay');
 const projectsRoot = byId('projects-overlay');
 const readerRoot = byId('reader-overlay');
 const overlayRoots = { document: resumeRoot, projects: projectsRoot, post: readerRoot };
-const desk = createDesk(deskEl);
 const notice = createNotice(byId('notice'));
 const sheet = createSheet({
   panel,
@@ -144,8 +142,22 @@ const voiceGreeting = createDelayedGreeting();
 let voiceGreetingShown = false;
 let callGeneration = 0;
 
+// The call box says in words what its waveform shows.
+const waveform = byId('voice-waveform');
+const callLabel = byId('call-label');
+new MutationObserver(() => {
+  const { classList } = waveform;
+  callLabel.textContent = classList.contains('muted')
+    ? 'You’re muted'
+    : classList.contains('processing')
+      ? 'Thinking'
+      : classList.contains('speaking')
+        ? 'Speaking'
+        : 'Listening';
+}).observe(waveform, { attributes: true, attributeFilter: ['class'] });
+
 const voice = createVoice({
-  waveform: byId('voice-waveform'),
+  waveform,
   muteBtn: /** @type {HTMLButtonElement} */ (byId('mute-btn')),
   onInterim: (text) => chat.showInterim(text),
   onUtterance: (transcript, speaker, signal) => handleUtterance(transcript, speaker, signal),
@@ -167,7 +179,6 @@ const voice = createVoice({
     voiceGreetingShown = false;
     store.dispatch({ type: 'mode/set', mode: 'text' });
     if (reason) notice.show(reason, 6000);
-    desk.callEnded();
     input.focus();
   },
 });
@@ -179,7 +190,6 @@ async function startCall() {
   voiceGreetingShown = false;
   voiceGreeting.bump();
   store.dispatch({ type: 'mode/set', mode: 'voice' });
-  desk.callStarted();
   sheet.expand();
   try {
     await voice.start();
@@ -199,7 +209,6 @@ async function startCall() {
     voiceGreeting.bump();
     voiceGreetingShown = false;
     store.dispatch({ type: 'mode/set', mode: 'text' });
-    desk.reset();
     const userFacing = /** @type {{userFacing?: boolean}} */ (error).userFacing;
     notice.show(
       userFacing && error instanceof Error ? error.message : "Couldn't start the call. Please try again in a moment.",
@@ -364,6 +373,21 @@ function syncOverlayModality() {
 mobile.addEventListener('change', syncOverlayModality);
 syncOverlayModality();
 
+const navResume = /** @type {HTMLElement} */ (deskEl.querySelector('[data-nav-action="open_document"]'));
+const navProjects = /** @type {HTMLElement} */ (deskEl.querySelector('[data-nav-action="show_projects"]'));
+
+/** Highlights the open section's tab. A blog post belongs to its project, so it counts as Projects. */
+function syncNav() {
+  const { kind } = store.getState().overlay;
+  for (const [tab, current] of /** @type {const} */ ([
+    [navResume, kind === 'document'],
+    [navProjects, kind === 'projects' || kind === 'post'],
+  ])) {
+    if (current) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+}
+
 store.subscribe((state, previous) => {
   if (state.mode !== previous.mode) {
     const inCall = state.mode === 'voice';
@@ -373,6 +397,7 @@ store.subscribe((state, previous) => {
   }
   if (state.overlay !== previous.overlay) {
     deskEl.dataset.overlay = state.overlay.kind;
+    syncNav();
     const next = suggestionsFor(state);
     suggestions.show(next);
     say.show(next);

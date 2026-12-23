@@ -150,7 +150,6 @@ website/
 │   │   ├── slash.js             # Slash commands: table, parser and the listbox above the input
 │   │   ├── sse.js               # SSE line parser
 │   │   ├── voice.js             # Deepgram voice engine
-│   │   ├── desk.js              # Desk videos: typing, pickup, phone-hold loop, hang-up, call rings
 │   │   ├── sheet.js             # Bottom sheet below 1024px
 │   │   └── notice.js            # In-panel status line
 │   ├── blogs.html               # Blog listing

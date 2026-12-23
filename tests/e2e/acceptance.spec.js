@@ -31,261 +31,61 @@ test('every page links a favicon that resolves', async ({ page }) => {
   }
 });
 
-/** @param {import('@playwright/test').Page} page */
-async function shellLayout(page) {
-  return page.evaluate(() => {
-    const vh = window.innerHeight;
-    const body = document.body.getBoundingClientRect();
-    const desk = /** @type {HTMLElement} */ (document.querySelector('.desk')).getBoundingClientRect();
-    const panel = /** @type {HTMLElement} */ (document.querySelector('#panel')).getBoundingClientRect();
-    const composer = /** @type {HTMLElement} */ (document.querySelector('#composer')).getBoundingClientRect();
-    const footer = /** @type {HTMLElement} */ (document.querySelector('.panel-footer')).getBoundingClientRect();
-    const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing')).getBoundingClientRect();
-    const coverBottom = Math.max(
-      ...[...document.querySelectorAll('.desk-scene, .desk-floor, .desk-marble')].map((el) => el.getBoundingClientRect().bottom),
-    );
-    return {
-      vh,
-      scrollH: document.documentElement.scrollHeight,
-      bodyGap: vh - body.bottom,
-      deskGap: vh - desk.bottom,
-      panelGap: vh - panel.bottom,
-      composerGap: vh - composer.bottom,
-      footerGap: vh - footer.bottom,
-      sceneGap: vh - coverBottom,
-      videoGap: vh - video.bottom,
-      panelWidth: panel.width,
-    };
-  });
-}
+const DESKTOP_SIZES = [
+  { width: 1024, height: 768 },
+  { width: 1100, height: 1000 },
+  { width: 1366, height: 768 },
+  { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
+  { width: 3008, height: 1289 },
+  { width: 3840, height: 2160 },
+];
 
-/**
- * Footer sits above the composer's 12px bottom padding (frame 04).
- * @param {Awaited<ReturnType<typeof shellLayout>>} layout
- */
-function expectShellFillsViewport(layout) {
-  expect(layout.scrollH, JSON.stringify(layout)).toBeLessThanOrEqual(layout.vh + 1);
-  expect(layout.bodyGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
-  expect(layout.deskGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
-  expect(layout.panelGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
-  expect(layout.composerGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
-  expect(layout.footerGap, JSON.stringify(layout)).toBeLessThanOrEqual(12);
-  expect(layout.sceneGap, JSON.stringify(layout)).toBeLessThanOrEqual(1);
-}
-
-/** @param {number} viewportWidth @param {number} panelWidth */
-function expectPanelProportion(viewportWidth, panelWidth) {
-  const expected = Math.max(480, viewportWidth * 0.38);
-  expect(panelWidth, `viewport ${viewportWidth}`).toBeGreaterThan(expected - 4);
-  expect(panelWidth).toBeLessThan(expected + 4);
-}
-
-/** @param {import('@playwright/test').Page} page */
-async function waitForShellSettled(page) {
-  await page.waitForFunction(() => {
-    const video = document.querySelector('#desk-typing');
-    return video instanceof HTMLVideoElement && video.readyState >= 1;
-  });
-  await page.evaluate(async () => {
-    if (document.fonts?.status === 'loading') await document.fonts.ready;
-  });
-  await page.waitForTimeout(3000);
-}
-
-test('on desktop the app shell fills the viewport at laptop and ultrawide sizes', async ({ page }) => {
-  test.setTimeout(180_000);
+test('on desktop the marble fills the page, and the chat floats 24px inside its right edge', async ({ page }) => {
+  test.setTimeout(90_000);
   await installMocks(page);
-  const sizes = [
-    { width: 1024, height: 768 },
-    { width: 1440, height: 900 },
-    { width: 1920, height: 1080 },
-    { width: 2560, height: 1440 },
-    { width: 3008, height: 1289 },
-    { width: 3840, height: 2160 },
-  ];
-
-  for (const size of sizes) {
+  for (const size of DESKTOP_SIZES) {
+    const at = `${size.width}x${size.height}`;
     await page.setViewportSize(size);
     await openHome(page);
-    await waitForShellSettled(page);
-    expectShellFillsViewport(await shellLayout(page));
-    const layout = await shellLayout(page);
-    expectPanelProportion(size.width, layout.panelWidth);
-  }
-
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await openHome(page);
-  await waitForShellSettled(page);
-  await page.setViewportSize({ width: 3008, height: 1289 });
-  await page.waitForTimeout(300);
-  await waitForShellSettled(page);
-  expectShellFillsViewport(await shellLayout(page));
-});
-
-test('panel header, chips, and composer span the panel at wide widths', async ({ page }) => {
-  await installMocks(page);
-  for (const width of [1920, 2960, 3840]) {
-    await page.setViewportSize({ width, height: 1080 });
-    await openHome(page);
-    const layout = await page.evaluate(() => {
-      const panel = /** @type {HTMLElement} */ (document.querySelector('#panel')).getBoundingClientRect();
-      const header = /** @type {HTMLElement} */ (document.querySelector('.panel-header')).getBoundingClientRect();
-      const messages = /** @type {HTMLElement} */ (document.querySelector('.messages')).getBoundingClientRect();
-      const composer = /** @type {HTMLElement} */ (document.querySelector('.composer')).getBoundingClientRect();
-      const chip = /** @type {HTMLElement} */ (document.querySelector('.suggestion')).getBoundingClientRect();
-      return {
-        panel: panel.width,
-        header: header.width,
-        messages: messages.width,
-        composer: composer.width,
-        chip: chip.width,
-      };
+    // A browser extension can add elements to the page; they must not push it around.
+    await page.evaluate(() => {
+      const el = document.createElement('div');
+      el.style.height = '200px';
+      document.body.appendChild(el);
     });
-    expect(layout.header, `header @ ${width}`).toBeGreaterThan(layout.panel - 4);
-    expect(layout.messages, `messages @ ${width}`).toBeGreaterThan(layout.panel - 4);
-    expect(layout.composer, `composer @ ${width}`).toBeGreaterThan(layout.panel - 4);
-    expect(layout.chip, `chip @ ${width}`).toBeGreaterThan(layout.messages - 44);
-    expect(layout.chip, `chip @ ${width}`).toBeLessThan(layout.messages - 36);
-  }
-});
+    const desk = await boxOf(page.locator('#desk'));
+    expect(desk, at).toEqual({ x: 0, y: 0, ...size });
+    const panel = await boxOf(page.locator('#panel'));
+    expect(panel.width, at).toBeCloseTo(Math.min(560, Math.max(400, size.width * 0.28)), 0);
+    expect(size.width - panel.x - panel.width, at).toBeCloseTo(24, 0);
+    expect(panel.y, at).toBeCloseTo(24, 0);
+    expect(size.height - panel.y - panel.height, at).toBeCloseTo(24, 0);
+    const footer = await boxOf(page.locator('.panel-footer'));
+    expect(footer.y + footer.height, at).toBeLessThanOrEqual(panel.y + panel.height);
 
-test('injected body siblings do not shrink the shell; the desk video spans the desk', async ({ page }) => {
-  test.setTimeout(180_000);
-  await installMocks(page);
-
-  /**
-   * Marble floor mirrors track --scene-zoom; the video stack shrinks inside the scene box.
-   * No second backdrop at another scale.
-   * @param {import('@playwright/test').Page} page
-   */
-  async function expectDeskCovered(page) {
-    const layout = await page.evaluate(() => {
-      /** @param {Element} el */
-      function box(el) {
-        const r = el.getBoundingClientRect();
-        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-      }
-      /** @param {HTMLElement} el */
-      function scale(el) {
-        return el.getBoundingClientRect().width / el.offsetWidth;
-      }
-      const root = getComputedStyle(document.documentElement);
-      const desk = /** @type {HTMLElement} */ (document.querySelector('.desk'));
-      const scene = /** @type {HTMLElement} */ (document.querySelector('.desk-scene'));
-      const stack = /** @type {HTMLElement} */ (document.querySelector('.desk-video-stack'));
-      const video = /** @type {HTMLElement} */ (document.querySelector('#desk-typing'));
-      const marble = /** @type {HTMLElement} */ (document.querySelector('.desk-marble'));
-      const d = desk.getBoundingClientRect();
-      const panel = /** @type {HTMLElement} */ (document.querySelector('#panel')).getBoundingClientRect();
-      const coverW = Math.max(desk.clientWidth * 1.0854, desk.clientHeight * (0.5 / 0.4373) * 1.3214);
-      const videoShrink = Number.parseFloat(root.getPropertyValue('--desk-video-scale')) || 1;
-      return {
-        backdrop: document.querySelector('.desk-backdrop') !== null,
-        columnGap: Math.abs(d.right - panel.left),
-        columnNarrower: window.innerWidth - desk.clientWidth,
-        sceneW: scene.offsetWidth,
-        coverW,
-        videoShrink,
-        zoom: new DOMMatrix(getComputedStyle(/** @type {HTMLElement} */ (document.querySelector('.desk-stage'))).transform).a,
-        sceneScale: scale(scene),
-        stackScale: stack ? scale(stack) : scale(video),
-        videoScale: scale(video),
-        mirrorsShown: [...document.querySelectorAll('.desk-floor')].filter((el) => getComputedStyle(el).display !== 'none').length,
-        marbleOverhang: marble.getBoundingClientRect().width / d.width,
-        desk: { left: d.left, top: d.top, right: d.right, bottom: d.bottom, width: d.width, height: d.height },
-        rects: [box(marble)],
-      };
-    });
-    expect(layout.backdrop).toBe(false);
-    expect(layout.columnGap).toBeLessThanOrEqual(1);
-    expect(layout.columnNarrower).toBeGreaterThan(100);
-    expect(layout.sceneW).toBeGreaterThan(layout.coverW - 3);
-    expect(layout.sceneW).toBeLessThan(layout.coverW + 3);
-    expect(layout.zoom).toBeGreaterThanOrEqual(0.699);
-    expect(layout.zoom).toBeLessThanOrEqual(1);
-    expect(layout.stackScale).toBeCloseTo(layout.zoom * layout.videoShrink, 2);
-    expect(layout.videoScale).toBeCloseTo(layout.stackScale, 2);
-    expect(layout.sceneScale).toBeGreaterThan(layout.stackScale + 0.02);
-    // The marble floor replaces the poster mirrors and runs ~18% under the panel,
-    // which hides the glare spot near the image's bottom-right corner.
-    expect(layout.mirrorsShown).toBe(0);
-    expect(layout.marbleOverhang).toBeCloseTo(1 / 0.85, 2);
-    const { desk, rects } = layout;
-    /** @param {number} x @param {number} y */
-    function covered(x, y) {
-      return rects.some((r) => x >= r.left - 1 && x <= r.right + 1 && y >= r.top - 1 && y <= r.bottom + 1);
+    // The chair back and the desk's edge sit at 732 and 1478 of the picture's 2587 units. Neither goes under the chat.
+    const scene = await boxOf(page.locator('.desk-scene'));
+    expect(scene.x + (732 / 2587) * scene.width, at).toBeGreaterThan(0);
+    expect(scene.x + (1478 / 2587) * scene.width, at).toBeLessThan(panel.x);
+    if (size.width / size.height > 1.3) {
+      expect(scene.x, at).toBeLessThanOrEqual(1);
+      expect(scene.y, at).toBeLessThanOrEqual(1);
+      expect(scene.y + scene.height, at).toBeGreaterThanOrEqual(size.height - 1);
     }
-    for (const [x, y] of [
-      [desk.left + 1, desk.top + 1],
-      [desk.right - 1, desk.top + 1],
-      [desk.left + 1, desk.bottom - 1],
-      [desk.right - 1, desk.bottom - 1],
-      [desk.left + desk.width / 2, desk.top + desk.height / 2],
+
+    for (const [view, card] of [
+      ['resume', '.resume-sheet'],
+      ['projects', '.projects-grid'],
     ]) {
-      expect(covered(x, y), `${x},${y}`).toBe(true);
+      await page.goto(`/?view=${view}`);
+      await expect(page.locator(`#${view}-overlay`)).toHaveAttribute('data-open', '');
+      const box = await boxOf(page.locator(card));
+      expect(box.x, `${view} ${at}`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `${view} ${at}`).toBeLessThan(panel.x);
+      const nav = await boxOf(page.getByRole('navigation', { name: 'Quick links' }));
+      expect(nav.x + nav.width, `${view} ${at}`).toBeLessThan(panel.x);
     }
-  }
-
-  /** @type {Record<string, number>} */
-  const zoomAt = {
-    '1024x768': 0.777,
-    '1366x768': 0.813,
-    '1440x900': 0.777,
-    '1920x1080': 0.812,
-    '2960x1289': 0.978,
-    '3440x1440': 0.94,
-    '3840x1080': 0.836,
-    '3840x2160': 0.812,
-  };
-
-  for (const size of [
-    { width: 1024, height: 768 },
-    { width: 1366, height: 768 },
-    { width: 1440, height: 900 },
-    { width: 1920, height: 1080 },
-    { width: 2960, height: 1289 },
-    { width: 3440, height: 1440 },
-    { width: 3840, height: 1080 },
-    { width: 3840, height: 2160 },
-  ]) {
-    await page.setViewportSize(size);
-    await openHome(page);
-    await waitForShellSettled(page);
-    await expectDeskCovered(page);
-    const zoom = await page.evaluate(
-      () => new DOMMatrix(getComputedStyle(/** @type {HTMLElement} */ (document.querySelector('.desk-stage'))).transform).a,
-    );
-    expect(zoom, `${size.width}x${size.height}`).toBeCloseTo(zoomAt[`${size.width}x${size.height}`], 2);
-
-    if (size.width === 1024) {
-      await page.goto('/?view=resume');
-      await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
-      // The card is taller than the desk and scrolls inside the overlay, so
-      // only the overlay has to fit the desk; the card fits its width.
-      const sheet = await boxOf(page.locator('.resume-sheet'));
-      const resume = await boxOf(page.locator('#resume-overlay'));
-      const desk = await boxOf(page.locator('#desk'));
-      expect(sheet.x).toBeGreaterThanOrEqual(desk.x - 1);
-      expect(sheet.x + sheet.width).toBeLessThanOrEqual(desk.x + desk.width + 1);
-      expect(resume.y).toBeGreaterThanOrEqual(desk.y - 1);
-      expect(resume.y + resume.height).toBeLessThanOrEqual(desk.y + desk.height + 1);
-      await page.goto('/?view=projects');
-      await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
-      const board = await boxOf(page.locator('.projects-board'));
-      expect(board.x).toBeGreaterThanOrEqual(desk.x - 1);
-      expect(board.x + board.width).toBeLessThanOrEqual(desk.x + desk.width + 2);
-    }
-
-    for (const height of [0, 20, 200]) {
-      await page.evaluate((h) => {
-        const el = document.createElement('div');
-        el.setAttribute('data-inject-test', '');
-        if (h) el.style.height = `${h}px`;
-        document.body.appendChild(el);
-      }, height);
-      expectShellFillsViewport(await shellLayout(page));
-    }
-    await page.evaluate(() => document.querySelectorAll('[data-inject-test]').forEach((n) => n.remove()));
   }
 });
 
@@ -310,32 +110,35 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
     await (await popup).close();
     await expect(page.locator('.tool-step').last()).toContainText(`open_link("${name.toLowerCase()}")`);
   }
-  // The pill is centred on the subject (chair back to desk edge, 60.5% across
-  // the frame), as on a phone.
-  const navBox = await boxOf(nav);
-  const deskBox = await boxOf(page.locator('#desk'));
-  const video = await boxOf(page.locator('.desk-video-stack'));
-  expect(Math.abs(navBox.x + navBox.width / 2 - (video.x + 0.605 * video.width))).toBeLessThan(2);
-  expect(Math.round(navBox.y - deskBox.y)).toBe(24);
-  // The résumé card shares the pill's centre line.
-  await page.goto('/?view=resume');
-  await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
-  const card = await boxOf(page.locator('.resume-sheet'));
-  expect(Math.abs(card.x + card.width / 2 - (navBox.x + navBox.width / 2))).toBeLessThan(2);
-  await openHome(page);
+  await expect(page.locator('.desk-name')).toBeVisible();
+  const resumeTab = nav.getByRole('button', { name: 'Résumé' });
+  const projectsTab = nav.getByRole('button', { name: 'Projects' });
 
-  await nav.getByRole('button', { name: 'Résumé' }).click();
+  await resumeTab.click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'document');
+  await expect(resumeTab).toHaveAttribute('aria-current', 'page');
+  await expect(projectsTab).not.toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.tool-step').last()).toContainText('open_document("resume")');
   await expect(nav).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
-  await nav.getByRole('button', { name: 'Projects' }).click();
+  await expect(resumeTab).not.toHaveAttribute('aria-current', 'page');
+  await projectsTab.click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'projects');
+  await expect(projectsTab).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.tool-step').last()).toContainText('show_projects("grid")');
   await expect(nav).toBeVisible();
   await expect(page.locator('#chat-messages')).not.toContainText('You clicked');
-  await page.keyboard.press('Escape');
+
+  // A post is part of its project, so Projects stays highlighted, and Back to desk clears it without a chip.
+  await page.locator('[data-project="portfolio"] a[data-kind="blog"]').click();
+  await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'post');
+  await expect(projectsTab).toHaveAttribute('aria-current', 'page');
+  const chips = await page.locator('.tool-step').count();
+  await nav.getByRole('button', { name: 'Back to desk', exact: true }).click();
+  await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
+  await expect(projectsTab).not.toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.tool-step')).toHaveCount(chips);
 
   await expect(page.locator('#chat-input')).toHaveAttribute('placeholder', 'Ask anything, or type / for commands');
   await expect(page.locator('.footer-text')).toHaveText('AI can make mistakes. Check the résumé for details.');
@@ -371,8 +174,8 @@ test('typing, /resume, and the suggestion open the résumé with the same chip',
   expect(api.chats).toEqual([]);
 
   await openHome(page);
-  await page.getByRole('button', { name: 'Open your résumé' }).click();
-  await expect(page.locator('.bubble-visitor', { hasText: 'Open your résumé' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open Ankit’s résumé' }).click();
+  await expect(page.locator('.bubble-visitor', { hasText: 'Open Ankit’s résumé' })).toBeVisible();
   await expect(page.locator('.bubble-agent', { hasText: 'The résumé is on the desk.' })).toBeVisible();
   await expectResume();
 });
@@ -386,7 +189,8 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
 
   const overlay = page.locator('#projects-overlay');
   await expect(overlay).toHaveAttribute('data-open', '');
-  await expect(overlay).toHaveCSS('backdrop-filter', 'blur(22px)');
+  await expect(page.locator('.desk-veil')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.desk-veil')).toHaveCSS('backdrop-filter', 'blur(16px)');
   await expect(page.getByRole('heading', { name: /Projects/ })).toBeVisible();
 
   const pills = overlay.locator('a.pill');
@@ -402,7 +206,7 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   await expect(overlay.locator('[data-project="living-dc"] a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
   await expect(overlay.locator('[data-project="mobile-app"]')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Home' }).click();
+  await page.getByRole('button', { name: 'Ankit: home' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
   await expect(overlay).not.toHaveAttribute('data-open', '');
 });
@@ -466,7 +270,7 @@ test('voice keeps the thread, shows the divider, and transcribes into bubbles', 
   await ask(page, 'What has Ankit shipped?');
   await ask(page, 'And what is he doing now?');
 
-  await page.getByRole('button', { name: 'Talk to the agent', exact: true }).click();
+  await page.getByRole('button', { name: 'Talk to my agent', exact: true }).click();
   await expect(page.locator('.voice-divider-label')).toContainText('Voice mode on');
   await expect(page.locator('.bubble-agent', { hasText: 'You’re on voice now' })).toHaveCount(0);
   await expect(page.locator('.bubble-agent', { hasText: 'You’re on voice now' })).toBeVisible({ timeout: 3000 });
@@ -479,6 +283,10 @@ test('voice keeps the thread, shows the divider, and transcribes into bubbles', 
   api.stt?.send(JSON.stringify({ type: 'TurnInfo', event: 'EndOfTurn', transcript: 'tell me about How Close' }));
   await expect(page.locator('.bubble-interim')).toHaveCount(0);
   await expect(page.locator('.bubble-visitor', { hasText: 'tell me about How Close' })).toBeVisible();
+  // The desk stays as it is during a call; only the call box in the panel moves.
+  await expect(page.locator('.call-card')).toBeVisible();
+  await expect(page.locator('#talk-btn')).toBeHidden();
+  await expect(page.locator('#desk video:visible')).toHaveCount(0);
   await expect(page.locator('.bubble-agent', { hasText: 'Heard: tell me about How Close' })).toBeVisible();
 });
 
@@ -490,7 +298,7 @@ test('mute, end call and the footer stay on screen with a long history', async (
   const paragraph = 'Tell me about the work behind this portfolio, in as much detail as you can. ';
   for (let i = 0; i < 6; i++) await ask(page, `${paragraph}${i}`);
 
-  await page.getByRole('button', { name: 'Talk to the agent', exact: true }).click();
+  await page.getByRole('button', { name: 'Talk to my agent', exact: true }).click();
   await expect(page.locator('.voice-divider-label')).toContainText('Voice mode on');
   await expect.poll(() => api.stt !== null).toBe(true);
 
@@ -590,26 +398,26 @@ test('below 1024px the chat is a bottom sheet and overlays are full screen', asy
   await expect.poll(async () => Math.round((await boxOf(panel)).height)).toBe(Math.round(sheet.height));
   expect(await page.evaluate(() => history.state?.sheet ?? null)).toBeNull();
   // The desk sits evenly between the pill and the chat bar. The desk itself
-  // fills 15%-85% of the frame's height.
+  // fills 15%-88% of the frame's height.
   const scene = await boxOf(page.locator('.desk-scene'));
-  const above = scene.y + 0.15 * scene.height - (nav.y + nav.height);
-  const below = sheet.y - (scene.y + 0.85 * scene.height);
+  const above = scene.y + 0.147 * scene.height - (nav.y + nav.height);
+  const below = sheet.y - (scene.y + 0.881 * scene.height);
   expect(Math.abs(above - below)).toBeLessThan(2);
   expect(above).toBeGreaterThan(20);
-  // The subject (chair back to desk edge, 35%-86% of the frame's width) is
+  // The subject (chair back to desk edge, 38%-77% of the frame's width) is
   // centred left to right; the shadow to its left doesn't count.
-  const leftGap = scene.x + 0.35 * scene.width;
-  const rightGap = 390 - (scene.x + 0.86 * scene.width);
+  const leftGap = scene.x + 0.381 * scene.width;
+  const rightGap = 390 - (scene.x + 0.77 * scene.width);
   expect(Math.abs(leftGap - rightGap)).toBeLessThan(2);
 
   await page.goto('/?view=resume');
   await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
   // The home icon in the pill stays on screen over the résumé, and Download
-  // PDF sits at the top of the card, below the pill.
-  const home = await boxOf(page.getByRole('button', { name: 'Home' }));
+  // PDF sits in the card's header, below the contact lines.
+  const home = await boxOf(page.getByRole('button', { name: 'Ankit: home' }));
   const download = await boxOf(page.locator('#resume-overlay [data-action="download"]'));
   expect(download.y).toBeGreaterThan(home.y + home.height);
-  expect(download.y).toBeLessThan(200);
+  expect(download.y).toBeLessThan(360);
   // The whole overlay scrolls, so a swipe that starts on the name still moves it.
   await page.waitForTimeout(300);
   await page.mouse.move(120, 160);

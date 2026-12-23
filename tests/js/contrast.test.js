@@ -27,23 +27,18 @@ const root = css.slice(css.indexOf(':root'), css.indexOf('}', css.indexOf(':root
 const tokens = Object.fromEntries(
   [...root.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((match) => [match[1], match[2].toLowerCase()]),
 );
-const WHITE = '#ffffff';
 
 /** Text on the surface it is actually painted on. Each must clear 4.5:1. */
 const TEXT = [
   ['ink', 'panel'],
   ['ink', 'card'],
-  ['ink', 'card-warm'],
-  ['ink', 'paper'],
   ['ink', 'chip'],
-  ['ink', 'pill'],
-  ['ink', 'pill-hover'],
+  ['ink', 'sand'],
+  ['ink', 'floor'],
   ['taupe', 'panel'],
   ['taupe', 'card'],
-  ['taupe', 'card-warm'],
-  ['taupe', 'paper'],
+  ['taupe', 'chip'],
   ['text-secondary', 'panel'],
-  ['text-secondary', 'card'],
   ['text-secondary', 'card-warm'],
   ['text-secondary', 'paper'],
   ['text-secondary', 'chip'],
@@ -53,25 +48,27 @@ const TEXT = [
   ['text-muted', 'paper'],
   ['text-muted', 'chip'],
   ['placeholder', 'card'],
-  ['placeholder', 'panel'],
-  ['interim', 'card'],
-  ['interim', 'card-warm'],
+  ['interim', 'panel'],
+  ['green', 'panel'],
+  ['green', 'paper'],
+  ['panel', 'green'],
+  ['panel', 'green-hover'],
+  ['panel', 'ink'],
+  ['sand', 'green'],
+  ['green-soft', 'green'],
+  ['ink', 'panel'],
 ];
-
-/** White label or icon on a filled control. */
-const WHITE_ON = ['ink', 'taupe', 'end-call'];
 
 /** The check is a mark, so it meets the 3:1 graphic threshold rather than 4.5:1. */
 /** @type {[string, string, number][]} */
-const GRAPHIC = [['check', 'chip', 3]];
+const GRAPHIC = [['check', 'panel', 3]];
 
-/** Lines and the scene floor. They are not text colors. */
-const NON_TEXT = ['border', 'border-soft', 'border-input', 'floor'];
+/** Lines. They are not text colors. */
+const NON_TEXT = ['border', 'border-soft', 'border-input', 'green-line'];
 
 test('every color token is classified, and text clears 4.5:1', () => {
   const classified = new Set([
     ...TEXT.flat(),
-    ...WHITE_ON,
     ...GRAPHIC.map(([name]) => name),
     ...NON_TEXT,
   ]);
@@ -80,10 +77,6 @@ test('every color token is classified, and text clears 4.5:1', () => {
   for (const [fg, bg] of TEXT) {
     const ratio = contrast(tokens[fg], tokens[bg]);
     assert.ok(ratio >= 4.5, `${fg} on ${bg} is ${ratio.toFixed(2)}:1`);
-  }
-  for (const bg of WHITE_ON) {
-    const ratio = contrast(WHITE, tokens[bg]);
-    assert.ok(ratio >= 4.5, `white on ${bg} is ${ratio.toFixed(2)}:1`);
   }
   for (const [fg, bg, minimum] of GRAPHIC) {
     const ratio = contrast(tokens[fg], tokens[bg]);

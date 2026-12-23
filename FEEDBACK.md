@@ -2,6 +2,10 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-23: full-page desk redesign
+
+Reviewed as mockups first. Ankit's calls: no orange, and no employer branding. The desk fills the page and the chat is always open. Résumé, projects and blog open over the whole page, not beside the desk. The open tab is highlighted, so the Projects title goes, and Projects stays highlighted on a blog post. Back to desk is the one way back, so no Put it back. Nothing on the desk moves during a call. "Talk to my agent" is a slim bar on every screen. Buttons share one shape.
+
 ## 2026-12-06: Education scope — drop Georgia Tech / master's from the site
 
 Ankit asked to remove every Georgia Tech and master's-degree mention from the portfolio UI, KB sources, `portfolio.json`, prompts, and résumé PDF. Education on the site lists Ohio State B.S. only (Aug 2019–May 2023, ML concentration). The bot must not mention Georgia Tech or a master's even when asked; prompts and KB say to report no information.

@@ -53,7 +53,7 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
   await expect(reader.locator('.reader-title')).toHaveText('How I Built a Streaming Voice AI Pipeline End-to-End');
   await expect(page.locator('.tool-step').last()).toHaveText(/open_post\("portfolio"\) · \d+ms/);
   await expect(page.locator('#chat-messages .bubble-agent', { hasText: SUBTITLE })).toHaveCount(0);
-  await expect(page.locator('.bubble-agent').first()).toContainText('Hi — I’m Ankit’s agent');
+  await expect(page.locator('.bubble-agent').first()).toContainText('Hi, I’m Ankit’s agent');
   expect(api.chats).toEqual([]);
   await expect(page.locator('#desk-nav')).toBeVisible();
   await expect(page.locator('.reader-crumb')).toHaveCount(0);

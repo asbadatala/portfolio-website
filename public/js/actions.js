@@ -118,6 +118,32 @@ export function chipText(name, args, latencyMs) {
   return `${describeCall(name, args)} · ${Math.round(latencyMs)}ms`;
 }
 
+/** What a finished step reads as. The call itself follows it in small type. */
+const STEP_LABELS = /** @type {Record<string, string>} */ ({
+  open_document: 'Opened the résumé',
+  show_projects: 'Opened projects',
+  focus_project: 'Pointed out the project',
+  open_post: 'Opened the post',
+  close_post: 'Went back to projects',
+  close_overlay: 'Cleared the desk',
+  download: 'Downloaded the résumé',
+  start_voice: 'Started the call',
+  end_voice: 'Ended the call',
+});
+
+/**
+ * A chip's text in plain words, e.g. `open_link("linkedin") · 12ms` → "Opened LinkedIn".
+ * @param {string} chip  From chipText()
+ */
+export function stepLabel(chip) {
+  const [, name = '', target = ''] = chip.match(/^(\w+)\((?:"([^"]*)")?/) ?? [];
+  if (name === 'open_link') return `Opened ${LINK_NAMES[target.split('.').at(-1) ?? ''] ?? 'the link'}`;
+  return STEP_LABELS[name] ?? 'Done';
+}
+
+/** Clicks the page already answers for: the desk clears, or the call box appears. They still reach the agent as events. */
+const QUIET_CLICKS = new Set(['close_overlay', 'close_post', 'start_voice', 'end_voice']);
+
 /**
  * UI-initiated registry runs: one tool chip, no click note and no assistant bubble.
  * @param {object} options
@@ -132,7 +158,7 @@ export function createUiClick({ runAction, logChip }) {
    */
   return async function runUiClick(name, args) {
     const result = await runAction(name, args, { source: 'click' });
-    if (!result.ok) return result;
+    if (!result.ok || QUIET_CLICKS.has(name)) return result;
     logChip(chipText(name, args, result.latencyMs));
     return result;
   };

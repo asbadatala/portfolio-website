@@ -17,10 +17,9 @@ const LINKEDIN = { action: 'open_link', args: { target: 'linkedin' } };
 /** @type {Record<DeskState, readonly Suggestion[]>} */
 export const SUGGESTIONS = {
   none: [
-    { text: 'Open your résumé', icon: 'document', fallback: RESUME },
+    { text: 'Open Ankit’s résumé', icon: 'document', fallback: RESUME },
     { text: 'Show me the AI projects', icon: 'folder', fallback: GRID },
-    { text: 'Take me to LinkedIn', icon: 'arrow', fallback: LINKEDIN },
-    { text: 'Why should we hire Ankit?', icon: 'chat', fallback: RESUME },
+    { text: 'Why hire Ankit?', icon: 'chat', fallback: RESUME },
   ],
   document: [
     // The résumé is already open, so there is nothing on the desk to fall back to.

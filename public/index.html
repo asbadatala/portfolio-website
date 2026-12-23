@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#FBF8F1" />
+  <meta name="theme-color" content="#E6DCCB" />
   <meta name="description" content="Ankit Badatala's AI portfolio: an AI agent you can chat or talk with about his work as a Senior AI Engineer at Strategy. Explore projects, résumé, and blog." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Ankit Badatala" />
@@ -24,10 +24,10 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700&display=swap" />
   <link rel="stylesheet" href="/css/home.css" />
-  <link rel="preload" href="/objects/videos/marble-typing-astra.mp4" as="video" type="video/mp4" media="(min-width: 769px)" />
-  <link rel="preload" href="/objects/videos/marble-typing-astra-mobile.mp4" as="video" type="video/mp4" media="(max-width: 768px)" />
+  <link rel="preload" as="image" imagesrcset="/objects/desk/desk-2156.webp 2156w, /objects/desk/desk-4312.webp 4312w" imagesizes="135vw" media="(min-width: 1024px)" fetchpriority="high" />
+  <link rel="preload" as="image" href="/objects/desk/desk-mobile.webp" media="(max-width: 1023.98px)" fetchpriority="high" />
   <link rel="modulepreload" href="/js/main.js" />
   <link rel="preload" href="/content/portfolio.json" as="fetch" crossorigin />
 </head>
@@ -35,41 +35,20 @@
   <h1 class="sr-only">Ankit Badatala, senior AI engineer</h1>
 
   <main class="desk" id="desk" aria-label="Ankit's desk" data-overlay="none">
-    <div class="desk-marble" aria-hidden="true"></div>
-    <div class="desk-stage">
-    <div class="desk-floor desk-floor-bottom" aria-hidden="true"></div>
-    <div class="desk-floor desk-floor-right" aria-hidden="true"></div>
-    <div class="desk-scene">
-      <div class="desk-video-stack">
-      <video class="desk-video" id="desk-typing" autoplay muted loop playsinline preload="auto" poster="/objects/videos/marble-typing-astra-poster.jpg" aria-hidden="true">
-        <!-- Phones get a 1280px silent encode; the 4K original often won't autoplay on mobile -->
-        <source src="/objects/videos/marble-typing-astra-mobile.mp4" type="video/mp4" media="(max-width: 768px)" />
-        <source src="/objects/videos/marble-typing-astra.mp4" type="video/mp4" />
-      </video>
-      <!-- Call clips stay unloaded until a call starts. -->
-      <video class="desk-video desk-video-overlay" id="call-answer-vid" muted playsinline preload="none" aria-hidden="true">
-        <source src="/objects/videos/call-answer.mp4" type="video/mp4" />
-      </video>
-      <video class="desk-video desk-video-overlay" id="desk-call" muted playsinline preload="none" aria-hidden="true">
-        <source src="/objects/videos/marble-call-full-astra.mp4" type="video/mp4" />
-      </video>
-      <video class="desk-video desk-video-overlay" id="call-end-vid" muted playsinline preload="none" aria-hidden="true">
-        <source src="/objects/videos/call-end.mp4" type="video/mp4" />
-      </video>
-      <div class="call-rings" id="call-rings" hidden aria-hidden="true">
-        <span class="call-ring call-ring-outer"></span>
-        <span class="call-ring call-ring-inner"></span>
-      </div>
-      </div>
-    </div>
-    </div>
+    <picture class="desk-scene">
+      <source srcset="/objects/desk/desk-mobile.webp" media="(max-width: 1023.98px)" />
+      <img src="/objects/desk/desk-2156.webp" srcset="/objects/desk/desk-2156.webp 2156w, /objects/desk/desk-4312.webp 4312w" sizes="135vw" alt="" decoding="async" fetchpriority="high" />
+    </picture>
+    <p class="desk-name" aria-hidden="true">Ankit</p>
+    <div class="desk-veil" aria-hidden="true"></div>
 
     <nav class="desk-nav" id="desk-nav" aria-label="Quick links">
-      <button class="desk-nav-icon desk-nav-home" type="button" data-nav-action="close_overlay" aria-label="Home" title="Home">
+      <button class="desk-nav-icon desk-nav-home" type="button" data-nav-action="close_overlay" aria-label="Ankit: home" title="Back to the desk">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 10.5 12 3l9 7.5" />
           <path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9" />
         </svg>
+        <span class="desk-nav-label">Ankit</span>
       </button>
       <span class="desk-nav-rule" aria-hidden="true"></span>
       <button class="desk-nav-text" type="button" data-nav-action="open_document" data-nav-arg="resume">Résumé</button>
@@ -80,6 +59,7 @@
           <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4" />
           <path d="M9 18c-4.51 2-5-2-7-2" />
         </svg>
+        <span class="desk-nav-label">GitHub</span>
       </a>
       <a class="desk-nav-icon" href="https://www.linkedin.com/in/ankit-badatala/" target="_blank" rel="noopener" data-target="linkedin" aria-label="LinkedIn ↗ (opens in a new tab)" title="LinkedIn">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -87,28 +67,35 @@
           <path d="M2 9h4v12H2z" />
           <circle cx="4" cy="4" r="2" />
         </svg>
+        <span class="desk-nav-label">LinkedIn</span>
       </a>
       <a class="desk-nav-icon" href="https://open.spotify.com/playlist/37i9dQZF1EId7X707AWDvX" target="_blank" rel="noopener" data-target="spotify" aria-label="Spotify ↗ (opens in a new tab)" title="Spotify">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9.5" />
           <path d="M7.5 9.5c3-.9 6.3-.6 9 .9M8 12.6c2.5-.7 5.1-.4 7.3.8M8.6 15.5c1.9-.5 3.8-.3 5.4.6" />
         </svg>
+        <span class="desk-nav-label">Spotify</span>
       </a>
+      <button class="desk-close" type="button" data-nav-action="close_overlay">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 3l10 10M13 3 3 13" />
+        </svg>
+        <span>Back to desk</span>
+      </button>
     </nav>
 
     <div class="overlay resume-overlay" id="resume-overlay" role="dialog" aria-labelledby="resume-name" inert>
       <article class="resume-sheet" tabindex="-1">
         <header class="resume-head">
           <div class="resume-head-top">
-            <span class="resume-kicker">Résumé</span>
-            <button class="sheet-btn sheet-btn-ink resume-download" type="button" data-action="download">
+            <h2 class="resume-name" id="resume-name"></h2>
+            <button class="sheet-btn resume-download" type="button" data-action="download">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
               </svg>
               Download PDF
             </button>
           </div>
-          <h2 class="resume-name" id="resume-name"></h2>
           <p class="resume-title"></p>
           <p class="resume-links"></p>
         </header>
@@ -142,38 +129,21 @@
     <button class="sheet-grip" id="sheet-grip" type="button" aria-controls="panel" aria-expanded="false" aria-label="Expand chat"></button>
 
     <header class="panel-header">
-      <div class="agent">
-        <span class="avatar" aria-hidden="true">A</span>
-        <div class="agent-id">
-          <p class="agent-name">Ankit’s agent</p>
-          <p class="voice-status" id="voice-status">Voice call · 00:00</p>
-        </div>
-      </div>
-      <button class="type-instead" id="type-instead" type="button">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 17.5 3.5 20.5V7a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H6z" />
-        </svg>
-        Type instead
-      </button>
-      <button class="talk-pill" id="talk-btn" type="button">
-        <span class="talk-pill-icon" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
-            <path d="M2 6.5v3M4.33 4.5v7M6.67 6v4M9 2.5v11M11.33 5.5v5M13.67 7v2" />
-          </svg>
-        </span>
-        <span>Talk to the agent</span>
+      <button class="talk-bar" id="talk-btn" type="button">
+        <span>Talk to my agent</span>
+        <svg width="130" height="40" viewBox="0 0 130 40" fill="currentColor" aria-hidden="true"><rect x="0" y="15" width="4" height="10" rx="2" /><rect x="10" y="9" width="4" height="22" rx="2" /><rect x="20" y="3" width="4" height="34" rx="2" /><rect x="30" y="11" width="4" height="18" rx="2" /><rect x="40" y="6" width="4" height="28" rx="2" /><rect x="50" y="14" width="4" height="12" rx="2" /><rect x="60" y="10" width="4" height="20" rx="2" /><rect x="70" y="2" width="4" height="36" rx="2" /><rect x="80" y="8" width="4" height="24" rx="2" /><rect x="90" y="13" width="4" height="14" rx="2" /><rect x="100" y="5" width="4" height="30" rx="2" /><rect x="110" y="12" width="4" height="16" rx="2" /><rect x="120" y="16" width="4" height="8" rx="2" /></svg>
         <span class="rate-limit-badge" id="rate-limit-badge" hidden>!</span>
       </button>
     </header>
 
     <div class="messages" id="chat-messages">
       <div class="bubble bubble-agent">
-        Hi — I’m Ankit’s agent. He’s a senior AI engineer, and he built me to answer any questions you have about his portfolio or résumé. Ask me about his work, or tell me what you’d like to see — projects, résumé, anything.
+        Hi, I’m Ankit’s agent. He’s a senior AI engineer. Ask about his work, or tell me what you’d like to see and I’ll bring it up.
       </div>
     </div>
 
     <section class="try-asking" id="try-asking" aria-labelledby="try-asking-label">
-      <h2 class="try-asking-label" id="try-asking-label">Try asking</h2>
+      <h2 class="sr-only" id="try-asking-label">Try asking</h2>
       <ul class="suggestions" id="suggestions"></ul>
     </section>
 
@@ -234,29 +204,31 @@
         <ul class="say-chips" id="say-chips" aria-labelledby="say-label"></ul>
       </div>
 
-      <div class="voice-waveform" id="voice-waveform">
-        <div class="waveform-bars" aria-hidden="true">
-          <span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span>
-          <span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span>
-          <span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span>
-          <span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span>
-          <span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span>
+      <div class="call-card">
+        <div class="call-head">
+          <div>
+            <p class="call-label" id="call-label">Listening</p>
+            <p class="voice-status" id="voice-status">Voice call · 00:00</p>
+          </div>
+          <div class="voice-waveform waveform-bars" id="voice-waveform" aria-hidden="true">
+            <span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span>
+          </div>
         </div>
+        <div class="call-controls">
         <button class="call-btn mute-btn" id="mute-btn" type="button" aria-label="Mute microphone" aria-pressed="false">
-          <svg class="mic-on-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="mic-on-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="9" y="2.5" width="6" height="12" rx="3" />
             <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
           </svg>
-          <svg class="mic-off-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display: none" aria-hidden="true">
+          <svg class="mic-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display: none" aria-hidden="true">
             <path d="M3 3l18 18M9 9v2.5a3 3 0 0 0 5.1 2.1M15 9.3V5.5a3 3 0 0 0-5.9-.8" />
             <path d="M17 16.9A6.5 6.5 0 0 1 5.5 11m13 0c0 .8-.1 1.5-.4 2.2M12 17.5V21" />
           </svg>
+          <span class="mute-label"></span>
         </button>
-        <button class="call-btn end-call-btn" id="end-call-btn" type="button" aria-label="End call">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3.2 13.6c-.5-.5-.5-1.3 0-1.8C5.6 9.6 8.7 8.5 12 8.5s6.4 1.1 8.8 3.3c.5.5.5 1.3 0 1.8l-1.5 1.5c-.4.4-1.1.5-1.6.1l-1.8-1.3c-.4-.3-.6-.7-.6-1.2v-1.3c-2.1-.7-4.5-.7-6.6 0v1.3c0 .5-.2.9-.6 1.2l-1.8 1.3c-.5.4-1.2.3-1.6-.1z" />
-          </svg>
-        </button>
+        <button class="call-btn" id="type-instead" type="button">Type instead</button>
+        <button class="call-btn end-call-btn" id="end-call-btn" type="button">End call</button>
+        </div>
       </div>
 
       <p class="panel-footer">
