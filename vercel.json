@@ -7,11 +7,15 @@
     }
   },
   "redirects": [
+    { "source": "/objects/Ankit_Badatala_Resume_Dec_7.pdf", "destination": "/resume.pdf", "permanent": true },
     { "source": "/projects.html", "destination": "/?view=projects", "permanent": true },
     { "source": "/blog/streaming-voice-ai-pipeline", "destination": "/projects/portfolio/blog", "permanent": true },
     { "source": "/blog/streaming-voice-ai-pipeline.html", "destination": "/projects/portfolio/blog", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/projects/portfolio/blog", "destination": "/desk/portfolio.html" },
+    { "source": "/projects/living-dc/blog", "destination": "/desk/living-dc.html" },
+    { "source": "/projects/how-close/blog", "destination": "/desk/how-close.html" },
     { "source": "/projects/:slug/blog", "destination": "/index.html" },
     { "source": "/api/(.*)", "destination": "/api/index.py" }
   ],

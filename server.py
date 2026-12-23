@@ -66,6 +66,11 @@ async def project_blog(slug: str):
     """Open the desk. The client reads `slug` from the URL; this handler never opens a file by that name."""
     return FileResponse("public/index.html") if slug else FileResponse("public/index.html")
 
+@app.get("/resume")
+async def resume_page():
+    """Vercel serves the directory's index.html here; StaticFiles doesn't."""
+    return FileResponse("public/resume/index.html")
+
 # Serve static files from public folder
 app.mount("/", StaticFiles(directory="public"), name="static")
 

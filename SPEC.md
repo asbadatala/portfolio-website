@@ -73,7 +73,7 @@ Slash commands, suggestion fallbacks and overlay buttons keep working; failures 
 
 ## Engineering constraints
 
-- No bundler or build step: native ES modules from `public/js/`, hand-written CSS. Node tooling is dev-only.
+- No bundler or build step: native ES modules from `public/js/`, hand-written CSS. Node tooling is dev-only. `npm run build:static` regenerates the committed no-JavaScript pages.
 - CI (`.github/workflows/ci.yml`) must pass on every PR: eslint, `tsc --checkJs`, `node --test`, `check-site`, the Playwright acceptance and audit suite, ruff, pytest, and an `import api.index` smoke test.
 - Existing chat and voice backends are extended in place, not replaced. OpenAI only; each route's model is one `ModelConfig` in `config.py` (`gpt-5.6-terra` for both since PR 7, chosen in DECISIONS.md).
 - **Evals (PR 32):** `evals/golden_set.json` is the eval set (31 cases since PR 41: facts, on-screen summaries, tool calls, guardrails). `python -m evals.run` runs it against the real agent, scores it with rule-based checks and an LLM judge, and records a LangSmith experiment. It isn't part of CI.

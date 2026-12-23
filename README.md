@@ -172,6 +172,8 @@ website/
 
 Vercel serves `public/` as-is and runs `api/index.py` as a Python function. The one build step copies `public/content`, `public/blog` and the knowledge base into `api_bundle/` so the function can read them. Otherwise Node is only used for checks.
 
+After changing `public/content/portfolio.json`, `public/index.html` or a project post's title or subtitle, run `npm run build:static` and commit the result. It writes the text that crawlers and AI agents read without JavaScript: the static résumé, projects and JSON-LD in `index.html`, `/resume`, `/resume.pdf`, `/llms.txt`, and a desk page per project post (`public/desk/`) whose canonical is the article. `npm test` fails when it is stale.
+
 ```bash
 # Python 3.12
 python -m venv .venv && source .venv/bin/activate
