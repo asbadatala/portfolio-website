@@ -498,14 +498,9 @@ export function createChat({
     const label = document.createElement('span');
     label.className = 'tool-step-label';
     label.textContent = stepLabel(text);
-    const [call, latency = ''] = text.split(' · ');
-    const code = document.createElement('code');
-    code.textContent = call;
-    const time = document.createElement('span');
-    time.className = 'tool-step-time';
-    time.textContent = latency && ` · ${latency}`;
-    code.append(time);
-    chip.append(label, ' ', code);
+    // The call and its latency, for tests and the console; visitors read the words.
+    chip.dataset.call = text;
+    chip.append(label);
     messages.appendChild(chip);
     announce(label.textContent);
     scrollToEnd();

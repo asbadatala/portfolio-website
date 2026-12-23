@@ -237,7 +237,6 @@ button {
   font: 600 15px/1 var(--font-ui);
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color var(--motion), color var(--motion);
 }
 
 .desk-nav-text {
@@ -312,8 +311,9 @@ button {
 .resume-sheet {
   --sheet-top: 8px;
   --sheet-pad: 48px;
-  max-width: 1480px;
-  margin: var(--sheet-top) 40px 32px;
+  width: calc(100% - 80px);
+  max-width: 980px;
+  margin: var(--sheet-top) auto 32px;
   padding: 40px var(--sheet-pad) 48px;
   border-radius: var(--radius-card);
   background: var(--paper);
@@ -391,44 +391,29 @@ button {
   margin-top: 32px;
 }
 
-/* With room to spare, experience takes the main column and everything else sits beside it,
-   so the sheet fills the stage without the lines getting too long to read. */
-@container desk (min-width: 1120px) {
+/* On a wide stage the text grows a little with the sheet, so the lines stay readable. */
+@container desk (min-width: 1040px) {
   .resume-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-    grid-template-rows: repeat(3, auto) 1fr;
-    column-gap: 56px;
+    font-size: 16px;
   }
 
-  .resume-section {
-    grid-column: 2;
-  }
-
-  .resume-section:first-child {
-    grid-column: 1;
-    grid-row: 1 / -1;
-  }
-
-  .resume-section:nth-child(2) {
-    margin-top: 0;
+  .resume-role {
+    font-size: 17px;
   }
 }
 
 @container desk (min-width: 1500px) {
   .resume-sheet {
-    --sheet-pad: 64px;
-    margin-inline: auto;
-    width: calc(100% - 80px);
+    --sheet-pad: 72px;
+    max-width: 1120px;
   }
 
   .resume-body {
-    column-gap: 72px;
-    font-size: 16.5px;
+    font-size: 17px;
   }
 
   .resume-role {
-    font-size: 17.5px;
+    font-size: 18px;
   }
 }
 
@@ -910,6 +895,7 @@ html.video-lightbox-locked {
 
   .resume-sheet {
     --sheet-pad: 22px;
+    width: auto;
     margin-right: 12px;
     margin-left: 12px;
     padding-top: 28px;
@@ -950,12 +936,6 @@ html.video-lightbox-locked {
   border-radius: var(--radius-card);
   background: var(--card-warm);
   box-shadow: 0 18px 44px rgba(74, 63, 51, 0.12);
-  transition: background-color var(--motion), color var(--motion);
-}
-
-.project-status,
-.project-description {
-  transition: color var(--motion);
 }
 
 .project-card > :not(.project-art) {
@@ -1012,7 +992,8 @@ html.video-lightbox-locked {
   overflow: hidden;
 }
 
-/* Every card is cream until the pointer is on it, or the keyboard is on one of its links. */
+/* The color switches at once, here and on the nav tabs. A fade flickered in Chrome on a Mac.
+   Every card is cream until the pointer is on it, or the keyboard is on one of its links. */
 .project-card:has(:focus-visible) {
   background: var(--green);
   color: var(--panel);
@@ -1372,15 +1353,6 @@ html.video-lightbox-locked {
 .tool-step-label {
   color: var(--green);
   font-weight: 600;
-}
-
-.tool-step code {
-  font: 400 12px/20px var(--font-mono);
-}
-
-/* Measured and kept on the page, but not worth a visitor's attention. */
-.tool-step-time {
-  display: none;
 }
 
 .typing {

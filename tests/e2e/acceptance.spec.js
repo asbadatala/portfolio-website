@@ -108,7 +108,7 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
     const popup = page.waitForEvent('popup');
     await link.click();
     await (await popup).close();
-    await expect(page.locator('.tool-step').last()).toContainText(`open_link("${name.toLowerCase()}")`);
+    await expect(page.locator('.tool-step').last()).toHaveText(`Opened ${name}`);
   }
   await expect(page.locator('.desk-name')).toBeVisible();
   const resumeTab = nav.getByRole('button', { name: 'Résumé' });
@@ -118,7 +118,7 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'document');
   await expect(resumeTab).toHaveAttribute('aria-current', 'page');
   await expect(projectsTab).not.toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.tool-step').last()).toContainText('open_document("resume")');
+  await expect(page.locator('.tool-step').last()).toHaveText('Opened the résumé');
   await expect(nav).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
@@ -126,7 +126,7 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
   await projectsTab.click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'projects');
   await expect(projectsTab).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.tool-step').last()).toContainText('show_projects("grid")');
+  await expect(page.locator('.tool-step').last()).toHaveText('Opened projects');
   await expect(nav).toBeVisible();
   await expect(page.locator('#chat-messages')).not.toContainText('You clicked');
 
@@ -134,7 +134,7 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
   await page.locator('[data-project="portfolio"] a[data-kind="blog"]').click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'post');
   await expect(projectsTab).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.tool-step').last()).toContainText('open_post(');
+  await expect(page.locator('.tool-step').last()).toHaveText('Opened the post');
   const chips = await page.locator('.tool-step').count();
   await nav.getByRole('button', { name: 'Ankit: home' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
@@ -158,7 +158,7 @@ test('typing, /resume, and the suggestion open the résumé with the same chip',
   async function expectResume() {
     await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'document');
     await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
-    await expect(page.locator('.tool-step')).toHaveText(RESUME_CHIP);
+    await expect(page.locator('.tool-step')).toHaveAttribute('data-call', RESUME_CHIP);
   }
 
   await openHome(page);
@@ -188,23 +188,23 @@ test('agent open_link offers one clickable link per turn without a second tool c
   await openHome(page);
   await page.locator('#chat-input').fill("Open Living DC's GitHub repo");
   await page.locator('#chat-send-btn').click();
-  await expect(page.locator('.tool-step', { hasText: 'open_link("living-dc.code")' })).toHaveCount(1);
+  await expect(page.locator('.tool-step[data-call^=\'open_link("living-dc.code")\']')).toHaveCount(1);
   const link = page.locator('.bubble-link a[data-link-offer="living-dc.code"]');
   await expect(link).toHaveAttribute('href', 'https://github.com/asbadatala/living-dc');
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   const popup = page.waitForEvent('popup');
   await link.click();
   await (await popup).close();
-  await expect(page.locator('.tool-step', { hasText: 'open_link("living-dc.code")' })).toHaveCount(1);
+  await expect(page.locator('.tool-step[data-call^=\'open_link("living-dc.code")\']')).toHaveCount(1);
 
   await page.locator('#chat-input').fill('Take me to his GitHub');
   await page.locator('#chat-send-btn').click();
-  await expect(page.locator('.tool-step', { hasText: 'open_link("github")' })).toHaveCount(1);
+  await expect(page.locator('.tool-step[data-call^=\'open_link("github")\']')).toHaveCount(1);
   await expect(page.locator('.bubble-link a[data-link-offer="github"]')).toHaveCount(1);
 
   await page.locator('#chat-input').fill('Take me to his GitHub');
   await page.locator('#chat-send-btn').click();
-  await expect(page.locator('.tool-step', { hasText: 'open_link("github")' })).toHaveCount(2);
+  await expect(page.locator('.tool-step[data-call^=\'open_link("github")\']')).toHaveCount(2);
   await expect(page.locator('.bubble-link a[data-link-offer="github"]')).toHaveCount(2);
 });
 
@@ -559,6 +559,7 @@ test('cards look alike until the pointer is on one, and the grid and résumé us
   for (let i = 0; i < count; i++) await expect(cards.nth(i)).toHaveCSS('background-color', cream);
   await cards.nth(1).hover();
   await expect(cards.nth(1)).toHaveCSS('background-color', green);
+  await expect(cards.nth(1)).toHaveCSS('transition-duration', '0s');
   await expect(cards.first()).toHaveCSS('background-color', cream);
 
   // All the cards share one row that reaches across the stage.
@@ -571,9 +572,16 @@ test('cards look alike until the pointer is on one, and the grid and résumé us
   await page.goto('/?view=resume');
   await expect(page.locator('.resume-section').first()).toBeVisible();
   const sheet = await boxOf(page.locator('.resume-sheet'));
-  expect(sheet.width).toBeGreaterThan(1400);
+  expect(sheet.width).toBeGreaterThan(1000);
+  // One column, as on the PDF.
   const sections = page.locator('.resume-section');
-  expect((await boxOf(sections.nth(1))).x).toBeGreaterThan((await boxOf(sections.first())).x + 600);
+  expect((await boxOf(sections.nth(1))).x).toBe((await boxOf(sections.first())).x);
+
+  // On a phone it fills the width, with the same 12px on both sides.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const phone = await boxOf(page.locator('.resume-sheet'));
+  expect(phone.x).toBe(12);
+  expect(phone.width).toBe(366);
 });
 
 test('project cards align at phone and desktop widths', async ({ page }) => {
@@ -936,7 +944,7 @@ test('the keyboard reaches the input, runs a slash command, and closes the overl
   await expect(page.locator('#slash-list [role="option"]').first()).toContainText('Résumé');
   await page.keyboard.press('Enter');
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'document');
-  await expect(page.locator('.tool-step')).toHaveText(RESUME_CHIP);
+  await expect(page.locator('.tool-step')).toHaveAttribute('data-call', RESUME_CHIP);
   await page.keyboard.press('Escape');
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
   await expect(input).toBeFocused();
@@ -956,5 +964,5 @@ test('the résumé header leads with the email, and the Projects heading opens t
   await expect(heading).toHaveAttribute('href', '/?view=projects');
   await heading.click();
   await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
-  await expect(page.locator('.tool-step').last()).toHaveText(/show_projects\("grid"\) · \d+ms/);
+  await expect(page.locator('.tool-step').last()).toHaveAttribute('data-call', /show_projects\("grid"\) · \d+ms/);
 });

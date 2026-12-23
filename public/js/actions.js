@@ -118,7 +118,7 @@ export function chipText(name, args, latencyMs) {
   return `${describeCall(name, args)} · ${Math.round(latencyMs)}ms`;
 }
 
-/** What a finished step reads as. The call itself follows it in small type. */
+/** What a finished step reads as. */
 const STEP_LABELS = /** @type {Record<string, string>} */ ({
   open_document: 'Opened the résumé',
   show_projects: 'Opened projects',

@@ -31,10 +31,10 @@ test('nav Projects and a Blog card click show a chip and no click note', async (
   await openHome(page);
   await page.locator('#desk-nav').getByRole('button', { name: 'Projects' }).click();
   await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
-  await expect(page.locator('.tool-step').last()).toHaveText(/show_projects\("grid"\) · \d+ms/);
+  await expect(page.locator('.tool-step').last()).toHaveAttribute('data-call', /show_projects\("grid"\) · \d+ms/);
 
   await page.locator('[data-project="portfolio"] a[data-kind="blog"]').click();
-  await expect(page.locator('.tool-step').last()).toHaveText(/open_post\("portfolio"\) · \d+ms/);
+  await expect(page.locator('.tool-step').last()).toHaveAttribute('data-call', /open_post\("portfolio"\) · \d+ms/);
   await expect(page.locator('#chat-messages')).not.toContainText('You clicked');
   await expect(page.locator('#chat-messages .bubble-agent', { hasText: SUBTITLE })).toHaveCount(0);
 });
@@ -51,7 +51,7 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
   const reader = page.locator('#reader-overlay');
   await expect(reader).toHaveAttribute('data-open', '');
   await expect(reader.locator('.reader-title')).toHaveText('How I Built a Streaming Voice AI Pipeline End-to-End');
-  await expect(page.locator('.tool-step').last()).toHaveText(/open_post\("portfolio"\) · \d+ms/);
+  await expect(page.locator('.tool-step').last()).toHaveAttribute('data-call', /open_post\("portfolio"\) · \d+ms/);
   await expect(page.locator('#chat-messages .bubble-agent', { hasText: SUBTITLE })).toHaveCount(0);
   await expect(page.locator('.bubble-agent').first()).toContainText('Hi! I’m Ankit’s agent');
   await expect(page.locator('.bubble-agent').nth(1)).toContainText('Living DC');
@@ -67,7 +67,7 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
   await page.locator('#chat-input').fill('/blog portfolio');
   await page.locator('#chat-send-btn').click();
   await expect(reader).toHaveAttribute('data-open', '');
-  await expect(page.locator('.tool-step').last()).toHaveText(/open_post\("portfolio"\) · \d+ms/);
+  await expect(page.locator('.tool-step').last()).toHaveAttribute('data-call', /open_post\("portfolio"\) · \d+ms/);
   await expect(page.locator('.bubble-agent', { hasText: SUBTITLE })).toHaveCount(1);
   expect(api.chats).toEqual([]);
 
@@ -75,7 +75,7 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
   await page.locator('#chat-input').fill('open the blog');
   await page.locator('#chat-send-btn').click();
   await expect(reader).toHaveAttribute('data-open', '');
-  await expect(page.locator('.tool-step').last()).toHaveText(/open_post\("portfolio"\) · \d+ms/);
+  await expect(page.locator('.tool-step').last()).toHaveAttribute('data-call', /open_post\("portfolio"\) · \d+ms/);
   await expect(page.locator('.bubble-agent', { hasText: 'The post is on the desk.' })).toBeVisible();
   await expect(page.locator('.bubble-agent', { hasText: SUBTITLE })).toHaveCount(1);
 });

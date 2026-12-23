@@ -43,7 +43,7 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 - **≥1024px:** the marble scene covers the whole window. The chat is a panel `clamp(400px, 28vw, 560px)` wide that floats 24px inside the right edge and never closes. The scene is placed so the chair and desk stay clear of the panel at every size.
 - **<1024px:** the desk is full screen and the chat is a bottom sheet, draggable between a collapsed input bar and full height. Overlays open full screen, below the quick-links pill.
 - Navigation, top left: Résumé, Projects, GitHub, LinkedIn, Spotify, as words (icons for the last three on narrow windows, and a pill with a home icon below 1024px). With an overlay open, a small "Ankit" home button joins the row; clicking it, or Esc, goes back to the desk. The open page's tab is filled green; Projects stays filled on a blog post.
-- Tokens: ink `#2A2620`, green `#424733` (voice button, call bar, open tab, project card under the pointer), floor `#E6DCCB`, panel `#F6F0E5`, card `#FFFCF6`, sand `#E2D8C7`, border `#CFC2AC`, muted `#6B5E4A`. No orange. Fonts: Manrope 500/600/700, JetBrains Mono for the call in a tool step.
+- Tokens: ink `#2A2620`, green `#424733` (voice button, call bar, open tab, project card under the pointer), floor `#E6DCCB`, panel `#F6F0E5`, card `#FFFCF6`, sand `#E2D8C7`, border `#CFC2AC`, muted `#6B5E4A`. No orange. Fonts: Manrope 500/600/700, JetBrains Mono for the slash commands.
 - Shapes: things you click are fully rounded; things that hold content are 20px rectangles. The slash-menu rows are the one exception.
 - Touch targets ≥44px, extended with `::after` where the drawing is smaller. The résumé links line keeps the frame's 14px pitch. Hover and press motion is 150ms, off under `prefers-reduced-motion`. All text ≥4.5:1 contrast.
 
@@ -51,7 +51,7 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 - No header. The message box ends in one round button: a green voice button while the box is empty ("Use voice mode" on hover), Send once there is text, Stop during a reply.
 - Greeting on load (three agent bubbles): (1) "Hi! I'm Ankit's agent. Ankit is a Senior AI Engineer, and he built me to answer questions about his portfolio or résumé." (2) "I can control the site too. Try saying "Show his résumé and summarize it" or "Open Living DC's GitHub repo."" (3) "Want to talk instead? Press the green button."
 - Agent bubbles white, left; visitor bubbles ink, right; 16px radius with a 4px corner on the speaker's side.
-- A tool step is a check, plain words and the call in mono, e.g. "Opened the résumé `open_document("resume")`". The browser-measured latency is kept in the markup but hidden. Only real, successful actions produce one. Closing an overlay or starting and ending a call by click shows none, since the page already shows it.
+- A tool step is a check and plain words, e.g. "Opened the résumé". The call and its latency are in the `data-call` attribute, not on screen. Only real, successful actions produce one. Closing an overlay or starting and ending a call by click shows none, since the page already shows it.
 - "Try asking" suggestions change with UI state (bare desk, résumé open, grid open). Clicking one sends it as the visitor's message; if the LLM fails, its fallback action runs instead.
 - Input with mic and send, placeholder "Ask anything, or type / for commands" in every state; centred footer "AI can make mistakes. Check the résumé for details.", in voice mode too
 
@@ -59,7 +59,7 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 One registry serves LLM tool calls, slash commands, suggestion fallbacks and overlay buttons: `open_document`, `show_projects`, `focus_project`, `open_post`, `close_post`, `open_link`, `download`, `close_overlay`, `start_voice`, `end_voice`. One reducer owns UI state. Direct clicks add quiet events to the conversation so "tell me more about this one" works.
 
 ### Overlays
-- **Résumé:** a blog-style reading card over the blurred desk, with Download PDF at the top and the PDF's content below. The whole overlay scrolls. The home button or Esc closes it. The sheet fills the stage up to 1480px; from 1120px of stage, experience takes the main column and the other sections sit beside it.
+- **Résumé:** a blog-style reading card over the blurred desk, with Download PDF at the top and the PDF's content below. The whole overlay scrolls. The home button or Esc closes it. One column in the PDF's order, up to 980px wide, or 1120px on a very wide window, where the text is a little larger too.
 - **Projects:** a grid over the blurred desk; as many columns as fit, with every card at least 350px wide (three on a 1728px laptop, four from about 2050px); no visible heading ("Projects" is screen-reader only). Every card is cream and turns green under the pointer, or while the keyboard is on one of its links. Cards show picture, status, title, description and only the Visit / Demo / Blog / Code pills that exist. The focused card has a 2px taupe outline.
 - One blurred veil covers the whole page behind every overlay; the chat stays sharp above it.
 - Opening an overlay moves focus into it; Esc closes it.

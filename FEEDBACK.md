@@ -2,6 +2,10 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-23: PR 46, second pass
+
+Project cards and nav tabs flickered on hover and click, so they change color at once. The résumé goes back to one column. Steps in the chat say what happened in plain words, without the tool call.
+
 ## 2026-12-23: voice moves into the message box
 
 The "Talk to my agent" banner took the best spot in the chat, so it goes. Voice is a green circle with a waveform inside the message box, "Use voice mode" on hover, and Send takes its place once there is text. While the call connects the bar says Connecting, not "Allow your microphone", because the browser already asks. The greeting gains one line so people notice voice is there.
