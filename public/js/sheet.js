@@ -7,7 +7,7 @@ export const SHEET_QUERY = '(max-width: 1023.98px)';
 const TAP_SLOP_PX = 6;
 /** Flicks faster than this (px/ms) settle in their direction regardless of position. */
 const FLICK_VELOCITY = 0.4;
-/** The header and messages fade out over the last this-many px above the collapsed bar. */
+/** The messages fade out over the last this-many px above the collapsed bar. */
 const FADE_PX = 160;
 
 /** @typedef {'collapsed' | 'full'} SheetState */
@@ -64,7 +64,7 @@ export function createSheet({ panel, grip, composer }) {
     document.documentElement.style.setProperty('--sheet-collapsed', `${collapsedHeight()}px`);
   }
 
-  /** Inline height while moving; the header and messages fade near the bar. @param {number} height */
+  /** Inline height while moving; the messages fade near the bar. @param {number} height */
   function setHeight(height) {
     panel.style.height = `${height}px`;
     const fade = Math.min(1, Math.max(0, (height - collapsedHeight()) / FADE_PX));

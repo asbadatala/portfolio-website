@@ -1,15 +1,15 @@
 import { blogSlugs, createActions, createUiClick, linkName } from './actions.js';
 import { loadPost } from './blog-extract.js';
 import { createChat, fallbackToRun, runTurn } from './chat.js';
-import { createDesk } from './desk.js';
+import { createDeskLoop } from './desk.js';
 import { createDeskHistory } from './desk-history.js';
 import { createNotice } from './notice.js';
-import { syncModality } from './overlays/modality.js';
 import { createProjectsOverlay } from './overlays/projects.js';
 import { createReader } from './overlays/reader.js';
 import { createVideoLightbox } from './overlays/video-lightbox.js';
 import { createResumeOverlay } from './overlays/resume.js';
 import { afterTransition } from './overlays/settle.js';
+import { createNameFlight } from './name-flight.js';
 import { createSheet, SHEET_QUERY } from './sheet.js';
 import { createSlashMenu } from './slash.js';
 import { createStore, reducer } from './store.js';
@@ -43,7 +43,6 @@ const getSessionId = () => sessionId;
 const panel = byId('panel');
 const input = /** @type {HTMLInputElement} */ (byId('chat-input'));
 const talkBtn = /** @type {HTMLButtonElement} */ (byId('talk-btn'));
-const micBtn = /** @type {HTMLButtonElement} */ (byId('mic-btn'));
 const rateLimitBadge = byId('rate-limit-badge');
 
 const store = createStore(reducer);
@@ -55,7 +54,6 @@ const resumeRoot = byId('resume-overlay');
 const projectsRoot = byId('projects-overlay');
 const readerRoot = byId('reader-overlay');
 const overlayRoots = { document: resumeRoot, projects: projectsRoot, post: readerRoot };
-const desk = createDesk(deskEl);
 const notice = createNotice(byId('notice'));
 const sheet = createSheet({
   panel,
@@ -63,11 +61,19 @@ const sheet = createSheet({
   composer: byId('composer'),
 });
 
+/** Returns the cursor to the message box, except on a phone with a page open, where focus would raise the chat over it. */
+function focusInput() {
+  if (window.matchMedia(SHEET_QUERY).matches && store.getState().overlay.kind !== 'none') return;
+  input.focus();
+}
+
 const videoLightbox = createVideoLightbox({ root: byId('video-lightbox') });
 
 const historyDesk = createDeskHistory({
   apply(landed) {
-    if (landed.desk === 'post' && landed.id) {
+    if (landed.desk === 'document') {
+      store.dispatch({ type: 'overlay/open', overlay: { kind: 'document', id: 'resume' } });
+    } else if (landed.desk === 'post' && landed.id) {
       store.dispatch({ type: 'overlay/open', overlay: { kind: 'post', id: landed.id } });
     } else if (landed.desk === 'grid') {
       store.dispatch({ type: 'overlay/open', overlay: { kind: 'projects', layout: 'grid' } });
@@ -103,6 +109,7 @@ const chat = createChat({
   },
   notify: notice.show,
   onSend: sheet.expand,
+  focusInput,
   getPortfolio: () => content,
 });
 
@@ -121,7 +128,7 @@ let callTimer;
 function startCallTimer() {
   const startedAt = Date.now();
   const tick = () => {
-    voiceStatus.textContent = `Voice call · ${formatCallTime(Date.now() - startedAt)}`;
+    voiceStatus.textContent = formatCallTime(Date.now() - startedAt);
   };
   tick();
   clearInterval(callTimer);
@@ -131,7 +138,7 @@ function startCallTimer() {
 function stopCallTimer() {
   clearInterval(callTimer);
   callTimer = undefined;
-  voiceStatus.textContent = 'Voice call · 00:00';
+  voiceStatus.textContent = '';
 }
 
 /**
@@ -149,8 +156,31 @@ const voiceGreeting = createDelayedGreeting();
 let voiceGreetingShown = false;
 let callGeneration = 0;
 
+// The call bar says in words what its waveform shows. The waveform is active once the call has
+// connected; until then the bar covers the wait, the browser's own microphone popup included.
+const callBar = byId('call-bar');
+const waveform = byId('voice-waveform');
+const callLabel = byId('call-label');
+const endCallBtn = byId('end-call-btn');
+new MutationObserver(() => {
+  const { classList } = waveform;
+  const connected = classList.contains('active');
+  callBar.toggleAttribute('data-connected', connected);
+  endCallBtn.textContent = connected ? 'End' : 'Cancel';
+  endCallBtn.setAttribute('aria-label', connected ? 'End call' : 'Cancel call');
+  callLabel.textContent = !connected
+    ? 'Connecting'
+    : classList.contains('muted')
+      ? 'You’re muted'
+      : classList.contains('processing')
+        ? 'Thinking'
+        : classList.contains('speaking')
+          ? 'Speaking'
+          : 'Listening';
+}).observe(waveform, { attributes: true, attributeFilter: ['class'] });
+
 const voice = createVoice({
-  waveform: byId('voice-waveform'),
+  waveform,
   muteBtn: /** @type {HTMLButtonElement} */ (byId('mute-btn')),
   onInterim: (text) => chat.showInterim(text),
   onUtterance: (transcript, speaker, signal) => handleUtterance(transcript, speaker, signal),
@@ -172,8 +202,7 @@ const voice = createVoice({
     voiceGreetingShown = false;
     store.dispatch({ type: 'mode/set', mode: 'text' });
     if (reason) notice.show(reason, 6000);
-    desk.callEnded();
-    input.focus();
+    focusInput();
   },
 });
 
@@ -184,7 +213,6 @@ async function startCall() {
   voiceGreetingShown = false;
   voiceGreeting.bump();
   store.dispatch({ type: 'mode/set', mode: 'voice' });
-  desk.callStarted();
   sheet.expand();
   try {
     await voice.start();
@@ -204,7 +232,6 @@ async function startCall() {
     voiceGreeting.bump();
     voiceGreetingShown = false;
     store.dispatch({ type: 'mode/set', mode: 'text' });
-    desk.reset();
     const userFacing = /** @type {{userFacing?: boolean}} */ (error).userFacing;
     notice.show(
       userFacing && error instanceof Error ? error.message : "Couldn't start the call. Please try again in a moment.",
@@ -238,11 +265,15 @@ const actionEnv = {
   showChip: chat.addToolStep,
   preparePost: (href) => loadPost(href).then(() => {}),
 };
-const { runAction } = createActions(actionEnv);
-runUiClick = createUiClick({
-  runAction,
-  logChip: (text) => chat.addToolStep(text),
-});
+const actions = createActions(actionEnv);
+/** @type {typeof actions.runAction} */
+const runAction = async (name, args, options) => {
+  const result = await actions.runAction(name, args, options);
+  // Asked for what is already open behind the phone's chat: move the chat out of its way.
+  if (result.ok && result.status === 'already_open') sheet.collapse();
+  return result;
+};
+runUiClick = createUiClick({ runAction });
 
 handleUtterance = async (transcript, speaker, signal) => {
   chat.beginLinkOfferTurn();
@@ -357,37 +388,63 @@ async function saySubtitle(id) {
 }
 
 const mobile = window.matchMedia(SHEET_QUERY);
-function syncOverlayModality() {
-  const kind = store.getState().overlay.kind;
-  // The reader stays beside the chat. Only the résumé and the grid take the screen.
-  syncModality({
-    fullScreen: mobile.matches,
-    overlayOpen: kind === 'document' || kind === 'projects',
-    panel,
-    overlays: [resumeRoot, projectsRoot],
-  });
+function syncPlaceholder() {
+  // A phone has room for the short version only, and "/" is a keyboard shortcut.
+  input.placeholder = mobile.matches ? 'Ask anything' : 'Ask anything, or type / for commands';
 }
-mobile.addEventListener('change', syncOverlayModality);
-syncOverlayModality();
+mobile.addEventListener('change', syncPlaceholder);
+syncPlaceholder();
+
+const navResume = /** @type {HTMLElement} */ (deskEl.querySelector('[data-nav-action="open_document"]'));
+const navProjects = /** @type {HTMLElement} */ (deskEl.querySelector('[data-nav-action="show_projects"]'));
+
+/** Highlights the open section's tab. A blog post belongs to its project, so it counts as Projects. */
+function syncNav() {
+  const { kind } = store.getState().overlay;
+  for (const [tab, current] of /** @type {const} */ ([
+    [navResume, kind === 'document'],
+    [navProjects, kind === 'projects' || kind === 'post'],
+  ])) {
+    if (current) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+}
+
+const flyName = createNameFlight({
+  name: /** @type {HTMLElement} */ (deskEl.querySelector('.desk-name')),
+  nav: byId('desk-nav'),
+  wide: window.matchMedia('(min-width: 1024px)'),
+  reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)'),
+});
 
 store.subscribe((state, previous) => {
   if (state.mode !== previous.mode) {
     const inCall = state.mode === 'voice';
     panel.dataset.mode = state.mode;
     talkBtn.setAttribute('aria-disabled', String(inCall));
-    micBtn.setAttribute('aria-disabled', String(inCall));
   }
   if (state.overlay !== previous.overlay) {
-    deskEl.dataset.overlay = state.overlay.kind;
+    const toNav = state.overlay.kind !== 'none';
+    const setOverlay = () => {
+      deskEl.dataset.overlay = state.overlay.kind;
+    };
+    // The name moves only between the desk and a page, not from page to page.
+    if (toNav !== (previous.overlay.kind !== 'none')) flyName(toNav, setOverlay);
+    else setOverlay();
+    syncNav();
     const next = suggestionsFor(state);
     suggestions.show(next);
     say.show(next);
-    syncOverlayModality();
   }
   if (state.overlay !== previous.overlay || state.focusedProject !== previous.focusedProject) {
     historyDesk.follow(state, previous);
+    // On a phone the open chat covers the desk, so it steps aside for what was just opened or pointed out.
+    const opened = state.overlay !== previous.overlay && state.overlay.kind !== 'none';
+    if (opened || (state.focusedProject && state.focusedProject !== previous.focusedProject)) sheet.collapse();
   }
 });
+
+createDeskLoop({ video: /** @type {HTMLVideoElement} */ (byId('desk-loop')), store });
 
 function startVoice() {
   if (store.getState().mode === 'voice') return;
@@ -395,9 +452,11 @@ function startVoice() {
 }
 
 talkBtn.addEventListener('click', startVoice);
-micBtn.addEventListener('click', startVoice);
-byId('end-call-btn').addEventListener('click', () => runUiClick('end_voice', {}));
-byId('type-instead').addEventListener('click', () => runUiClick('end_voice', {}));
+endCallBtn.addEventListener('click', (e) => {
+  // Cancel appears where the voice button was, so a double-click there would start and drop a call.
+  if (e.detail > 1) return;
+  runUiClick('end_voice', {});
+});
 byId('all-commands').addEventListener('click', () => slash.openAll());
 
 // The desk nav runs the same registry actions as /resume, /work and the link
@@ -478,7 +537,7 @@ fetch('/content/portfolio.json', { credentials: 'same-origin' })
           {
             kind: 'embed',
             src: href,
-            label: `${name} post`,
+            label: `${name} LinkedIn post`,
           },
           trigger,
         );

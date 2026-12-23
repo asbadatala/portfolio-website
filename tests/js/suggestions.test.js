@@ -17,10 +17,9 @@ const texts = (overlay) => suggestionsFor({ overlay }).map((s) => s.text);
 
 test('each desk state has the brief’s third-person lists', () => {
   assert.deepEqual(texts({ kind: 'none' }), [
-    'Open his résumé',
-    'Show me his projects',
-    'Take me to his LinkedIn',
-    'Why should we hire Ankit?',
+    'Open Ankit’s résumé',
+    'Show me the AI projects',
+    'Why hire Ankit?',
   ]);
   assert.deepEqual(texts({ kind: 'document', id: 'resume' }), [
     'Summarize it in 3 lines',
@@ -116,7 +115,7 @@ async function runFallback(overlay, text) {
 }
 
 test('a fallback acts, shows its chip and tells the next request what happened', async () => {
-  const { result, state, chips } = await runFallback({ kind: 'none' }, 'Open his résumé');
+  const { result, state, chips } = await runFallback({ kind: 'none' }, 'Open Ankit’s résumé');
   assert.equal(result.ok, true);
   assert.deepEqual(state.overlay, { kind: 'document', id: 'resume' });
   assert.deepEqual(chips, ['open_document("resume") · 0ms']);
@@ -132,7 +131,7 @@ test('the grid’s fallbacks outline the card the question is about', async () =
 });
 
 test('a LinkedIn fallback from chat offers the link without calling window.open', async () => {
-  const { result, opened } = await runFallback({ kind: 'none' }, 'Take me to his LinkedIn');
+  const { result, opened } = await runFallback({ kind: 'document', id: 'resume' }, 'Take me to his LinkedIn');
   assert.deepEqual(opened, []);
   assert.equal(result.ok && result.status, 'needs_click');
   assert.equal(result.ok && result.url, content.profile.links.linkedin);

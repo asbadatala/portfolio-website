@@ -24,7 +24,7 @@
  * @property {(url: string) => void} downloadFile
  * @property {() => Promise<boolean>} startVoice  false when the call didn't start
  * @property {() => void} endVoice
- * @property {(text: string) => void} showChip
+ * @property {(text: string, offered: boolean) => void} showChip  `offered` when a link waits for the visitor's click
  * @property {() => number} [now]
  * @property {(href: string) => Promise<void>} [preparePost]  Loads the article before the reader opens
  */
@@ -118,23 +118,49 @@ export function chipText(name, args, latencyMs) {
   return `${describeCall(name, args)} · ${Math.round(latencyMs)}ms`;
 }
 
+/** What a finished step reads as. */
+const STEP_LABELS = /** @type {Record<string, string>} */ ({
+  open_document: 'Opened the résumé',
+  show_projects: 'Opened projects',
+  focus_project: 'Pointed out the project',
+  open_post: 'Opened the post',
+  close_post: 'Went back to projects',
+  close_overlay: 'Cleared the desk',
+  download: 'Downloaded the résumé',
+  start_voice: 'Started the call',
+  end_voice: 'Ended the call',
+});
+
 /**
- * UI-initiated registry runs: one tool chip, no click note and no assistant bubble.
- * @param {object} options
- * @param {ReturnType<typeof createActions>['runAction']} options.runAction
- * @param {(text: string) => void} options.logChip
+ * A chip's text in plain words, e.g. `open_link("linkedin") · 12ms` → "Opened LinkedIn".
+ * A link that is only offered hasn't opened yet, so it says so: "Found the LinkedIn link".
+ * @param {string} chip  From chipText()
+ * @param {boolean} [offered]
  */
-export function createUiClick({ runAction, logChip }) {
+export function stepLabel(chip, offered = false) {
+  const [, name = '', target = ''] = chip.match(/^(\w+)\((?:"([^"]*)")?/) ?? [];
+  if (name === 'open_link') {
+    const link = LINK_NAMES[target.split('.').at(-1) ?? ''] ?? 'the link';
+    if (!offered) return `Opened ${link}`;
+    if (link === 'the link') return 'Found the link';
+    return PROFILE_LINK_TARGETS.includes(target) ? `Found the ${link} link` : `Found the link to ${link}`;
+  }
+  return STEP_LABELS[name] ?? 'Done';
+}
+
+/**
+ * Runs what the visitor clicks. The chat stays quiet about it, since they just watched it happen;
+ * the agent still hears of it as an event with the next message.
+ * @param {{runAction: ReturnType<typeof createActions>['runAction']}} options
+ */
+export function createUiClick({ runAction }) {
   /**
    * @param {string} name
    * @param {Args} args
    * @returns {Promise<ActionResult>}
    */
-  return async function runUiClick(name, args) {
-    const result = await runAction(name, args, { source: 'click' });
-    if (!result.ok) return result;
-    logChip(chipText(name, args, result.latencyMs));
-    return result;
+  return function runUiClick(name, args) {
+    return runAction(name, args, { source: 'click' });
   };
 }
 
@@ -302,7 +328,7 @@ export function createActions(env) {
     }
     const latencyMs = now() - t0;
 
-    if (CHIP_SOURCES.has(source)) env.showChip(chipText(name, valid, latencyMs));
+    if (CHIP_SOURCES.has(source)) env.showChip(chipText(name, valid, latencyMs), outcome.status === 'needs_click');
     if (EVENT_SOURCES.has(source)) {
       env.store.dispatch({
         type: 'events/push',

@@ -1,3 +1,4 @@
+import { stepLabel } from './actions.js';
 import { parseSse, SSE_DONE } from './sse.js';
 
 /** @typedef {import('./store.js').UiState} UiState */
@@ -271,6 +272,7 @@ const CHECK_ICON =
  * @property {(target: string) => string} describeLink  e.g. "LinkedIn" for `linkedin`
  * @property {(target: string) => void} [recordLinkClick]  Queues a quiet event when the visitor opens an offered link
  * @property {(message: string, durationMs?: number) => void} notify
+ * @property {() => void} focusInput  Returns the cursor to the message box after a turn
  * @property {() => void} [onSend]  Called when the visitor sends a message
  * @property {() => any} [getPortfolio]  The loaded content file, for the reply-link allowlist
  */
@@ -292,6 +294,7 @@ export function createChat({
   recordLinkClick,
   notify,
   onSend,
+  focusInput,
   getPortfolio,
 }) {
   let linkOfferTurn = createLinkOfferTurn();
@@ -489,16 +492,22 @@ export function createChat({
     spokenBubble = null;
   }
 
-  /** @param {string} text  e.g. `open_document("resume") · 140ms` */
-  function addToolStep(text) {
+  /**
+   * @param {string} text  e.g. `open_document("resume") · 140ms`
+   * @param {boolean} [offered]  The step found a link that still needs the visitor's click
+   */
+  function addToolStep(text, offered = false) {
     const chip = document.createElement('div');
     chip.className = 'tool-step';
     chip.innerHTML = CHECK_ICON;
     const label = document.createElement('span');
-    label.textContent = text;
-    chip.appendChild(label);
+    label.className = 'tool-step-label';
+    label.textContent = stepLabel(text, offered);
+    // The call and its latency, for tests and the console; visitors read the words.
+    chip.dataset.call = text;
+    chip.append(label);
     messages.appendChild(chip);
-    announce(`Done: ${text}`);
+    announce(label.textContent);
     scrollToEnd();
   }
 
@@ -617,7 +626,7 @@ export function createChat({
       const reply = /** @type {HTMLElement | null} */ (streamingBubble)?.textContent?.trim();
       if (reply) announce(reply);
       abortController = null;
-      input.focus();
+      focusInput();
       // After the input takes focus, so an overlay the fallback opens can move focus into itself.
       const toRun = fallbackToRun(fallback, turn);
       if (toRun) {

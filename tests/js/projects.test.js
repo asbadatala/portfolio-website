@@ -61,7 +61,7 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
     },
     {
       kind: 'post',
-      label: 'Post',
+      label: 'LinkedIn',
       href: LIVING_DC_EMBED,
       external: false,
       reader: 'embed',
@@ -133,7 +133,7 @@ test('linkedinPost adds a Post pill that opens the embed lightbox, not a new tab
   });
   assert.deepEqual(pills.map((p) => p.kind), ['visit', 'post']);
   assert.equal(pills[1].reader, 'embed');
-  assert.equal(pills[1].label, 'Post');
+  assert.equal(pills[1].label, 'LinkedIn');
   assert.equal(pills[1].target, undefined);
 });
 
