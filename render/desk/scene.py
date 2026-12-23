@@ -952,6 +952,27 @@ def light():
     tree.links.new(bg.outputs[0], out.inputs[0])
 
 
+def clear_left_speaker():
+    """Keep the monitor's shadow off the left speaker: it stops partway down the front corner, which makes a straight edge look bent."""
+    def group(name, objects, state):
+        made = bpy.data.collections.new(name)
+        for obj in objects:
+            made.objects.link(obj)
+        for item in made.collection_objects:
+            item.light_linking.link_state = state
+        return made
+    everything = bpy.context.scene.collection.objects
+    left = [obj for obj in everything if obj.name.startswith('Speaker left') and obj.type == 'MESH']
+    screen = [obj for obj in everything if obj.name.startswith(('Monitor', 'Screen', 'Hinge')) and obj.type == 'MESH']
+    sun = bpy.data.objects['Sun']
+    own = sun.copy()                   # the same sun, for the left speaker alone, with the monitor out of its way
+    own.name = 'Sun on left speaker'
+    everything.link(own)
+    sun.light_linking.receiver_collection = group('Not the left speaker', left, 'EXCLUDE')
+    own.light_linking.receiver_collection = group('Left speaker', left, 'INCLUDE')
+    own.light_linking.blocker_collection = group('Not the monitor', screen, 'EXCLUDE')
+
+
 def camera():
     c = CAMERA
     yaw, el = c['yaw'], c['elevation']
@@ -999,7 +1020,9 @@ def build(skip=()):
         if part.__name__ not in skip:
             part()
     speaker('Speaker right', -0.419, 0.384, math.radians(-3))
-    speaker('Speaker left', -1.380, 0.386, math.radians(3))      # clear of the monitor's shadow, which would cut its front edge in two
+    speaker('Speaker left', -1.266, 0.384, math.radians(3))      # mirrors the right one about the monitor
+    if 'light' not in skip:
+        clear_left_speaker()
 
 
 def main():
