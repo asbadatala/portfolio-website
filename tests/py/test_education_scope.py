@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -6,25 +7,48 @@ import pytest
 from services.content import get_portfolio
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-FORBIDDEN = (
-    "georgia institute of technology",
-    "georgia tech",
-    "omscs",
-    "master of science",
-    "master's",
-    "m.s.",
+DOCS = ROOT / "data_ingestion" / "documents"
+OSU_SCHOOL = "Ohio State University"
+OSU_DEGREE = (
+    "Bachelor of Science in Computer Science and Engineering, "
+    "specialization in Machine Learning"
+)
+NAMED_UNIVERSITY = re.compile(
+    r"\b([A-Z][A-Za-z&]+(?: [A-Z][A-Za-z&]+)* University)\b",
 )
 
 
-def test_portfolio_education_is_osu_only():
+def test_portfolio_education_is_osu_bachelors_only():
     education = get_portfolio()["documents"]["resume"]["education"]
-    assert len(education) == 1
-    assert education[0]["school"] == "Ohio State University"
-    # Worded as on the Dec 7 PDF; the knowledge base keeps the dates (Aug 2019 – May 2023).
-    assert "specialization in machine learning" in education[0]["degree"].lower()
-    blob = json.dumps(education).lower()
-    for phrase in FORBIDDEN:
-        assert phrase not in blob
+    assert education == [
+        {
+            "school": OSU_SCHOOL,
+            "degree": OSU_DEGREE,
+        },
+    ]
+
+
+def test_portfolio_json_education_section_matches_resume_sheet():
+    raw = json.loads((ROOT / "public" / "content" / "portfolio.json").read_text(encoding="utf-8"))
+    assert raw["documents"]["resume"]["education"] == [
+        {"school": OSU_SCHOOL, "degree": OSU_DEGREE},
+    ]
+
+
+def test_kb_about_me_documents_osu_undergraduate_only():
+    text = (DOCS / "00_about_me.md").read_text(encoding="utf-8")
+    assert "### Ohio State University" in text
+    assert "B.S. in Computer Science and Engineering" in text
+    assert "specialization in Machine Learning" in text
+    assert "August 2019" in text and "May 2023" in text
+    assert "only this undergraduate degree" in text.lower()
+
+
+def test_kb_markdown_names_only_ohio_state_as_university():
+  institutions = set()
+  for path in sorted(DOCS.glob("*.md")):
+      institutions.update(m.group(1) for m in NAMED_UNIVERSITY.finditer(path.read_text(encoding="utf-8")))
+  assert institutions == {OSU_SCHOOL}
 
 
 def test_portfolio_experience_matches_the_pdf_without_internships():
@@ -45,7 +69,7 @@ def test_how_close_lists_3415_sites():
 def test_living_dc_has_visit_link_and_agreed_copy():
     living_dc = next(p for p in get_portfolio()["projects"] if p["id"] == "living-dc")
     assert living_dc["links"] == {
-        "visit": "https://living-dc.fly.dev",
+        "visit": "https://dc.badatala.com",
         "blog": "/blog/living-dc-many-public-data-feeds-one-3d-map.html",
         "code": "https://github.com/asbadatala/living-dc",
     }
@@ -58,19 +82,27 @@ def test_living_dc_has_visit_link_and_agreed_copy():
     assert "living boston" not in json.dumps(living_dc).lower()
 
 
+def test_osu_campus_simulator_has_live_link_and_demo():
+    osu = next(p for p in get_portfolio()["projects"] if p["id"] == "osu-campus-simulator")
+    assert osu["links"] == {"visit": "https://osu.badatala.com"}
+    assert osu["demo"]["src"] == "/videos/osu-campus-simulator-demo.mp4"
+    assert osu["status"] == "Live"
+    assert osu["description"].startswith("A playable 3D Ohio State campus game.")
+    assert "jetpack" in osu["description"]
+    assert "Michigan" in osu["description"]
+
+
 @pytest.mark.parametrize("template_name", ["speaker_prompt.j2", "voice_prompt.j2"])
-def test_prompts_forbid_georgia_tech_and_masters(template_name):
+def test_prompts_limit_education_to_knowledge_base(template_name):
     from config import jinja_env
 
     prompt = jinja_env.get_template(template_name).render(
         chat_history="",
         portfolio=get_portfolio(),
     ).lower()
-    assert "never mention georgia tech" in prompt
-    assert "omscs" in prompt
+    assert "never invent schools" in prompt
+    assert "ohio state b.s. in computer science and engineering" in prompt
 
 
-def test_shipped_portfolio_json_has_no_georgia_tech():
-    raw = (ROOT / "public" / "content" / "portfolio.json").read_text(encoding="utf-8").lower()
-    for phrase in FORBIDDEN:
-        assert phrase not in raw, f"portfolio.json still contains {phrase!r}"
+def test_profile_includes_phone():
+    assert get_portfolio()["profile"]["phone"] == "703-989-0542"

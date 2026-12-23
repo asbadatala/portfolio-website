@@ -33,8 +33,14 @@ function chatEvents(body) {
     return [{ tool_call: { id: 'call_blog', name: 'open_post', arguments: { slug: 'portfolio' } } }];
   }
   if (body.tool_results?.length) return [{ content: 'The résumé is on the desk.' }];
-  if (/open (ankit’s |your |the )?r[eé]sum[eé]/i.test(body.message)) {
+  if (/open (ankit’s |his |your |the )?r[eé]sum[eé]/i.test(body.message)) {
     return [{ tool_call: { id: 'call_resume', name: 'open_document', arguments: { id: 'resume' } } }];
+  }
+  if (/open living dc'?s github repo/i.test(body.message) && !body.tool_results?.length) {
+    return [{ tool_call: { id: 'call_ldc', name: 'open_link', arguments: { target: 'living-dc.code' } } }];
+  }
+  if (/take me to (his )?github/i.test(body.message) && !body.tool_results?.length) {
+    return [{ tool_call: { id: 'call_gh', name: 'open_link', arguments: { target: 'github' } } }];
   }
   if (body.message === 'tell me more about this one') {
     const click = body.events?.find((event) => event.source === 'click' && event.action === 'open_link');

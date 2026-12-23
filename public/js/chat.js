@@ -17,6 +17,19 @@ const CHAT_STALL_TIMEOUT_MS = 30000;
 /** The server offers tools for this many rounds per visitor turn, then answers in text. */
 export const MAX_TOOL_ROUNDS = 2;
 
+/** At most one link button per target per assistant turn. */
+export function createLinkOfferTurn() {
+  const offered = new Set();
+  return {
+    /** @param {string} target */
+    tryOffer(target) {
+      if (offered.has(target)) return false;
+      offered.add(target);
+      return true;
+    },
+  };
+}
+
 /**
  * A call the server treats as the end of the turn. Posting it back fails validation
  * (`end_voice` is not a text tool) and the visitor would hear the error line.
@@ -257,7 +270,7 @@ const CHECK_ICON =
  * @property {(call: ToolCall) => Promise<ActionResult>} runTool  Runs an LLM tool call through the registry
  * @property {(fallback: Fallback) => Promise<ActionResult>} runFallback  Runs a suggestion's fallback through the registry
  * @property {(target: string) => string} describeLink  e.g. "LinkedIn" for `linkedin`
- * @property {(target: string) => void} openLink  Runs `open_link` as the visitor's own click
+ * @property {(target: string) => void} [recordLinkClick]  Queues a quiet event when the visitor opens an offered link
  * @property {(message: string, durationMs?: number) => void} notify
  * @property {() => void} [onSend]  Called when the visitor sends a message
  * @property {() => any} [getPortfolio]  The loaded content file, for the reply-link allowlist
@@ -277,11 +290,16 @@ export function createChat({
   runTool,
   runFallback,
   describeLink,
-  openLink,
+  recordLinkClick,
   notify,
   onSend,
   getPortfolio,
 }) {
+  let linkOfferTurn = createLinkOfferTurn();
+
+  function beginLinkOfferTurn() {
+    linkOfferTurn = createLinkOfferTurn();
+  }
   const sendIcon = /** @type {SVGElement} */ (sendBtn.querySelector('.send-icon'));
   const stopIcon = /** @type {SVGElement} */ (sendBtn.querySelector('.stop-icon'));
   let isStreaming = false;
@@ -374,17 +392,18 @@ export function createChat({
    * @param {string} url
    */
   function addLinkBubble(target, url) {
+    if (!linkOfferTurn.tryOffer(target)) return;
     const bubble = createBubble(false);
     bubble.classList.add('bubble-link');
     const a = document.createElement('a');
     a.href = url;
     a.target = '_blank';
-    a.rel = 'noopener';
+    a.rel = 'noopener noreferrer';
+    a.dataset.linkOffer = target;
     a.textContent = `Open ${describeLink(target)} ↗`;
     a.addEventListener('click', (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      openLink(target);
+      recordLinkClick?.(target);
     });
     bubble.appendChild(a);
     scrollToEnd();
@@ -512,6 +531,7 @@ export function createChat({
    *   new visitor bubble; `fallback` runs through the registry if the turn fails
    */
   async function send(message, { echo = true, fallback = null } = {}) {
+    beginLinkOfferTurn();
     setStreamingMode(true);
     const requestController = new AbortController();
     abortController = requestController;
@@ -661,6 +681,7 @@ export function createChat({
     appendSpoken,
     endSpoken,
     ask,
+    beginLinkOfferTurn,
     offerLinkIfBlocked: showLinkIfBlocked,
   };
 }

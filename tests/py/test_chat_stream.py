@@ -192,7 +192,7 @@ def test_chat_route_offers_the_page_tools_with_enums_from_the_content(client):
     ]
     assert tools["open_document"]["properties"]["id"]["enum"] == ["resume"]
     assert tools["focus_project"]["properties"]["id"]["enum"] == [
-        "portfolio", "living-dc", "how-close",
+        "portfolio", "living-dc", "osu-campus-simulator", "how-close",
     ]
     assert tools["open_link"]["properties"]["target"]["enum"] == [
         "github",
@@ -202,6 +202,7 @@ def test_chat_route_offers_the_page_tools_with_enums_from_the_content(client):
         "portfolio.code",
         "living-dc.visit",
         "living-dc.code",
+        "osu-campus-simulator.visit",
         "how-close.visit",
         "how-close.code",
     ]
@@ -409,7 +410,7 @@ def test_needs_click_results_reach_the_model(client):
 
     request = sent(route)
     assert request["messages"][-1]["content"] == '{"ok": true, "status": "needs_click"}'
-    assert '"needs_click" means the browser blocked the new tab' in request["messages"][0]["content"]
+    assert '"needs_click" means the chat already shows the visitor an "Open' in request["messages"][0]["content"]
 
 
 @respx.mock
@@ -613,7 +614,7 @@ def test_an_open_post_is_on_screen_and_no_other_post_is(client, slug, title, oth
 @pytest.mark.parametrize(
     ("message", "snippets"),
     [
-        ("Tell me about Living DC", ["living-dc.fly.dev", "SQLite", "github.com/asbadatala/living-dc"]),
+        ("Tell me about Living DC", ["dc.badatala.com", "SQLite", "github.com/asbadatala/living-dc"]),
         ("What is Enjoy the Show?", ["seatmap-3d-viewer.vercel.app", "three.js", "Enjoy the Show"]),
         ("How does How Close compute distance?", ["3,415", "haversine", "github.com/asbadatala/data-center-proximity"]),
         ("How does this site's chatbot load career context?", ["knowledge_base()", "data_ingestion/documents"]),

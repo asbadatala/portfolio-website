@@ -85,7 +85,7 @@ test('enums come from the content file', () => {
   assert.deepEqual(registry.download.params(content), { id: ['resume'] });
   assert.deepEqual(registry.show_projects.params(content), { layout: ['grid'] });
   assert.deepEqual(registry.focus_project.params(content), {
-    id: ['portfolio', 'living-dc', 'how-close'],
+    id: ['portfolio', 'living-dc', 'osu-campus-simulator', 'how-close'],
   });
   assert.deepEqual(linkTargets(content), [
     'github',
@@ -95,6 +95,7 @@ test('enums come from the content file', () => {
     'portfolio.code',
     'living-dc.visit',
     'living-dc.code',
+    'osu-campus-simulator.visit',
     'how-close.visit',
     'how-close.code',
   ]);
@@ -310,18 +311,26 @@ test('open_link opens the resolved URL', async () => {
   assert.deepEqual(log.opened, ['https://github.com/asbadatala/portfolio-website']);
 });
 
-test('a blocked tab reports needs_click with the URL to offer', async () => {
+test('agent open_link never calls window.open and always offers the link button', async () => {
   const { runAction, log } = setup({ openUrl: false });
   const result = await runAction('open_link', { target: 'linkedin' }, { source: 'llm' });
   assert.deepEqual(result, { ok: true, status: 'needs_click', url: content.profile.links.linkedin, latencyMs: 0 });
   assert.deepEqual(log.chips, ['open_link("linkedin") · 0ms']);
+  assert.deepEqual(log.opened, []);
+});
+
+test('a blocked click still reports needs_click when window.open fails', async () => {
+  const { runAction, log } = setup({ openUrl: false });
+  const result = await runAction('open_link', { target: 'linkedin' }, { source: 'click' });
+  assert.deepEqual(result, { ok: true, status: 'needs_click', url: content.profile.links.linkedin, latencyMs: 0 });
+  assert.deepEqual(log.opened, [content.profile.links.linkedin]);
 });
 
 test('download fetches the résumé PDF', async () => {
   const { runAction, log } = setup();
   const result = await runAction('download', { id: 'resume' }, { source: 'click' });
   assert.equal(result.ok && result.status, 'started');
-  assert.deepEqual(log.downloads, ['/objects/Ankit_Badatala_Resume_Dec_7.pdf']);
+  assert.deepEqual(log.downloads, ['/objects/Ankit_Badatala_Resume_Dec_18.pdf']);
 });
 
 test('voice starts and ends once, and a failed start is a failed action', async () => {

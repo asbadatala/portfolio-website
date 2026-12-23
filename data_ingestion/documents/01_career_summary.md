@@ -25,7 +25,7 @@ Highlights:
     - Built production-ready infrastructure to host a custom **TTS model** on **AWS SageMaker** with streaming and **< 500ms Time to First Audio (TTFA)**.
     - Improved GPU utilization to achieve **8× cost reduction** (**−87.5%**).
 
-- **Led a global team of 15** to build a computer vision pipeline that turns hand-drawn sketches into dashboards, cutting build time from **40 minutes to 2 (20× faster)**. The system is the subject of **U.S. Patent Application No. 19/561,107** (a sketch-to-dashboard system combining multimodal LLMs and object detection models), which Ankit is an inventor on.
+- **Led a global team of 15** to build a computer vision pipeline that turns hand-drawn sketches into dashboards, cutting build time from **40 minutes to 2 (20× faster)**. The system is the subject of **U.S. Patent Application No. 19/561,107 (patent pending)** (a sketch-to-dashboard system combining multimodal LLMs and object detection models), which Ankit is an inventor on.
     - Trained an **RF-DETR** object detection model achieving **COCO mAP@0.50:0.95 = 0.55**.
     - Built a **feature extractor + RBF-SVM** binary classifier achieving **ROC-AUC 1.0** and **F1 = 0.984**.
     - Automated color extraction from brand logos using **MiniBatchKMeans** to improve customer personalization.
@@ -34,7 +34,7 @@ Highlights:
 ---
 
 ## Company: JPMorgan Chase
-**Role:** Software Engineer on Personalization and Insights team 
+**Role:** Software Engineer on the Personalization and Insights team 
 **Timeline:** Aug 2023 – May 2025
 
 Highlights:

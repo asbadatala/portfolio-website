@@ -6,6 +6,7 @@ import { createNotice } from './notice.js';
 import { syncModality } from './overlays/modality.js';
 import { createProjectsOverlay } from './overlays/projects.js';
 import { createReader } from './overlays/reader.js';
+import { createVideoLightbox } from './overlays/video-lightbox.js';
 import { createResumeOverlay } from './overlays/resume.js';
 import { afterTransition } from './overlays/settle.js';
 import { createSheet, SHEET_QUERY } from './sheet.js';
@@ -60,8 +61,7 @@ const sheet = createSheet({
   composer: byId('composer'),
 });
 
-/** @type {{openVideo: (demo: {title: string, src: string}) => void, closeVideo: () => boolean}} */
-let reader = { openVideo() {}, closeVideo: () => false };
+const videoLightbox = createVideoLightbox({ root: byId('video-lightbox') });
 
 const historyDesk = createDeskHistory({
   apply(landed) {
@@ -93,7 +93,12 @@ const chat = createChat({
   runTool: (call) => runAction(call.name, call.arguments, { source: 'llm' }),
   runFallback: ({ action, args }) => runAction(action, args, { source: 'fallback' }),
   describeLink: (target) => (content ? linkName(content, target) : target),
-  openLink: (target) => runUiClick('open_link', { target }),
+  recordLinkClick: (target) => {
+    store.dispatch({
+      type: 'events/push',
+      event: { source: 'click', action: 'open_link', args: { target } },
+    });
+  },
   notify: notice.show,
   onSend: sheet.expand,
   getPortfolio: () => content,
@@ -249,6 +254,7 @@ runUiClick = createUiClick({
 });
 
 handleUtterance = async (transcript, speaker, signal) => {
+  chat.beginLinkOfferTurn();
   chat.showInterim('');
   chat.addMessage(transcript, true);
   let failed = false;
@@ -449,7 +455,7 @@ const NAV_ARG_KEYS = /** @type {Record<string, string>} */ ({ open_document: 'id
 
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
-  if (reader.closeVideo()) {
+  if (videoLightbox.close()) {
     e.preventDefault();
     return;
   }
@@ -473,12 +479,37 @@ fetch('/content/portfolio.json', { credentials: 'same-origin' })
       content: data,
       store,
       runUiClick,
-      onVideo: (id, href) => {
-        const project = data.projects.find((/** @type {{id: string, title?: string}} */ item) => item.id === id);
-        reader.openVideo({ title: project?.title ?? 'Demo', src: href });
+      onVideo: (id, href, trigger) => {
+        const project = data.projects.find(
+          (/** @type {{id: string, title?: string, demo?: {poster?: string}}} */ item) => item.id === id,
+        );
+        const name = project?.title ?? 'Project';
+        videoLightbox.open(
+          {
+            kind: 'video',
+            src: href,
+            poster: project?.demo?.poster,
+            label: `${name} demo`,
+          },
+          trigger,
+        );
+      },
+      onEmbed: (id, href, trigger) => {
+        const project = data.projects.find(
+          (/** @type {{id: string, title?: string}} */ item) => item.id === id,
+        );
+        const name = project?.title ?? 'Project';
+        videoLightbox.open(
+          {
+            kind: 'embed',
+            src: href,
+            label: `${name} post`,
+          },
+          trigger,
+        );
       },
     });
-    reader = createReader({
+    createReader({
       root: readerRoot,
       store,
       content: data,

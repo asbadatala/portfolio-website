@@ -14,10 +14,10 @@ Ankit co-engineers enterprise AI products, voice AI for the Strategy mobile app,
 
 Ankit worked on data retention, AWS cost optimization (EMR and S3), and large-scale ETL orchestration on the Personalization and Insights team.
 
-**Software Engineer Intern**  
-**Summer 2022**
+**Software Engineer Intern, Trading Desk Technology team**  
+**June 2022 – August 2022**
 
-Ankit completed a software engineering internship on the Personalization and Insights team.
+Ankit completed a software engineering internship on the Trading Desk Technology team.
 
 ## Strategy (formerly MicroStrategy)
 

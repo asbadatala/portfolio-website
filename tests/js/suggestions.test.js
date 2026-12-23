@@ -15,7 +15,7 @@ const content = JSON.parse(readFileSync(new URL('../../public/content/portfolio.
 /** @param {Overlay} overlay */
 const texts = (overlay) => suggestionsFor({ overlay }).map((s) => s.text);
 
-test('each desk state has the brief’s list, with the frame’s How Close row for the grid', () => {
+test('each desk state has the brief’s third-person lists', () => {
   assert.deepEqual(texts({ kind: 'none' }), [
     'Open Ankit’s résumé',
     'Show me the AI projects',
@@ -23,18 +23,18 @@ test('each desk state has the brief’s list, with the frame’s How Close row f
   ]);
   assert.deepEqual(texts({ kind: 'document', id: 'resume' }), [
     'Summarize it in 3 lines',
-    'Show the projects behind it',
-    'Take me to LinkedIn',
+    'Show his projects',
+    'Take me to his LinkedIn',
   ]);
   assert.deepEqual(texts({ kind: 'projects', layout: 'grid' }), [
     'How was this site built?',
-    'Tell me about How Close',
-    'Open the résumé',
+    'Tell me about Living DC',
+    'Open his résumé',
   ]);
   assert.deepEqual(texts({ kind: 'post', id: 'portfolio' }), [
     'Summarize this post',
     'What stack did he use?',
-    'Back to projects',
+    'Back to his projects',
   ]);
 });
 
@@ -55,7 +55,7 @@ test('voice mode quotes the same suggestions', () => {
 test('an outlined card or voice mode doesn’t change the list', () => {
   const grid = /** @type {const} */ ({ kind: 'projects', layout: 'grid' });
   const base = suggestionsFor({ overlay: grid });
-  const state = { ...initialState, overlay: grid, focusedProject: 'how-close', mode: /** @type {const} */ ('voice') };
+  const state = { ...initialState, overlay: grid, focusedProject: 'living-dc', mode: /** @type {const} */ ('voice') };
   assert.equal(suggestionsFor(state), base);
 });
 
@@ -125,13 +125,14 @@ test('a fallback acts, shows its chip and tells the next request what happened',
 test('the grid’s fallbacks outline the card the question is about', async () => {
   const grid = /** @type {const} */ ({ kind: 'projects', layout: 'grid' });
   assert.equal((await runFallback(grid, 'How was this site built?')).state.focusedProject, 'portfolio');
-  assert.equal((await runFallback(grid, 'Tell me about How Close')).state.focusedProject, 'how-close');
-  const resume = await runFallback(grid, 'Open the résumé');
+  assert.equal((await runFallback(grid, 'Tell me about Living DC')).state.focusedProject, 'living-dc');
+  const resume = await runFallback(grid, 'Open his résumé');
   assert.deepEqual(resume.state.overlay, { kind: 'document', id: 'resume' });
 });
 
-test('a blocked LinkedIn tab comes back as needs_click, for the chat to offer the link', async () => {
-  const { result, opened } = await runFallback({ kind: 'document', id: 'resume' }, 'Take me to LinkedIn');
-  assert.deepEqual(opened, [content.profile.links.linkedin]);
+test('a LinkedIn fallback from chat offers the link without calling window.open', async () => {
+  const { result, opened } = await runFallback({ kind: 'document', id: 'resume' }, 'Take me to his LinkedIn');
+  assert.deepEqual(opened, []);
   assert.equal(result.ok && result.status, 'needs_click');
+  assert.equal(result.ok && result.url, content.profile.links.linkedin);
 });

@@ -146,7 +146,8 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
   expect(title?.width ?? 0).toBeLessThanOrEqual(2);
   expect(title?.height ?? 0).toBeLessThanOrEqual(2);
   await expect(page.locator('.bubble-agent').first()).toContainText('Ankit’s agent');
-  await expect(page.locator('.bubble-agent').first()).toContainText('senior AI engineer');
+  await expect(page.locator('.bubble-agent').first()).toContainText('Senior AI Engineer');
+  await expect(page.locator('.bubble-agent').nth(1)).toContainText('Show his résumé');
 });
 
 test('typing, /resume, and the suggestion open the résumé with the same chip', async ({ page }) => {
@@ -180,6 +181,31 @@ test('typing, /resume, and the suggestion open the résumé with the same chip',
   await expectResume();
 });
 
+test('agent open_link offers one clickable link per turn without a second tool chip', async ({ page }) => {
+  await installMocks(page);
+  await openHome(page);
+  await page.locator('#chat-input').fill("Open Living DC's GitHub repo");
+  await page.locator('#chat-send-btn').click();
+  await expect(page.locator('.tool-step', { hasText: 'open_link("living-dc.code")' })).toHaveCount(1);
+  const link = page.locator('.bubble-link a[data-link-offer="living-dc.code"]');
+  await expect(link).toHaveAttribute('href', 'https://github.com/asbadatala/living-dc');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  const popup = page.waitForEvent('popup');
+  await link.click();
+  await (await popup).close();
+  await expect(page.locator('.tool-step', { hasText: 'open_link("living-dc.code")' })).toHaveCount(1);
+
+  await page.locator('#chat-input').fill('Take me to his GitHub');
+  await page.locator('#chat-send-btn').click();
+  await expect(page.locator('.tool-step', { hasText: 'open_link("github")' })).toHaveCount(1);
+  await expect(page.locator('.bubble-link a[data-link-offer="github"]')).toHaveCount(1);
+
+  await page.locator('#chat-input').fill('Take me to his GitHub');
+  await page.locator('#chat-send-btn').click();
+  await expect(page.locator('.tool-step', { hasText: 'open_link("github")' })).toHaveCount(2);
+  await expect(page.locator('.bubble-link a[data-link-offer="github"]')).toHaveCount(2);
+});
+
 test('the projects grid opens on a blurred desk, its pills are real links, and the home icon closes it', async ({ page }) => {
   await installMocks(page);
   await openHome(page);
@@ -197,18 +223,325 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   expect(await pills.count()).toBeGreaterThan(0);
   for (const pill of await pills.all()) {
     await expect(pill).toHaveAttribute('href', /^(?:https:\/\/|\/)/);
-    await expect(pill).toHaveText(/Visit|Demo|Blog|Code/);
+    await expect(pill).toHaveText(/Visit|Demo|Post|Blog|Code/);
   }
-  await expect(overlay.locator('a.pill', { hasText: 'Demo' })).toHaveCount(0);
+  await expect(overlay.locator('.project-demo-chip')).toHaveCount(0);
   const portfolio = overlay.locator('[data-project="portfolio"]');
   await expect(portfolio.locator('a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
   await expect(overlay.locator('[data-project="how-close"] a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
-  await expect(overlay.locator('[data-project="living-dc"] a.pill')).toHaveText(['Visit ↗', 'Blog', 'Code ↗']);
+  await expect(overlay.locator('[data-project="living-dc"] ul.project-pills a.pill')).toHaveText([
+    'Visit ↗',
+    'Demo',
+    'Post',
+    'Blog',
+    'Code ↗',
+  ]);
+  await expect(overlay.locator('[data-project="portfolio"] a.pill', { hasText: 'Post' })).toHaveCount(0);
+  await expect(overlay.locator('[data-project="how-close"] a.pill', { hasText: 'Post' })).toHaveCount(0);
   await expect(overlay.locator('[data-project="mobile-app"]')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Ankit: home' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
   await expect(overlay).not.toHaveAttribute('data-open', '');
+});
+
+const demoLightboxViewports = [
+  { width: 1440, height: 900, chat: ['open', 'closed'] },
+  { width: 1280, height: 800, chat: ['open', 'closed'] },
+  { width: 390, height: 844, chat: ['collapsed', 'full'] },
+];
+
+for (const { width, height, chat } of demoLightboxViewports) {
+  for (const sheet of chat) {
+    const chatLabel = width >= 1024 ? `chat ${sheet}` : `chat ${sheet}`;
+    test(`Living DC demo lightbox is fully visible at ${width}×${height} (${chatLabel})`, async ({ page }) => {
+      await installMocks(page);
+      await page.setViewportSize({ width, height });
+      await openHome(page);
+      const panel = page.locator('#panel');
+      if (width < 1024) {
+        if (sheet === 'full') {
+          await page.locator('#sheet-grip').click();
+          await expect(panel).toHaveAttribute('data-sheet', 'full');
+        } else {
+          await expect(panel).toHaveAttribute('data-sheet', 'collapsed');
+        }
+      }
+      await page.locator('#chat-input').click();
+      await page.keyboard.type('/work');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+
+      const pillGroup = await page.locator('[data-project="living-dc"].project-card').evaluate((card) => {
+        const list = card.querySelector('ul.project-pills');
+        if (!(list instanceof HTMLElement)) return null;
+        const cardBox = card.getBoundingClientRect();
+        const pills = [...list.querySelectorAll('a.pill')];
+        const rows = new Map();
+        for (const pill of pills) {
+          if (!(pill instanceof HTMLElement)) continue;
+          const box = pill.getBoundingClientRect();
+          const top = Math.round(box.top);
+          if (!rows.has(top)) rows.set(top, []);
+          rows.get(top).push(box);
+        }
+        const rowTops = [...rows.keys()].sort((a, b) => a - b);
+        const rowGaps = [];
+        for (let i = 1; i < rowTops.length; i++) {
+          const prevBottom = Math.max(...rows.get(rowTops[i - 1]).map((/** @type {DOMRect} */ b) => b.bottom));
+          const nextTop = Math.min(...rows.get(rowTops[i]).map((/** @type {DOMRect} */ b) => b.top));
+          rowGaps.push(Math.round(nextTop - prevBottom));
+        }
+        return {
+          listCount: card.querySelectorAll('ul.project-pills').length,
+          pillCount: pills.length,
+          labels: pills.map((p) => p.textContent?.trim() ?? ''),
+          allInList: pills.every((p) => p.closest('ul.project-pills') === list),
+          overflow: pills.some((p) => p.getBoundingClientRect().right > cardBox.right + 1),
+          rowGaps,
+        };
+      });
+      if (pillGroup === null) throw new Error('pill group missing');
+      expect(pillGroup.listCount).toBe(1);
+      expect(pillGroup.pillCount).toBe(5);
+      expect(pillGroup.labels).toEqual(['Visit ↗', 'Demo', 'Post', 'Blog', 'Code ↗']);
+      expect(pillGroup.allInList).toBe(true);
+      expect(pillGroup.overflow).toBe(false);
+      if (pillGroup.rowGaps.length > 0) {
+        expect(new Set(pillGroup.rowGaps).size).toBe(1);
+      }
+
+      await page.locator('[data-project="living-dc"] a.pill', { hasText: 'Demo' }).click();
+      const lightbox = page.locator('#video-lightbox');
+      await expect(lightbox).toHaveAttribute('data-open', '');
+      await expect(page.locator('#reader-overlay')).not.toHaveAttribute('data-open', '');
+
+      const metrics = await page.evaluate(() => {
+        const root = document.getElementById('video-lightbox');
+        const panel = document.querySelector('.video-lightbox-panel');
+        const frame = document.querySelector('.video-lightbox-frame');
+        const video = document.querySelector('.video-lightbox-video');
+        if (
+          !(root instanceof HTMLElement && panel instanceof HTMLElement && frame instanceof HTMLElement
+            && video instanceof HTMLVideoElement)
+        ) {
+          return null;
+        }
+        const rootBox = root.getBoundingClientRect();
+        const p = panel.getBoundingClientRect();
+        const f = frame.getBoundingClientRect();
+        const vx = window.innerWidth / 2;
+        const vy = window.innerHeight / 2;
+        const hit = document.elementFromPoint(vx, vy);
+        const gapBelow = p.bottom - Math.max(f.bottom, video.getBoundingClientRect().bottom);
+        return {
+          backdropHeight: Math.round(rootBox.height),
+          innerH: Math.round(window.innerHeight),
+          gapBelow: Math.round(gapBelow),
+          viewportCenterHitsLightbox: Boolean(hit?.closest('#video-lightbox')),
+          scrollH: document.documentElement.scrollHeight,
+        };
+      });
+      if (metrics === null) throw new Error('lightbox layout missing');
+      expect(metrics.backdropHeight).toBe(metrics.innerH);
+      expect(metrics.gapBelow).toBeLessThanOrEqual(2);
+      expect(metrics.viewportCenterHitsLightbox).toBe(true);
+      expect(metrics.scrollH).toBeLessThanOrEqual(metrics.innerH + 1);
+
+      await page.keyboard.press('Escape');
+      await expect(lightbox).not.toHaveAttribute('data-open', '');
+      await expect(page.locator('[data-project="living-dc"] a.pill', { hasText: 'Demo' })).toBeFocused();
+    });
+  }
+}
+
+const LIVING_DC_LINKEDIN_EMBED =
+  'https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7537636921590788100';
+
+const lightboxLayoutViewports = [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+];
+
+for (const { width, height } of lightboxLayoutViewports) {
+  for (const mode of /** @type {const} */ (['demo', 'post'])) {
+    test(`lightbox close clears ${mode} media at ${width}×${height}`, async ({ page }) => {
+      await installMocks(page);
+      await page.setViewportSize({ width, height });
+      await openHome(page);
+      await page.locator('#chat-input').click();
+      await page.keyboard.type('/work');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+
+      const pillLabel = mode === 'demo' ? 'Demo' : 'Post';
+      await page.locator('[data-project="living-dc"] a.pill', { hasText: pillLabel }).click();
+      await expect(page.locator('#video-lightbox')).toHaveAttribute('data-open', '');
+
+      const layout = await page.evaluate((kind) => {
+        const close = document.querySelector('.video-lightbox-close');
+        const frame = document.querySelector('.video-lightbox-frame');
+        const media = document.querySelector(kind === 'post' ? '.video-lightbox-embed' : '.video-lightbox-video');
+        if (
+          !(close instanceof HTMLElement && frame instanceof HTMLElement && media instanceof HTMLElement)
+        ) {
+          return null;
+        }
+        const root = document.getElementById('video-lightbox');
+        const closeBox = close.getBoundingClientRect();
+        const frameBox = frame.getBoundingClientRect();
+        const mediaBox = media.getBoundingClientRect();
+        const intersects = !(
+          closeBox.right <= mediaBox.left
+          || closeBox.left >= mediaBox.right
+          || closeBox.bottom <= mediaBox.top
+          || closeBox.top >= mediaBox.bottom
+        );
+        const closeInViewport =
+          closeBox.left >= 0
+          && closeBox.top >= 0
+          && closeBox.right <= window.innerWidth
+          && closeBox.bottom <= window.innerHeight;
+        let containerWidth = window.innerWidth;
+        if (root instanceof HTMLElement) {
+          const pad = getComputedStyle(root);
+          const padX = parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight);
+          containerWidth = root.getBoundingClientRect().width - padX;
+        }
+        const gapPx = closeBox.left - mediaBox.right;
+        const topDelta = Math.abs(closeBox.top - mediaBox.top);
+        const expectedEmbedHeight = Math.min(842, window.innerHeight * 0.88);
+        const video = media instanceof HTMLVideoElement ? media : null;
+        return {
+          containerWidth,
+          closeBesideMedia: closeBox.left >= mediaBox.right + 7,
+          closeStackedAbove:
+            closeBox.bottom <= mediaBox.top + 2
+            && Math.abs(closeBox.right - mediaBox.right) <= 2,
+          topAligned: topDelta <= 2,
+          gapPx: Math.round(gapPx),
+          topDelta: Math.round(topDelta),
+          close: {
+            left: Math.round(closeBox.left),
+            top: Math.round(closeBox.top),
+            right: Math.round(closeBox.right),
+            bottom: Math.round(closeBox.bottom),
+            width: Math.round(closeBox.width),
+            height: Math.round(closeBox.height),
+          },
+          frame: {
+            left: Math.round(frameBox.left),
+            top: Math.round(frameBox.top),
+            right: Math.round(frameBox.right),
+            bottom: Math.round(frameBox.bottom),
+            width: Math.round(frameBox.width),
+            height: Math.round(frameBox.height),
+          },
+          media: {
+            left: Math.round(mediaBox.left),
+            top: Math.round(mediaBox.top),
+            right: Math.round(mediaBox.right),
+            bottom: Math.round(mediaBox.bottom),
+            width: Math.round(mediaBox.width),
+            height: Math.round(mediaBox.height),
+          },
+          closeIntersectsMedia: intersects,
+          closeInViewport,
+          innerWidth: Math.round(window.innerWidth),
+          scrollWidth: document.documentElement.scrollWidth,
+          expectedEmbedHeight: Math.round(expectedEmbedHeight),
+          mediaHasSrc:
+            kind === 'post'
+              ? media instanceof HTMLIFrameElement && Boolean(media.src)
+              : video instanceof HTMLVideoElement && Boolean(video.currentSrc || video.src),
+          videoPlaying: video ? !video.paused && video.readyState >= 2 : null,
+        };
+      }, mode);
+      if (layout === null) throw new Error('lightbox layout missing');
+
+      expect(layout.closeIntersectsMedia).toBe(false);
+      expect(layout.closeInViewport).toBe(true);
+      if (layout.containerWidth >= 560) {
+        expect(layout.closeBesideMedia).toBe(true);
+        expect(layout.topAligned).toBe(true);
+        expect(layout.gapPx).toBeGreaterThanOrEqual(8);
+        expect(layout.gapPx).toBeLessThanOrEqual(14);
+      } else {
+        expect(layout.closeStackedAbove).toBe(true);
+      }
+      expect(layout.close.width).toBeGreaterThanOrEqual(44);
+      expect(layout.close.height).toBeGreaterThanOrEqual(44);
+      expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth + 1);
+      expect(layout.mediaHasSrc).toBe(true);
+
+      if (mode === 'post') {
+        expect(layout.media.height).toBeGreaterThanOrEqual(layout.expectedEmbedHeight - 2);
+        expect(layout.media.height).toBeLessThanOrEqual(layout.expectedEmbedHeight + 2);
+        const maxFrame =
+          layout.containerWidth >= 560
+            ? Math.min(layout.containerWidth * 0.92, 504)
+            : Math.min(layout.innerWidth * 0.92, 504);
+        expect(layout.frame.width).toBeGreaterThanOrEqual(Math.round(maxFrame) - 2);
+        expect(layout.frame.width).toBeLessThanOrEqual(Math.round(maxFrame) + 2);
+        if (width === 390) {
+          expect(layout.media.width).toBeGreaterThanOrEqual(356);
+        }
+      } else {
+        await expect.poll(async () => page.evaluate(() => {
+          const video = document.querySelector('.video-lightbox-video');
+          return video instanceof HTMLVideoElement
+            && Boolean(video.currentSrc || video.src)
+            && video.readyState >= 2
+            && !video.paused;
+        })).toBe(true);
+      }
+
+      await page.keyboard.press('Escape');
+    });
+  }
+}
+
+test('Living DC Post opens the shared lightbox with a lazy-loaded iframe', async ({ page }) => {
+  await installMocks(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openHome(page);
+  await page.locator('#chat-input').click();
+  await page.keyboard.type('/work');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+
+  const postPill = page.locator('[data-project="living-dc"] a.pill', { hasText: 'Post' });
+  const homeUrl = page.url();
+
+  await expect(page.locator('.video-lightbox-embed')).not.toHaveAttribute('src');
+  await postPill.click();
+  await expect(page.locator('#video-lightbox')).toHaveAttribute('data-open', '');
+  await expect(page.locator('#reader-overlay')).not.toHaveAttribute('data-open', '');
+  expect(page.url()).toBe(homeUrl);
+
+  const embed = page.locator('.video-lightbox-embed');
+  await expect(embed).toHaveAttribute('src', LIVING_DC_LINKEDIN_EMBED);
+  await expect(embed).toHaveAttribute('title', 'Embedded post');
+  await expect(embed).toHaveAttribute('allowfullscreen', '');
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#video-lightbox')).not.toHaveAttribute('data-open', '');
+  await expect(embed).not.toHaveAttribute('src');
+  await expect(postPill).toBeFocused();
+
+  await postPill.click();
+  await expect(embed).toHaveAttribute('src', LIVING_DC_LINKEDIN_EMBED);
+  await page.locator('.video-lightbox-close').click();
+  await expect(page.locator('#video-lightbox')).not.toHaveAttribute('data-open', '');
+  await expect(embed).not.toHaveAttribute('src');
+
+  await postPill.click();
+  await expect(embed).toHaveAttribute('src', LIVING_DC_LINKEDIN_EMBED);
+  await page.locator('#video-lightbox').click({ position: { x: 8, y: 8 } });
+  await expect(page.locator('#video-lightbox')).not.toHaveAttribute('data-open', '');
+  await expect(embed).not.toHaveAttribute('src');
+  await expect(postPill).toBeFocused();
 });
 
 test('project cards align at phone and desktop widths', async ({ page }) => {
@@ -223,7 +556,7 @@ test('project cards align at phone and desktop widths', async ({ page }) => {
   const desktopHeights = await page.locator('#projects-overlay .project-card').evaluateAll((cards) =>
     cards.map((card) => Math.round(card.getBoundingClientRect().height)),
   );
-  expect(desktopHeights.length).toBe(3);
+  expect(desktopHeights.length).toBe(4);
   expect(new Set(desktopHeights).size).toBe(1);
 
   await page.setViewportSize({ width: 390, height: 900 });

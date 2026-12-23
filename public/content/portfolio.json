@@ -3,17 +3,18 @@
     "name": "Ankit Badatala",
     "title": "Senior AI Engineer · Strategy",
     "links": {
-      "site": "https://ankitsdesk.vercel.app",
+      "site": "https://badatala.com",
       "linkedin": "https://www.linkedin.com/in/ankit-badatala/",
       "github": "https://github.com/asbadatala",
       "spotify": "https://open.spotify.com/playlist/37i9dQZF1EId7X707AWDvX"
     },
-    "email": "ankitbadatala2019@gmail.com"
+    "email": "ankitbadatala2019@gmail.com",
+    "phone": "703-989-0542"
   },
   "documents": {
     "resume": {
       "title": "Résumé",
-      "pdf": "/objects/Ankit_Badatala_Resume_Dec_7.pdf",
+      "pdf": "/objects/Ankit_Badatala_Resume_Dec_18.pdf",
       "experience": [
         {
           "org": "Strategy (formerly MicroStrategy)",
@@ -79,7 +80,7 @@
         },
         {
           "title": "AI-powered Portfolio Website",
-          "url": "https://ankitsdesk.vercel.app",
+          "url": "https://badatala.com",
           "highlights": [
             "Built an AI agent with low-latency Voice AI, prompt caching and tool calling that answers recruiter questions about my experience, grounded in a knowledge base I curated.",
             "Built a LangSmith evaluation harness with rule-based checks and LLM-as-a-judge to reduce hallucinations."
@@ -134,7 +135,7 @@
         "alt": "Ankit in a green sweater, coding at an oat-colored desk with a monitor, speakers and a plant, on a cream marble floor."
       },
       "links": {
-        "visit": "https://ankitsdesk.vercel.app",
+        "visit": "https://badatala.com",
         "blog": "/content/blog/streaming-voice-ai-pipeline.html",
         "code": "https://github.com/asbadatala/portfolio-website"
       }
@@ -148,10 +149,32 @@
         "src": "/objects/projects/living-dc-card.webp",
         "alt": "Living DC 3D view of the Jefferson Memorial on the Tidal Basin"
       },
+      "demo": {
+        "src": "/videos/living-dc-demo.mp4",
+        "poster": "/videos/living-dc-demo-poster.jpg"
+      },
+      "linkedinPost": "https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7537636921590788100",
       "links": {
-        "visit": "https://living-dc.fly.dev",
+        "visit": "https://dc.badatala.com",
         "blog": "/blog/living-dc-many-public-data-feeds-one-3d-map.html",
         "code": "https://github.com/asbadatala/living-dc"
+      }
+    },
+    {
+      "id": "osu-campus-simulator",
+      "title": "OSU Campus Simulator",
+      "status": "Live",
+      "description": "A playable 3D Ohio State campus game. Walk, jetpack, and glide across campus in live Columbus weather, tour real dorm rooms, dance inside bars, and watch OSU beat Michigan in Ohio Stadium.",
+      "image": {
+        "src": "/objects/projects/osu-campus-simulator-card.webp",
+        "alt": "OSU Campus Simulator 3D view of Ohio Stadium and the Oval"
+      },
+      "demo": {
+        "src": "/videos/osu-campus-simulator-demo.mp4",
+        "poster": "/videos/osu-campus-simulator-demo-poster.jpg"
+      },
+      "links": {
+        "visit": "https://osu.badatala.com"
       }
     },
     {

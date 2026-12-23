@@ -3,7 +3,7 @@ A portfolio website with two AI interfaces: a **streaming chatbot** and a **real
 
 Learn about me through natural conversation, not skimming a PDF.
 
-**Live:** [ankitsdesk.vercel.app](https://ankitsdesk.vercel.app/)
+**Live:** [badatala.com](https://badatala.com/)
 Demo (2/6/2026):
 
 
@@ -88,7 +88,7 @@ Since Vercel can't hold WebSocket connections, the browser owns the Deepgram con
 |---|---|
 | API key exposure | Server mints 60s TTL Deepgram keys and the client refreshes them during active calls; the real key never reaches the browser |
 | Abuse prevention | Redis-backed per-IP rate limiting (token: 5/min, chat: 20/min, voice: 20/min) |
-| Cross-origin | CORS locked to production domain (`ankitsdesk.vercel.app`) |
+| Cross-origin | CORS locked to production domain (`badatala.com`) |
 | Vercel proxy | IP extraction reads `x-real-ip` so rate limits apply to the real client, not Vercel's internal proxy |
 | Fail-open | If Redis is unavailable, rate limiter degrades gracefully (allows requests) |
 
