@@ -134,6 +134,7 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
   await page.locator('[data-project="portfolio"] a[data-kind="blog"]').click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'post');
   await expect(projectsTab).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.tool-step').last()).toContainText('open_post(');
   const chips = await page.locator('.tool-step').count();
   await nav.getByRole('button', { name: 'Back to desk', exact: true }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
