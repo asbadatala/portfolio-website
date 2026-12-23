@@ -2,6 +2,10 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-23: the name moves into the nav
+
+Clicking Résumé or Projects shrinks the big "Ankit" into the nav while the page slides up from the bottom, so the two names read as one.
+
 ## 2026-12-23: PR 46, second pass
 
 Project cards and nav tabs flickered on hover and click, so they change color at once. The résumé goes back to one column. Steps in the chat say what happened in plain words, without the tool call.

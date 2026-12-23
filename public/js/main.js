@@ -10,6 +10,7 @@ import { createReader } from './overlays/reader.js';
 import { createVideoLightbox } from './overlays/video-lightbox.js';
 import { createResumeOverlay } from './overlays/resume.js';
 import { afterTransition } from './overlays/settle.js';
+import { createNameFlight } from './name-flight.js';
 import { createSheet, SHEET_QUERY } from './sheet.js';
 import { createSlashMenu } from './slash.js';
 import { createStore, reducer } from './store.js';
@@ -403,6 +404,13 @@ function syncNav() {
   }
 }
 
+const flyName = createNameFlight({
+  name: /** @type {HTMLElement} */ (deskEl.querySelector('.desk-name')),
+  nav: byId('desk-nav'),
+  wide: window.matchMedia('(min-width: 1024px)'),
+  reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)'),
+});
+
 store.subscribe((state, previous) => {
   if (state.mode !== previous.mode) {
     const inCall = state.mode === 'voice';
@@ -410,7 +418,13 @@ store.subscribe((state, previous) => {
     talkBtn.setAttribute('aria-disabled', String(inCall));
   }
   if (state.overlay !== previous.overlay) {
-    deskEl.dataset.overlay = state.overlay.kind;
+    const toNav = state.overlay.kind !== 'none';
+    const setOverlay = () => {
+      deskEl.dataset.overlay = state.overlay.kind;
+    };
+    // The name moves only between the desk and a page, not from page to page.
+    if (toNav !== (previous.overlay.kind !== 'none')) flyName(toNav, setOverlay);
+    else setOverlay();
     syncNav();
     const next = suggestionsFor(state);
     suggestions.show(next);

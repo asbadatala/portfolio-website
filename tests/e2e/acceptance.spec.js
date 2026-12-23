@@ -711,6 +711,65 @@ test('voice keeps the thread, shows the divider, and transcribes into bubbles', 
   await expect(page.locator('.bubble-agent', { hasText: 'Heard: tell me about How Close' })).toBeVisible();
 });
 
+test('the name shrinks into the nav as a page slides up, and grows back on the way home', async ({ page }) => {
+  await installMocks(page);
+  await openHome(page);
+  const name = page.locator('.desk-name');
+  const home = page.locator('.desk-nav-home');
+  const overlay = page.locator('#resume-overlay');
+  const full = await boxOf(name);
+
+  /** Clicks, then holds every animation at `ms`. @param {string} selector @param {number} ms */
+  const clickAndHold = (selector, ms) =>
+    page.evaluate(
+      ([sel, at]) => {
+        /** @type {HTMLElement} */ (document.querySelector(String(sel))).click();
+        void document.body.offsetHeight;
+        for (const animation of document.getAnimations()) {
+          animation.pause();
+          animation.currentTime = Number(at);
+        }
+      },
+      [selector, ms],
+    );
+  const release = () => page.evaluate(() => document.getAnimations().forEach((animation) => animation.play()));
+
+  // Partway: the big name is on its way up, the small one waits, and the page is still below its place.
+  await clickAndHold('[data-nav-action="open_document"]', 100);
+  await expect(name).toBeVisible();
+  const partway = await boxOf(name);
+  expect(partway.width).toBeLessThan(full.width);
+  expect(partway.y).toBeLessThan(full.y);
+  await expect(home.locator('.desk-nav-label')).toHaveCSS('opacity', '0');
+  expect((await boxOf(overlay)).y).toBeGreaterThan(200);
+
+  // Going home from there turns around from where the name is, with no jump.
+  await clickAndHold('[data-nav-action="close_overlay"]', 0);
+  const turned = await boxOf(name);
+  expect(turned.width).toBeCloseTo(partway.width, 0);
+  expect(turned.y).toBeCloseTo(partway.y, 0);
+  await release();
+  await expect.poll(async () => (await boxOf(name)).width).toBeCloseTo(full.width, 0);
+  await expect(home).toBeHidden();
+
+  // The big name ends exactly on the small one, which takes over.
+  await clickAndHold('[data-nav-action="open_document"]', 599.9);
+  const landed = await boxOf(name);
+  const label = await boxOf(home.locator('.desk-nav-label'));
+  expect(Math.abs(landed.x - label.x)).toBeLessThan(3);
+  expect(Math.abs(landed.y + landed.height / 2 - (label.y + label.height / 2))).toBeLessThan(2);
+  await release();
+  await expect(name).toBeHidden();
+  await expect(home.locator('.desk-nav-label')).toHaveCSS('opacity', '1');
+  await expect.poll(async () => (await boxOf(overlay)).y).toBe(72);
+
+  // With reduced motion it simply switches.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await home.click();
+  await expect(name).toBeVisible();
+  expect((await boxOf(name)).width).toBeCloseTo(full.width, 0);
+});
+
 test('one button ends the message box: voice when it is empty, Send once there is text', async ({ page }) => {
   await installMocks(page);
   await openHome(page);

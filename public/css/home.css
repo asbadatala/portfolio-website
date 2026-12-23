@@ -34,6 +34,8 @@
   --radius-small: 10px;
   --radius-pill: 999px;
   --motion: 150ms ease;
+  /* Pages sliding on and off the desk. name-flight.js moves the name at the same pace. */
+  --slide: 600ms cubic-bezier(0.32, 0.72, 0, 1);
 
   /* The chat floats this far from the window's edges. */
   --edge: 24px;
@@ -148,6 +150,10 @@ button {
 
   .desk-name {
     position: absolute;
+    /* Above the page it passes on its way to the nav, and behind the tabs (name-flight.js). */
+    z-index: 3;
+    transform-origin: 0 0;
+    pointer-events: none;
     top: 96px;
     left: 48px;
     margin: 0 0 0 -0.055em;
@@ -205,6 +211,25 @@ button {
   opacity: 1;
   visibility: visible;
   transition: opacity 180ms ease;
+}
+
+/* From the bare desk a page slides up from the bottom, and back down when it closes. From one page to
+   another they crossfade in place. The blog reader keeps its own fade. */
+.overlay:not(.reader-overlay) {
+  transition: transform var(--slide), opacity 180ms ease, visibility 0s linear 180ms;
+}
+
+.desk[data-overlay='none'] .overlay:not(.reader-overlay) {
+  transform: translateY(100%);
+  transition: transform var(--slide), opacity 120ms ease 480ms, visibility 0s linear 600ms;
+}
+
+.overlay[data-open]:not(.reader-overlay) {
+  transition: transform var(--slide), opacity 180ms ease;
+}
+
+.desk:not([data-overlay='none']) .desk-name {
+  visibility: hidden;
 }
 
 @media (min-width: 1024px) {
