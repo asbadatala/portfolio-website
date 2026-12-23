@@ -1105,44 +1105,6 @@ html.video-lightbox-locked {
   display: none;
 }
 
-.panel-header {
-  flex: none;
-  padding: 24px 24px 0;
-}
-
-.talk-bar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  height: 76px;
-  padding: 0 22px;
-  border: 0;
-  /* It opens into the call box, so it shares that box's shape rather than the buttons'. */
-  border-radius: var(--radius-inner);
-  background: var(--green);
-  color: var(--panel);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  transition: background-color var(--motion);
-}
-
-.talk-bar:hover {
-  background: var(--green-hover);
-}
-
-.talk-bar[aria-disabled='true'] {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.talk-bar svg {
-  color: var(--green-soft);
-}
-
 .rate-limit-badge {
   position: absolute;
   top: -6px;
@@ -1171,7 +1133,7 @@ html.video-lightbox-locked {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 20px 24px;
+  padding: 26px 24px 20px;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 20px);
   mask-image: linear-gradient(to bottom, transparent, #000 20px);
   scrollbar-width: thin;
@@ -1619,30 +1581,6 @@ html.video-lightbox-locked {
   border-color: var(--taupe);
 }
 
-.icon-btn {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-right: 4px;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--text-secondary);
-  transition: background-color var(--motion);
-}
-
-.icon-btn:hover {
-  background: var(--chip);
-}
-
-.icon-btn[aria-disabled='true'] {
-  opacity: 0.4;
-  background: none;
-  cursor: default;
-}
-
 .send-btn {
   flex: none;
   display: grid;
@@ -1660,8 +1598,67 @@ html.video-lightbox-locked {
   background: #3d362c;
 }
 
-.send-btn:active {
+.send-btn:active,
+.voice-btn:active {
   transform: scale(0.96);
+}
+
+/* One round button at the end of the box: voice while it is empty, Send once there is text, Stop during a reply. */
+.voice-btn {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--panel);
+  transition: transform var(--motion), background-color var(--motion);
+}
+
+.voice-btn:hover {
+  background: var(--green-hover);
+}
+
+.chat-form:has(.chat-input:placeholder-shown) .send-btn:not([aria-label='Stop']),
+.chat-form:not(:has(.chat-input:placeholder-shown)) .voice-btn,
+.chat-form:has(.send-btn[aria-label='Stop']) .voice-btn {
+  display: none;
+}
+
+/* What an icon-only button does, above it, for a pointer or the keyboard. */
+.tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  z-index: 6;
+  padding: 7px 12px;
+  border-radius: var(--radius-small);
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--motion);
+}
+
+.has-tip:focus-visible .tip {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .has-tip:hover .tip {
+    opacity: 1;
+    visibility: visible;
+  }
 }
 
 .panel-footer {
@@ -1714,69 +1711,64 @@ html.video-lightbox-locked {
   inset: -14px -8px;
 }
 
-/* ---------- The call box: the talk bar opens into it ---------- */
+/* ---------- The call bar: the message box turns into it ---------- */
 
-.call-card {
+.call-bar {
   display: none;
-  flex-direction: column;
-  gap: 14px;
-  padding: 18px 20px 16px;
-  border-radius: var(--radius-inner);
+  align-items: center;
+  gap: 8px;
+  height: 58px;
+  padding: 0 7px 0 20px;
+  border-radius: var(--radius-pill);
   background: var(--green);
   color: var(--panel);
 }
 
-.call-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .call-label {
-  margin: 0;
-  font-size: 20px;
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 0 4px;
+  overflow: hidden;
+  font-size: 15px;
   font-weight: 700;
-  line-height: 26px;
-  letter-spacing: -0.02em;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.voice-status {
-  margin: 0;
+.call-time {
+  margin-left: 4px;
   color: var(--green-soft);
-  font-size: 14px;
-  line-height: 20px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.call-controls {
-  display: flex;
-  gap: 8px;
-}
-
-.call-btn {
-  flex: 1 1 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+.mute-btn {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
   height: 44px;
-  padding: 0 14px;
+  padding: 0;
   border: 1px solid var(--green-line);
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
   background: none;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
   transition: background-color var(--motion);
 }
 
-.call-btn:hover {
+.mute-btn:hover {
   background: var(--green-hover);
 }
 
-.call-btn:focus-visible {
-  outline-color: var(--panel);
+.mute-btn[aria-pressed='true'] {
+  border-color: var(--panel);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.call-bar:not([data-connected]) .mute-btn {
+  display: none;
 }
 
 .mute-label::before {
@@ -1788,75 +1780,55 @@ html.video-lightbox-locked {
 }
 
 .end-call-btn {
-  border-color: var(--panel);
+  flex: none;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-pill);
   background: var(--panel);
   color: var(--ink);
+  font-size: 15px;
   font-weight: 700;
+  transition: background-color var(--motion);
 }
 
 .end-call-btn:hover {
   background: var(--sand);
 }
 
+.call-bar button:focus-visible {
+  outline-color: var(--panel);
+  outline-offset: -4px;
+}
+
+.call-bar .end-call-btn:focus-visible {
+  outline-color: var(--ink);
+}
+
 .panel[data-mode='voice'] .chat-form,
-.panel[data-mode='voice'] .panel-header,
 .panel[data-mode='voice'] .try-asking {
   display: none;
 }
 
 .panel[data-mode='voice'] .say-block,
-.panel[data-mode='voice'] .call-card {
+.panel[data-mode='voice'] .call-bar {
   display: flex;
-}
-
-/* On desktop the call box takes the talk bar's place at the top of the panel. In the page it belongs to the
-   composer, because on a phone it stays in the collapsed bar. */
-@media (min-width: 1024px) {
-  .mic-btn {
-    display: none;
-  }
-
-  .panel[data-mode='voice'] .composer {
-    display: contents;
-  }
-
-  .panel[data-mode='voice'] .call-card {
-    flex: none;
-    order: -1;
-    margin: 24px 24px 0;
-  }
-
-  .panel[data-mode='voice'] .say-block {
-    margin: 0 24px 4px;
-  }
-
-  .panel[data-mode='voice'] .panel-footer {
-    margin-bottom: 12px;
-  }
-
-  .panel[data-mode='voice'] .slash-menu {
-    bottom: 48px;
-  }
-
-  .panel[data-mode='voice'] .notice {
-    margin-inline: 24px;
-  }
 }
 
 .waveform-bars {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 40px;
+  gap: 3px;
+  height: 26px;
   overflow: hidden;
 }
 
 .waveform-bar {
   flex: none;
-  width: 4px;
+  width: 3px;
   height: 8px;
-  max-height: 40px;
+  max-height: 26px;
   border-radius: 2px;
   background: var(--green-soft);
   transition: height 0.06s ease-out;
@@ -1944,16 +1916,14 @@ html.video-lightbox-locked {
     border-radius: 0;
   }
 
-  .panel[data-sheet='collapsed'] .panel-header,
   .panel[data-sheet='collapsed'] .messages,
   .panel[data-sheet='collapsed'] .try-asking,
   .panel[data-sheet='collapsed'] .say-block {
     display: none;
   }
 
-  /* While it moves, the header and messages keep their layout (no reflow
+  /* While it moves, the messages keep their layout (no reflow
      mid-slide) and fade out over the last stretch above the bar. */
-  .panel[data-sheet='moving'] .panel-header,
   .panel[data-sheet='moving'] .messages,
   .panel[data-sheet='moving'] .try-asking,
   .panel[data-sheet='moving'] .say-block {
@@ -1963,8 +1933,8 @@ html.video-lightbox-locked {
 
   .panel[data-sheet='moving'] .messages {
     flex: 0 0 auto;
-    /* Its full-sheet height: what's left after the header and the composer. */
-    height: calc(100dvh - env(safe-area-inset-top) - 90px - var(--sheet-collapsed, 135px));
+    /* Its full-sheet height: what's left after the composer. */
+    height: calc(100dvh - env(safe-area-inset-top) - var(--sheet-collapsed, 135px));
     overflow: hidden;
   }
 
@@ -1997,10 +1967,6 @@ html.video-lightbox-locked {
     border-radius: 2px;
     background: var(--border);
     transform: translateX(-50%);
-  }
-
-  .panel-header {
-    padding: 14px 16px 0;
   }
 
   .messages {
@@ -2119,6 +2085,11 @@ html.video-lightbox-locked {
 }
 
 @media (max-width: 350px) {
+  /* The words matter more than the bars when both don't fit. */
+  .call-bar .voice-waveform {
+    display: none;
+  }
+
   .desk-nav-icon {
     width: 36px;
   }

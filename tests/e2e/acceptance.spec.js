@@ -149,6 +149,7 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
   await expect(page.locator('.bubble-agent').first()).toContainText('Ankit’s agent');
   await expect(page.locator('.bubble-agent').first()).toContainText('Senior AI Engineer');
   await expect(page.locator('.bubble-agent').nth(1)).toContainText('Show his résumé');
+  await expect(page.locator('.bubble-agent').nth(2)).toContainText('Press the green button');
 });
 
 test('typing, /resume, and the suggestion open the résumé with the same chip', async ({ page }) => {
@@ -665,7 +666,7 @@ test('he types on the bare desk, and stops for an overlay, a call and reduced mo
   await page.keyboard.press('Escape');
   await expect.poll(() => loopPaused(page)).toBe(false);
 
-  await page.getByRole('button', { name: 'Talk to my agent', exact: true }).click();
+  await page.getByRole('button', { name: 'Use voice mode' }).click();
   await expect.poll(() => loopPaused(page)).toBe(true);
   await page.getByRole('button', { name: 'End call' }).click();
   await expect.poll(() => loopPaused(page)).toBe(false);
@@ -682,7 +683,7 @@ test('voice keeps the thread, shows the divider, and transcribes into bubbles', 
   await ask(page, 'What has Ankit shipped?');
   await ask(page, 'And what is he doing now?');
 
-  await page.getByRole('button', { name: 'Talk to my agent', exact: true }).click();
+  await page.getByRole('button', { name: 'Use voice mode' }).click();
   await expect(page.locator('.voice-divider-label')).toContainText('Voice mode on');
   await expect(page.locator('.bubble-agent', { hasText: 'You’re on voice now' })).toHaveCount(0);
   await expect(page.locator('.bubble-agent', { hasText: 'You’re on voice now' })).toBeVisible({ timeout: 3000 });
@@ -695,11 +696,86 @@ test('voice keeps the thread, shows the divider, and transcribes into bubbles', 
   api.stt?.send(JSON.stringify({ type: 'TurnInfo', event: 'EndOfTurn', transcript: 'tell me about How Close' }));
   await expect(page.locator('.bubble-interim')).toHaveCount(0);
   await expect(page.locator('.bubble-visitor', { hasText: 'tell me about How Close' })).toBeVisible();
-  // The desk stays as it is during a call; only the call box in the panel moves.
-  await expect(page.locator('.call-card')).toBeVisible();
+  // The desk stays as it is during a call; only the call bar in the panel moves.
+  await expect(page.locator('#call-bar')).toBeVisible();
   await expect(page.locator('#talk-btn')).toBeHidden();
   await expect.poll(() => loopPaused(page)).toBe(true);
   await expect(page.locator('.bubble-agent', { hasText: 'Heard: tell me about How Close' })).toBeVisible();
+});
+
+test('one button ends the message box: voice when it is empty, Send once there is text', async ({ page }) => {
+  await installMocks(page);
+  await openHome(page);
+  const voiceBtn = page.getByRole('button', { name: 'Use voice mode' });
+  const send = page.getByRole('button', { name: 'Send' });
+  await expect(voiceBtn).toBeVisible();
+  await expect(send).toBeHidden();
+  await expect(voiceBtn.locator('.tip')).toBeHidden();
+  await voiceBtn.hover();
+  await expect(voiceBtn.locator('.tip')).toBeVisible();
+  await expect(voiceBtn.locator('.tip')).toHaveText('Use voice mode');
+
+  await page.locator('#chat-input').fill('Hello');
+  await expect(send).toBeVisible();
+  await expect(voiceBtn).toBeHidden();
+  await page.locator('#chat-input').fill('');
+  await expect(voiceBtn).toBeVisible();
+  await expect(send).toBeHidden();
+});
+
+test('the call bar says Connecting behind the microphone popup, and Cancel leaves the mic off', async ({ page }) => {
+  await installMocks(page);
+  // Holds each microphone request open, as the browser's popup does, until the test answers it.
+  await page.addInitScript(() => {
+    const w = /** @type {any} */ (window);
+    w.micAnswers = [];
+    w.micStreams = [];
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      await new Promise((resolve) => w.micAnswers.push(resolve));
+      const stream = await real(constraints);
+      w.micStreams.push(stream);
+      return stream;
+    };
+  });
+  await openHome(page);
+  const bar = page.locator('#call-bar');
+  const voiceBtn = page.getByRole('button', { name: 'Use voice mode' });
+  /** @param {number} call */
+  const allow = async (call) => {
+    await page.waitForFunction((n) => /** @type {any} */ (window).micAnswers.length > n, call);
+    await page.evaluate((n) => /** @type {any} */ (window).micAnswers[n](), call);
+    await page.waitForFunction((n) => /** @type {any} */ (window).micStreams.length > n, call);
+  };
+  const live = () =>
+    page.evaluate(() =>
+      /** @type {any} */ (window).micStreams.map((/** @type {MediaStream} */ s) => s.getTracks().some((t) => t.readyState === 'live')),
+    );
+
+  await voiceBtn.click();
+  await expect(bar).toContainText('Connecting');
+  await expect(page.locator('#mute-btn')).toBeHidden();
+  await page.getByRole('button', { name: 'Cancel call' }).click();
+  await expect(bar).toBeHidden();
+  await expect(voiceBtn).toBeVisible();
+
+  // Allow arrives after the cancel: the mic goes straight off, and no call or error appears.
+  await allow(0);
+  await expect.poll(live).toEqual([false]);
+  await expect(bar).toBeHidden();
+  await expect(page.locator('#notice')).toBeHidden();
+  await expect(page.locator('.voice-divider-label')).toHaveCount(0);
+
+  // The next call works, and ends back at the message box with the mic off.
+  await voiceBtn.click();
+  await allow(1);
+  await expect(bar).toContainText('Listening');
+  await expect(bar).toContainText('00:0');
+  await page.getByRole('button', { name: 'Mute microphone' }).click();
+  await expect(bar).toContainText('You’re muted');
+  await page.getByRole('button', { name: 'End call' }).click();
+  await expect(voiceBtn).toBeVisible();
+  await expect.poll(live).toEqual([false, false]);
 });
 
 test('mute, end call and the footer stay on screen with a long history', async ({ page }) => {
@@ -710,7 +786,7 @@ test('mute, end call and the footer stay on screen with a long history', async (
   const paragraph = 'Tell me about the work behind this portfolio, in as much detail as you can. ';
   for (let i = 0; i < 6; i++) await ask(page, `${paragraph}${i}`);
 
-  await page.getByRole('button', { name: 'Talk to my agent', exact: true }).click();
+  await page.getByRole('button', { name: 'Use voice mode' }).click();
   await expect(page.locator('.voice-divider-label')).toContainText('Voice mode on');
   await expect.poll(() => api.stt !== null).toBe(true);
 

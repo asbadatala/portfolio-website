@@ -43,7 +43,6 @@ const getSessionId = () => sessionId;
 const panel = byId('panel');
 const input = /** @type {HTMLInputElement} */ (byId('chat-input'));
 const talkBtn = /** @type {HTMLButtonElement} */ (byId('talk-btn'));
-const micBtn = /** @type {HTMLButtonElement} */ (byId('mic-btn'));
 const rateLimitBadge = byId('rate-limit-badge');
 
 const store = createStore(reducer);
@@ -120,7 +119,7 @@ let callTimer;
 function startCallTimer() {
   const startedAt = Date.now();
   const tick = () => {
-    voiceStatus.textContent = `Voice call · ${formatCallTime(Date.now() - startedAt)}`;
+    voiceStatus.textContent = formatCallTime(Date.now() - startedAt);
   };
   tick();
   clearInterval(callTimer);
@@ -130,7 +129,7 @@ function startCallTimer() {
 function stopCallTimer() {
   clearInterval(callTimer);
   callTimer = undefined;
-  voiceStatus.textContent = 'Voice call · 00:00';
+  voiceStatus.textContent = '';
 }
 
 /**
@@ -148,18 +147,27 @@ const voiceGreeting = createDelayedGreeting();
 let voiceGreetingShown = false;
 let callGeneration = 0;
 
-// The call box says in words what its waveform shows.
+// The call bar says in words what its waveform shows. The waveform is active once the call has
+// connected; until then the bar covers the wait, the browser's own microphone popup included.
+const callBar = byId('call-bar');
 const waveform = byId('voice-waveform');
 const callLabel = byId('call-label');
+const endCallBtn = byId('end-call-btn');
 new MutationObserver(() => {
   const { classList } = waveform;
-  callLabel.textContent = classList.contains('muted')
-    ? 'You’re muted'
-    : classList.contains('processing')
-      ? 'Thinking'
-      : classList.contains('speaking')
-        ? 'Speaking'
-        : 'Listening';
+  const connected = classList.contains('active');
+  callBar.toggleAttribute('data-connected', connected);
+  endCallBtn.textContent = connected ? 'End' : 'Cancel';
+  endCallBtn.setAttribute('aria-label', connected ? 'End call' : 'Cancel call');
+  callLabel.textContent = !connected
+    ? 'Connecting'
+    : classList.contains('muted')
+      ? 'You’re muted'
+      : classList.contains('processing')
+        ? 'Thinking'
+        : classList.contains('speaking')
+          ? 'Speaking'
+          : 'Listening';
 }).observe(waveform, { attributes: true, attributeFilter: ['class'] });
 
 const voice = createVoice({
@@ -400,7 +408,6 @@ store.subscribe((state, previous) => {
     const inCall = state.mode === 'voice';
     panel.dataset.mode = state.mode;
     talkBtn.setAttribute('aria-disabled', String(inCall));
-    micBtn.setAttribute('aria-disabled', String(inCall));
   }
   if (state.overlay !== previous.overlay) {
     deskEl.dataset.overlay = state.overlay.kind;
@@ -423,9 +430,11 @@ function startVoice() {
 }
 
 talkBtn.addEventListener('click', startVoice);
-micBtn.addEventListener('click', startVoice);
-byId('end-call-btn').addEventListener('click', () => runUiClick('end_voice', {}));
-byId('type-instead').addEventListener('click', () => runUiClick('end_voice', {}));
+endCallBtn.addEventListener('click', (e) => {
+  // Cancel appears where the voice button was, so a double-click there would start and drop a call.
+  if (e.detail > 1) return;
+  runUiClick('end_voice', {});
+});
 byId('all-commands').addEventListener('click', () => slash.openAll());
 
 // The desk nav runs the same registry actions as /resume, /work and the link

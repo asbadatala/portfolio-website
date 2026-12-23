@@ -124,20 +124,15 @@
   <aside class="panel" id="panel" aria-label="Chat with Ankit's agent" data-sheet="collapsed" data-mode="text">
     <button class="sheet-grip" id="sheet-grip" type="button" aria-controls="panel" aria-expanded="false" aria-label="Expand chat"></button>
 
-    <header class="panel-header">
-      <button class="talk-bar" id="talk-btn" type="button">
-        <span>Talk to my agent</span>
-        <svg width="130" height="40" viewBox="0 0 130 40" fill="currentColor" aria-hidden="true"><rect x="0" y="15" width="4" height="10" rx="2" /><rect x="10" y="9" width="4" height="22" rx="2" /><rect x="20" y="3" width="4" height="34" rx="2" /><rect x="30" y="11" width="4" height="18" rx="2" /><rect x="40" y="6" width="4" height="28" rx="2" /><rect x="50" y="14" width="4" height="12" rx="2" /><rect x="60" y="10" width="4" height="20" rx="2" /><rect x="70" y="2" width="4" height="36" rx="2" /><rect x="80" y="8" width="4" height="24" rx="2" /><rect x="90" y="13" width="4" height="14" rx="2" /><rect x="100" y="5" width="4" height="30" rx="2" /><rect x="110" y="12" width="4" height="16" rx="2" /><rect x="120" y="16" width="4" height="8" rx="2" /></svg>
-        <span class="rate-limit-badge" id="rate-limit-badge" hidden>!</span>
-      </button>
-    </header>
-
     <div class="messages" id="chat-messages">
       <div class="bubble bubble-agent">
         Hi! I’m Ankit’s agent. Ankit is a Senior AI Engineer, and he built me to answer questions about his portfolio or résumé.
       </div>
       <div class="bubble bubble-agent">
         I can control the site too. Try saying “Show his résumé and summarize it” or “Open Living DC’s GitHub repo.”
+      </div>
+      <div class="bubble bubble-agent">
+        Want to talk instead? Press the green button.
       </div>
     </div>
 
@@ -171,12 +166,6 @@
       <form class="chat-form" id="chat-form">
         <label class="sr-only" for="chat-input">Message Ankit's agent</label>
         <input class="chat-input" id="chat-input" type="text" placeholder="Ask anything, or type / for commands" maxlength="1000" autocomplete="off" required />
-        <button class="icon-btn mic-btn" id="mic-btn" type="button" aria-label="Talk to the agent by voice">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="9" y="2.5" width="6" height="12" rx="3" />
-            <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
-          </svg>
-        </button>
         <button class="send-btn" id="chat-send-btn" type="submit" aria-label="Send">
           <svg class="send-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
@@ -184,6 +173,12 @@
           <svg class="stop-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="display: none" aria-hidden="true">
             <rect x="4" y="4" width="16" height="16" rx="2" />
           </svg>
+        </button>
+        <!-- An empty box offers voice; typing swaps this for Send (home.css). -->
+        <button class="voice-btn has-tip" id="talk-btn" type="button" aria-label="Use voice mode">
+          <svg width="20" height="18" viewBox="0 0 20 18" fill="currentColor" aria-hidden="true"><rect x="0" y="6" width="2.6" height="6" rx="1.3" /><rect x="5.8" y="1" width="2.6" height="16" rx="1.3" /><rect x="11.6" y="3.5" width="2.6" height="11" rx="1.3" /><rect x="17.4" y="6.5" width="2.6" height="5" rx="1.3" /></svg>
+          <span class="tip" aria-hidden="true">Use voice mode</span>
+          <span class="rate-limit-badge" id="rate-limit-badge" hidden>!</span>
         </button>
       </form>
 
@@ -203,18 +198,12 @@
         <ul class="say-chips" id="say-chips" aria-labelledby="say-label"></ul>
       </div>
 
-      <div class="call-card">
-        <div class="call-head">
-          <div>
-            <p class="call-label" id="call-label">Listening</p>
-            <p class="voice-status" id="voice-status">Voice call · 00:00</p>
-          </div>
-          <div class="voice-waveform waveform-bars" id="voice-waveform" aria-hidden="true">
-            <span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span>
-          </div>
+      <div class="call-bar" id="call-bar">
+        <div class="voice-waveform waveform-bars" id="voice-waveform" aria-hidden="true">
+          <span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span>
         </div>
-        <div class="call-controls">
-        <button class="call-btn mute-btn" id="mute-btn" type="button" aria-label="Mute microphone" aria-pressed="false">
+        <p class="call-label"><span id="call-label">Connecting</span> <span class="call-time" id="voice-status"></span></p>
+        <button class="mute-btn has-tip" id="mute-btn" type="button" aria-label="Mute microphone" aria-pressed="false">
           <svg class="mic-on-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="9" y="2.5" width="6" height="12" rx="3" />
             <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
@@ -223,11 +212,9 @@
             <path d="M3 3l18 18M9 9v2.5a3 3 0 0 0 5.1 2.1M15 9.3V5.5a3 3 0 0 0-5.9-.8" />
             <path d="M17 16.9A6.5 6.5 0 0 1 5.5 11m13 0c0 .8-.1 1.5-.4 2.2M12 17.5V21" />
           </svg>
-          <span class="mute-label"></span>
+          <span class="tip mute-label" aria-hidden="true"></span>
         </button>
-        <button class="call-btn" id="type-instead" type="button">Type instead</button>
-        <button class="call-btn end-call-btn" id="end-call-btn" type="button">End call</button>
-        </div>
+        <button class="end-call-btn" id="end-call-btn" type="button" aria-label="Cancel call">Cancel</button>
       </div>
 
       <p class="panel-footer">

@@ -2,6 +2,10 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-23: voice moves into the message box
+
+The "Talk to my agent" banner took the best spot in the chat, so it goes. Voice is a green circle with a waveform inside the message box, "Use voice mode" on hover, and Send takes its place once there is text. While the call connects the bar says Connecting, not "Allow your microphone", because the browser already asks. The greeting gains one line so people notice voice is there.
+
 ## 2026-12-23: PR 46 review — width, hover, fewer buttons
 
 The résumé looked thin and the projects grid stopped at three columns on a wide screen, so both now use the space they have. No project is green by default; a card turns green on hover. Back to desk is gone, because clicking the name already goes home. The LinkedIn popup's close button is round like every other button, and its link on the card says LinkedIn instead of Post.

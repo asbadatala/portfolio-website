@@ -65,7 +65,7 @@ test('voice controls and the mobile sheet meet 44px', async ({ page }) => {
   const api = await installMocks(page);
   await page.setViewportSize({ width: 1440, height: 810 });
   await openHome(page);
-  await page.getByRole('button', { name: 'Talk to my agent', exact: true }).click();
+  await page.getByRole('button', { name: 'Use voice mode' }).click();
   await expect(page.locator('.voice-divider-label')).toContainText('Voice mode on');
   await expect.poll(() => api.stt !== null).toBe(true);
   expect(await hitOffenders(page)).toEqual([]);

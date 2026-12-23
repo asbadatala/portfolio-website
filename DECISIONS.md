@@ -237,3 +237,5 @@ Measured on 2026-12-01 through a temporary, preview-only endpoint on a throwaway
 - **The name is the only way home in the nav (PR 46).** Back to desk repeated what the "Ankit" button does. Esc still closes an overlay, and phones keep the home icon.
 - **A wide résumé becomes two columns rather than longer lines (PR 46).** One column across an ultrawide stage would run past 150 characters a line. The section order in the page is unchanged, so screen readers and phones read it as before.
 - **Cards have a 350px minimum (PR 46).** Four across a laptop left them tight, with Living DC's five links on two lines. At 350px the links fit on one line, and the grid drops a column rather than going under it.
+- **Voice and Send share one button (2026-12-23).** The swap is CSS (`:placeholder-shown`), so nothing can fall out of step with the text. Stop keeps the spot during a reply.
+- **A call cancelled before it connects stays cancelled (2026-12-23).** `start()` numbers each call. After every wait (microphone popup, token, socket) it checks that its number is still current. Before this, hanging up during the popup and then allowing the microphone left it on.
