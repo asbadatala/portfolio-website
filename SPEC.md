@@ -41,8 +41,9 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 
 ### Layout and look
 - **≥1024px:** the marble scene covers the whole window. The chat is a panel `clamp(400px, 28vw, 560px)` wide that floats 24px inside the right edge and never closes. The scene is placed so the chair and desk stay clear of the panel at every size.
-- **<1024px:** the desk is full screen and the chat is a bottom sheet, draggable between a collapsed input bar and full height. Overlays open full screen, below the quick-links pill.
+- **<1024px:** the desk is full screen and the chat is a bottom sheet, draggable between a collapsed input bar and full height. "Ankit" sits in the marble at the top left. Pages open between the quick-links pill and the chat bar, which stays usable; the open chat lowers itself when something opens. The input says "Ask anything", and the slash menu has no keyboard hints.
 - Navigation, top left: Résumé, Projects, GitHub, LinkedIn, Spotify, as words (icons for the last three on narrow windows, and a pill with a home icon below 1024px). With an overlay open, a small "Ankit" home button joins the row; clicking it, or Esc, goes back to the desk. The open page's tab is filled green; Projects stays filled on a blog post.
+- The résumé and the grid fade out as they scroll under the nav, at every width.
 - Opening a page from the desk (1024px and up): the big "Ankit" shrinks into its place in the nav while the page slides up from the bottom, in 600ms, and the tabs move over. Going back reverses it. Page to page is a crossfade. Below 1024px only the page slides. Reduced motion switches at once.
 - Tokens: ink `#2A2620`, green `#424733` (voice button, call bar, open tab, project card under the pointer), floor `#E6DCCB`, panel `#F6F0E5`, card `#FFFCF6`, sand `#E2D8C7`, border `#CFC2AC`, muted `#6B5E4A`. No orange. Fonts: Manrope 500/600/700, JetBrains Mono for the slash commands.
 - Shapes: things you click are fully rounded; things that hold content are 20px rectangles. The slash-menu rows are the one exception.

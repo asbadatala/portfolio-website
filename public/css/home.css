@@ -228,14 +228,21 @@ button {
   transition: transform var(--slide), opacity 180ms ease;
 }
 
-.desk:not([data-overlay='none']) .desk-name {
-  visibility: hidden;
-}
-
 @media (min-width: 1024px) {
+  .desk:not([data-overlay='none']) .desk-name {
+    visibility: hidden;
+  }
+
   .overlay {
     top: 72px;
     right: var(--panel-space);
+  }
+
+  /* These two scroll as a whole, so they start a little higher and fade out as they reach the tabs. */
+  .overlay:not(.reader-overlay) {
+    top: 60px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 4px, #000 20px);
+    mask-image: linear-gradient(to bottom, transparent 4px, #000 20px);
   }
 }
 
@@ -334,7 +341,7 @@ button {
 /* ---------- Résumé: a blog-style reading card ---------- */
 
 .resume-sheet {
-  --sheet-top: 8px;
+  --sheet-top: 20px;
   --sheet-pad: 48px;
   width: calc(100% - 80px);
   max-width: 980px;
@@ -571,7 +578,7 @@ button {
 /* ---------- Projects ---------- */
 
 .projects-board {
-  --board-top: 16px;
+  --board-top: 28px;
   --board-x: 48px;
   padding: var(--board-top) 24px 40px var(--board-x);
   transform: translateY(8px);
@@ -1867,8 +1874,14 @@ html.video-lightbox-locked {
 /* ---------- Below 1024px: full-screen desk and a bottom sheet ---------- */
 
 @media (max-width: 1023.98px) {
+  /* In the empty marble left of the monitor. Behind a page it blurs with the desk. */
   .desk-name {
-    display: none;
+    position: absolute;
+    top: calc(74px + env(safe-area-inset-top));
+    left: 22px;
+    margin: 0 0 0 -0.055em;
+    font: 700 min(15.2cqw, 100px) / 1 var(--font-display);
+    letter-spacing: -0.055em;
   }
 
   /* The desk is centred in the gap between the quick-links pill and the chat bar. The subject (chair back to desk
@@ -1983,13 +1996,20 @@ html.video-lightbox-locked {
     right: 16px;
   }
 
-  /* The résumé and the grid cover the chat. The reader stays beside it. */
-  .desk:not([data-overlay='none']):not([data-overlay='post']) {
-    z-index: 20;
+  /* Every page stops at the collapsed chat bar, so a question is always one tap away. */
+  .overlay {
+    bottom: var(--sheet-collapsed, 140px);
   }
 
-  .overlay.reader-overlay {
-    bottom: var(--sheet-collapsed, 140px);
+  /* What scrolls past the top fades out behind the pill instead of showing around it. */
+  .overlay:not(.reader-overlay) {
+    -webkit-mask-image: linear-gradient(to bottom, transparent calc(40px + env(safe-area-inset-top)), #000 calc(74px + env(safe-area-inset-top)));
+    mask-image: linear-gradient(to bottom, transparent calc(40px + env(safe-area-inset-top)), #000 calc(74px + env(safe-area-inset-top)));
+  }
+
+  /* Arrow keys and Esc are for keyboards. */
+  .slash-hint {
+    display: none;
   }
 
   .reader-frame {
@@ -2043,22 +2063,17 @@ html.video-lightbox-locked {
   }
 
   /* iOS Safari zooms the page into any focused field under 16px. The zoom
-     follows the field's own size, so the placeholder can stay at 14px and fit. */
+     follows the field's own size. */
   .chat-input {
     font-size: 16px;
-  }
-
-  .chat-input::placeholder {
-    font-size: 13px;
-    text-overflow: ellipsis;
   }
 
   .chat-form {
     padding-left: 14px;
   }
 
-  /* The pill stays over a full-screen overlay (its home icon closes it), so
-     both overlays start below it: 12px + 52px tall + a 10px gap. */
+  /* The pill stays over an open page (its home icon closes it), so
+     both pages start below it: 12px + 52px tall + a 10px gap. */
   .resume-sheet {
     --sheet-top: calc(74px + env(safe-area-inset-top));
     margin-bottom: calc(24px + env(safe-area-inset-bottom));

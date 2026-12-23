@@ -4,7 +4,6 @@ import { createChat, fallbackToRun, runTurn } from './chat.js';
 import { createDeskLoop } from './desk.js';
 import { createDeskHistory } from './desk-history.js';
 import { createNotice } from './notice.js';
-import { syncModality } from './overlays/modality.js';
 import { createProjectsOverlay } from './overlays/projects.js';
 import { createReader } from './overlays/reader.js';
 import { createVideoLightbox } from './overlays/video-lightbox.js';
@@ -62,11 +61,19 @@ const sheet = createSheet({
   composer: byId('composer'),
 });
 
+/** Returns the cursor to the message box, except on a phone with a page open, where focus would raise the chat over it. */
+function focusInput() {
+  if (window.matchMedia(SHEET_QUERY).matches && store.getState().overlay.kind !== 'none') return;
+  input.focus();
+}
+
 const videoLightbox = createVideoLightbox({ root: byId('video-lightbox') });
 
 const historyDesk = createDeskHistory({
   apply(landed) {
-    if (landed.desk === 'post' && landed.id) {
+    if (landed.desk === 'document') {
+      store.dispatch({ type: 'overlay/open', overlay: { kind: 'document', id: 'resume' } });
+    } else if (landed.desk === 'post' && landed.id) {
       store.dispatch({ type: 'overlay/open', overlay: { kind: 'post', id: landed.id } });
     } else if (landed.desk === 'grid') {
       store.dispatch({ type: 'overlay/open', overlay: { kind: 'projects', layout: 'grid' } });
@@ -102,6 +109,7 @@ const chat = createChat({
   },
   notify: notice.show,
   onSend: sheet.expand,
+  focusInput,
   getPortfolio: () => content,
 });
 
@@ -194,7 +202,7 @@ const voice = createVoice({
     voiceGreetingShown = false;
     store.dispatch({ type: 'mode/set', mode: 'text' });
     if (reason) notice.show(reason, 6000);
-    input.focus();
+    focusInput();
   },
 });
 
@@ -257,7 +265,14 @@ const actionEnv = {
   showChip: chat.addToolStep,
   preparePost: (href) => loadPost(href).then(() => {}),
 };
-const { runAction } = createActions(actionEnv);
+const actions = createActions(actionEnv);
+/** @type {typeof actions.runAction} */
+const runAction = async (name, args, options) => {
+  const result = await actions.runAction(name, args, options);
+  // Asked for what is already open behind the phone's chat: move the chat out of its way.
+  if (result.ok && result.status === 'already_open') sheet.collapse();
+  return result;
+};
 runUiClick = createUiClick({ runAction });
 
 handleUtterance = async (transcript, speaker, signal) => {
@@ -373,18 +388,12 @@ async function saySubtitle(id) {
 }
 
 const mobile = window.matchMedia(SHEET_QUERY);
-function syncOverlayModality() {
-  const kind = store.getState().overlay.kind;
-  // The reader stays beside the chat. Only the résumé and the grid take the screen.
-  syncModality({
-    fullScreen: mobile.matches,
-    overlayOpen: kind === 'document' || kind === 'projects',
-    panel,
-    overlays: [resumeRoot, projectsRoot],
-  });
+function syncPlaceholder() {
+  // A phone has room for the short version only, and "/" is a keyboard shortcut.
+  input.placeholder = mobile.matches ? 'Ask anything' : 'Ask anything, or type / for commands';
 }
-mobile.addEventListener('change', syncOverlayModality);
-syncOverlayModality();
+mobile.addEventListener('change', syncPlaceholder);
+syncPlaceholder();
 
 const navResume = /** @type {HTMLElement} */ (deskEl.querySelector('[data-nav-action="open_document"]'));
 const navProjects = /** @type {HTMLElement} */ (deskEl.querySelector('[data-nav-action="show_projects"]'));
@@ -426,10 +435,12 @@ store.subscribe((state, previous) => {
     const next = suggestionsFor(state);
     suggestions.show(next);
     say.show(next);
-    syncOverlayModality();
   }
   if (state.overlay !== previous.overlay || state.focusedProject !== previous.focusedProject) {
     historyDesk.follow(state, previous);
+    // On a phone the open chat covers the desk, so it steps aside for what was just opened or pointed out.
+    const opened = state.overlay !== previous.overlay && state.overlay.kind !== 'none';
+    if (opened || (state.focusedProject && state.focusedProject !== previous.focusedProject)) sheet.collapse();
   }
 });
 

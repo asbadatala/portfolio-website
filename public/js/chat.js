@@ -272,6 +272,7 @@ const CHECK_ICON =
  * @property {(target: string) => string} describeLink  e.g. "LinkedIn" for `linkedin`
  * @property {(target: string) => void} [recordLinkClick]  Queues a quiet event when the visitor opens an offered link
  * @property {(message: string, durationMs?: number) => void} notify
+ * @property {() => void} focusInput  Returns the cursor to the message box after a turn
  * @property {() => void} [onSend]  Called when the visitor sends a message
  * @property {() => any} [getPortfolio]  The loaded content file, for the reply-link allowlist
  */
@@ -293,6 +294,7 @@ export function createChat({
   recordLinkClick,
   notify,
   onSend,
+  focusInput,
   getPortfolio,
 }) {
   let linkOfferTurn = createLinkOfferTurn();
@@ -621,7 +623,7 @@ export function createChat({
       const reply = /** @type {HTMLElement | null} */ (streamingBubble)?.textContent?.trim();
       if (reply) announce(reply);
       abortController = null;
-      input.focus();
+      focusInput();
       // After the input takes focus, so an overlay the fallback opens can move focus into itself.
       const toRun = fallbackToRun(fallback, turn);
       if (toRun) {

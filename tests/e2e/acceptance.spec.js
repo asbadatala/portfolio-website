@@ -757,7 +757,7 @@ test('the name shrinks into the nav as a page slides up, and grows back on the w
   await release();
   await expect(name).toBeHidden();
   await expect(home.locator('.desk-nav-label')).toHaveCSS('opacity', '1');
-  await expect.poll(async () => (await boxOf(overlay)).y).toBe(72);
+  await expect.poll(async () => (await boxOf(overlay)).y).toBe(60);
 
   // With reduced motion it simply switches.
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -885,7 +885,101 @@ test('mute, end call and the footer stay on screen with a long history', async (
   expect(hit).toContain('AI can make mistakes');
 });
 
-test('below 1024px the chat is a bottom sheet and overlays are full screen', async ({ page }) => {
+test('on a phone the message box stays under every page, and the chat makes way for what it opens', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await installMocks(page);
+  await openHome(page);
+  const panel = page.locator('#panel');
+  const input = page.locator('#chat-input');
+  const resume = page.locator('#resume-overlay');
+  const grip = page.locator('#sheet-grip');
+  await expect(page.locator('.desk-name')).toBeVisible();
+  await expect(input).toHaveAttribute('placeholder', 'Ask anything');
+
+  for (const [button, overlay] of [['Résumé', '#resume-overlay'], ['Projects', '#projects-overlay']]) {
+    await page.locator('#desk-nav').getByRole('button', { name: button }).click();
+    await expect(page.locator(overlay)).toHaveAttribute('data-open', '');
+    await expect(panel).toHaveAttribute('data-sheet', 'collapsed');
+    const bar = await boxOf(panel);
+    await expect.poll(async () => {
+      const box = await boxOf(page.locator(overlay));
+      return Math.round(box.y + box.height);
+    }).toBe(Math.round(bar.y));
+    // A tap in the box reaches it, not the page.
+    const hit = await input.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
+    });
+    expect(hit).toBe(true);
+  }
+  await page.locator('#desk-nav').getByRole('button', { name: 'Ankit: home' }).click();
+  await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
+  await page.waitForTimeout(300);
+
+  // Asking for the résumé from the open chat brings it up, with the chat out of the way when the reply is done.
+  await grip.click();
+  await expect(panel).toHaveAttribute('data-sheet', 'full');
+  await input.fill('open your résumé');
+  await page.locator('#chat-send-btn').click();
+  await expect(resume).toHaveAttribute('data-open', '');
+  await expect(panel).toHaveAttribute('data-sheet', 'collapsed');
+  await page.waitForTimeout(900);
+  await expect(panel).toHaveAttribute('data-sheet', 'collapsed');
+  await expect(resume).toHaveAttribute('data-open', '');
+
+  // Up for a question, down again: the résumé is still there.
+  await grip.click();
+  await expect(panel).toHaveAttribute('data-sheet', 'full');
+  await grip.click();
+  await expect(panel).toHaveAttribute('data-sheet', 'collapsed');
+  await page.waitForTimeout(600);
+  await expect(resume).toHaveAttribute('data-open', '');
+
+  // Asking again for the page that is already open still shows it.
+  await grip.click();
+  await expect(panel).toHaveAttribute('data-sheet', 'full');
+  await input.fill('/resume');
+  await page.locator('#chat-send-btn').click();
+  await expect(panel).toHaveAttribute('data-sheet', 'collapsed');
+  await page.waitForTimeout(600);
+  await expect(resume).toHaveAttribute('data-open', '');
+
+  // Back lowers the chat first, and leaves the page alone.
+  await grip.click();
+  await expect(panel).toHaveAttribute('data-sheet', 'full');
+  await page.goBack();
+  await expect(panel).toHaveAttribute('data-sheet', 'collapsed');
+  await expect(resume).toHaveAttribute('data-open', '');
+
+  // Résumé, then projects, then home: the chat no longer brings the résumé back.
+  await page.locator('#desk-nav').getByRole('button', { name: 'Projects' }).click();
+  await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+  await page.locator('#desk-nav').getByRole('button', { name: 'Ankit: home' }).click();
+  await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
+  await page.waitForTimeout(400);
+  await grip.click();
+  await expect(panel).toHaveAttribute('data-sheet', 'full');
+  await grip.click();
+  await expect(panel).toHaveAttribute('data-sheet', 'collapsed');
+  await page.waitForTimeout(600);
+  await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
+  expect(new URL(page.url()).search).toBe('');
+
+  // The same from a shared link.
+  await page.goto('/?view=resume');
+  await expect(resume).toHaveAttribute('data-open', '');
+  await grip.click();
+  await expect(panel).toHaveAttribute('data-sheet', 'full');
+  await grip.click();
+  await page.waitForTimeout(900);
+  await expect(resume).toHaveAttribute('data-open', '');
+
+  await input.fill('/');
+  await expect(page.locator('#slash-menu')).toBeVisible();
+  await expect(page.locator('#slash-hint')).toBeHidden();
+});
+
+test('below 1024px the chat is a bottom sheet and pages open above it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installMocks(page);
   await openHome(page);
@@ -976,13 +1070,13 @@ test('below 1024px the chat is a bottom sheet and overlays are full screen', asy
   await expect.poll(() => page.locator('#resume-overlay').evaluate((el) => el.scrollTop)).toBeGreaterThan(300);
   const resume = await page.locator('#resume-overlay').boundingBox();
   expect(resume?.width ?? 0).toBeGreaterThan(380);
-  expect(resume?.height ?? 0).toBeGreaterThan(800);
+  expect(resume?.height ?? 0).toBeCloseTo(sheet.y, 0);
 
   await page.goto('/?view=projects');
   await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
   const grid = await page.locator('#projects-overlay').boundingBox();
   expect(grid?.width ?? 0).toBeGreaterThan(380);
-  expect(grid?.height ?? 0).toBeGreaterThan(800);
+  expect(grid?.height ?? 0).toBeCloseTo(sheet.y, 0);
 });
 
 test('the keyboard reaches the input, runs a slash command, and closes the overlay', async ({ page }) => {
