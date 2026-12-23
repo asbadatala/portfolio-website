@@ -2,6 +2,10 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-23: PR 46 review — width, hover, fewer buttons
+
+The résumé looked thin and the projects grid stopped at three columns on a wide screen, so both now use the space they have. No project is green by default; a card turns green on hover. Back to desk is gone, because clicking the name already goes home. The LinkedIn popup's close button is round like every other button, and its link on the card says LinkedIn instead of Post.
+
 ## 2026-12-23: full-page desk redesign
 
 Reviewed as mockups first. Ankit's calls: no orange, and no employer branding. The desk fills the page and the chat is always open. Résumé, projects and blog open over the whole page, not beside the desk. The open tab is highlighted, so the Projects title goes, and Projects stays highlighted on a blog post. Back to desk is the one way back, so no Put it back. Nothing on the desk moves during a call. "Talk to my agent" is a slim bar on every screen. Buttons share one shape.

@@ -234,3 +234,5 @@ Measured on 2026-12-01 through a temporary, preview-only endpoint on a throwaway
 - **The nav carries the state.** `syncNav()` in `main.js` sets `aria-current` on the open tab. This also replaces centring the pill on the desk, since the nav is now left-aligned to the page.
 - **Tool steps read as words first.** "Opened the résumé" comes before the call, which stays visible to show it's a real tool call. Closing things and starting or ending a call by click show no step; they still queue quiet events for the agent.
 - **"Ankit's agent" speaks about him in the third person,** in text and voice, so suggestions say "Ankit's résumé" rather than "your résumé".
+- **The name is the only way home in the nav (PR 46).** Back to desk repeated what the "Ankit" button does. Esc still closes an overlay, and phones keep the home icon.
+- **A wide résumé becomes two columns rather than longer lines (PR 46).** One column across an ultrawide stage would run past 150 characters a line. The section order in the page is unchanged, so screen readers and phones read it as before.

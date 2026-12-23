@@ -16,7 +16,7 @@
   --chip: #e9dfce;
   --sand: #e2d8c7;
   --paper: #fffcf6;
-  /* The sweater green: the call button, the open tab and the featured project. */
+  /* The sweater green: the call button, the open tab and the project card under the pointer. */
   --green: #424733;
   --green-hover: #363a29;
   --green-soft: #d9d3b8;
@@ -224,8 +224,7 @@ button {
 }
 
 .desk-nav-text,
-.desk-nav-icon,
-.desk-close {
+.desk-nav-icon {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -282,8 +281,7 @@ button {
   }
 
   /* On the bare desk the name is already on the marble. */
-  .desk[data-overlay='none'] .desk-nav-home,
-  .desk[data-overlay='none'] .desk-close {
+  .desk[data-overlay='none'] .desk-nav-home {
     display: none;
   }
 
@@ -291,19 +289,6 @@ button {
     font-size: 19px;
     font-weight: 700;
     letter-spacing: -0.03em;
-  }
-
-  .desk-close {
-    gap: 8px;
-    margin-left: auto;
-    padding: 0 18px 0 14px;
-    border: 1px solid var(--border);
-    background: var(--panel);
-    font-size: 14px;
-  }
-
-  .desk-close:hover {
-    background: var(--chip);
   }
 }
 
@@ -320,19 +305,6 @@ button {
   .desk-nav-icon:not(.desk-nav-home) .desk-nav-label {
     display: none;
   }
-
-  .desk-close {
-    width: 44px;
-    padding: 0;
-  }
-
-  .desk-close span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
 }
 
 /* ---------- Résumé: a blog-style reading card ---------- */
@@ -340,8 +312,8 @@ button {
 .resume-sheet {
   --sheet-top: 8px;
   --sheet-pad: 48px;
-  max-width: 720px;
-  margin: var(--sheet-top) auto 32px;
+  max-width: 1480px;
+  margin: var(--sheet-top) 40px 32px;
   padding: 40px var(--sheet-pad) 48px;
   border-radius: var(--radius-card);
   background: var(--paper);
@@ -417,6 +389,47 @@ button {
 
 .resume-section + .resume-section {
   margin-top: 32px;
+}
+
+/* With room to spare, experience takes the main column and everything else sits beside it,
+   so the sheet fills the stage without the lines getting too long to read. */
+@container desk (min-width: 1120px) {
+  .resume-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    grid-template-rows: repeat(3, auto) 1fr;
+    column-gap: 56px;
+  }
+
+  .resume-section {
+    grid-column: 2;
+  }
+
+  .resume-section:first-child {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .resume-section:nth-child(2) {
+    margin-top: 0;
+  }
+}
+
+@container desk (min-width: 1500px) {
+  .resume-sheet {
+    --sheet-pad: 64px;
+    margin-inline: auto;
+    width: calc(100% - 80px);
+  }
+
+  .resume-body {
+    column-gap: 72px;
+    font-size: 16.5px;
+  }
+
+  .resume-role {
+    font-size: 17.5px;
+  }
 }
 
 .resume-label {
@@ -827,14 +840,15 @@ html.video-lightbox-locked {
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
-  color: #fdfbf7;
-  background: rgba(43, 38, 31, 0.72);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  background: var(--panel);
   cursor: pointer;
+  transition: background-color var(--motion);
 }
 
 .video-lightbox-close:hover {
-  background: rgba(43, 38, 31, 0.72);
+  background: var(--chip);
 }
 
 .video-lightbox-close:focus-visible {
@@ -865,7 +879,7 @@ html.video-lightbox-locked {
   grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   gap: 16px;
-  max-width: 1320px;
+  max-width: 2080px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -882,9 +896,10 @@ html.video-lightbox-locked {
   }
 }
 
+/* As many columns as fit. Four cards make one row on a laptop or wider, and any spare columns close up. */
 @container desk (min-width: 780px) {
   .projects-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   }
 }
 
@@ -938,12 +953,12 @@ html.video-lightbox-locked {
   border-radius: var(--radius-card);
   background: var(--card-warm);
   box-shadow: 0 18px 44px rgba(74, 63, 51, 0.12);
+  transition: background-color var(--motion), color var(--motion);
 }
 
-/* This site is the featured one: the visitor is looking at it. */
-.project-card[data-project='portfolio'] {
-  background: var(--green);
-  color: var(--panel);
+.project-status,
+.project-description {
+  transition: color var(--motion);
 }
 
 .project-card > :not(.project-art) {
@@ -996,16 +1011,37 @@ html.video-lightbox-locked {
   line-height: 22px;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
+  -webkit-line-clamp: 8;
   overflow: hidden;
 }
 
-.project-card[data-project='portfolio'] .project-status {
+/* Every card is cream until the pointer is on it, or the keyboard is on one of its links. */
+.project-card:has(:focus-visible) {
+  background: var(--green);
+  color: var(--panel);
+}
+
+.project-card:has(:focus-visible) .project-status {
   color: var(--green-soft);
 }
 
-.project-card[data-project='portfolio'] .project-description {
+.project-card:has(:focus-visible) .project-description {
   color: var(--sand);
+}
+
+@media (hover: hover) {
+  .project-card:hover {
+    background: var(--green);
+    color: var(--panel);
+  }
+
+  .project-card:hover .project-status {
+    color: var(--green-soft);
+  }
+
+  .project-card:hover .project-description {
+    color: var(--sand);
+  }
 }
 
 .project-pills {
@@ -1865,8 +1901,7 @@ html.video-lightbox-locked {
 /* ---------- Below 1024px: full-screen desk and a bottom sheet ---------- */
 
 @media (max-width: 1023.98px) {
-  .desk-name,
-  .desk-close {
+  .desk-name {
     display: none;
   }
 

@@ -130,13 +130,13 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
   await expect(nav).toBeVisible();
   await expect(page.locator('#chat-messages')).not.toContainText('You clicked');
 
-  // A post is part of its project, so Projects stays highlighted, and Back to desk clears it without a chip.
+  // A post is part of its project, so Projects stays highlighted, and Ankit's name clears it without a chip.
   await page.locator('[data-project="portfolio"] a[data-kind="blog"]').click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'post');
   await expect(projectsTab).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.tool-step').last()).toContainText('open_post(');
   const chips = await page.locator('.tool-step').count();
-  await nav.getByRole('button', { name: 'Back to desk', exact: true }).click();
+  await nav.getByRole('button', { name: 'Ankit: home' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
   await expect(projectsTab).not.toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.tool-step')).toHaveCount(chips);
@@ -224,7 +224,7 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   expect(await pills.count()).toBeGreaterThan(0);
   for (const pill of await pills.all()) {
     await expect(pill).toHaveAttribute('href', /^(?:https:\/\/|\/)/);
-    await expect(pill).toHaveText(/Visit|Demo|Post|Blog|Code/);
+    await expect(pill).toHaveText(/Visit|Demo|LinkedIn|Blog|Code/);
   }
   await expect(overlay.locator('.project-demo-chip')).toHaveCount(0);
   const portfolio = overlay.locator('[data-project="portfolio"]');
@@ -233,12 +233,12 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   await expect(overlay.locator('[data-project="living-dc"] ul.project-pills a.pill')).toHaveText([
     'Visit ↗',
     'Demo',
-    'Post',
+    'LinkedIn',
     'Blog',
     'Code ↗',
   ]);
-  await expect(overlay.locator('[data-project="portfolio"] a.pill', { hasText: 'Post' })).toHaveCount(0);
-  await expect(overlay.locator('[data-project="how-close"] a.pill', { hasText: 'Post' })).toHaveCount(0);
+  await expect(overlay.locator('[data-project="portfolio"] a.pill', { hasText: 'LinkedIn' })).toHaveCount(0);
+  await expect(overlay.locator('[data-project="how-close"] a.pill', { hasText: 'LinkedIn' })).toHaveCount(0);
   await expect(overlay.locator('[data-project="mobile-app"]')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Ankit: home' }).click();
@@ -305,7 +305,7 @@ for (const { width, height, chat } of demoLightboxViewports) {
       if (pillGroup === null) throw new Error('pill group missing');
       expect(pillGroup.listCount).toBe(1);
       expect(pillGroup.pillCount).toBe(5);
-      expect(pillGroup.labels).toEqual(['Visit ↗', 'Demo', 'Post', 'Blog', 'Code ↗']);
+      expect(pillGroup.labels).toEqual(['Visit ↗', 'Demo', 'LinkedIn', 'Blog', 'Code ↗']);
       expect(pillGroup.allInList).toBe(true);
       expect(pillGroup.overflow).toBe(false);
       if (pillGroup.rowGaps.length > 0) {
@@ -376,7 +376,7 @@ for (const { width, height } of lightboxLayoutViewports) {
       await page.keyboard.press('Enter');
       await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
 
-      const pillLabel = mode === 'demo' ? 'Demo' : 'Post';
+      const pillLabel = mode === 'demo' ? 'Demo' : 'LinkedIn';
       await page.locator('[data-project="living-dc"] a.pill', { hasText: pillLabel }).click();
       await expect(page.locator('#video-lightbox')).toHaveAttribute('data-open', '');
 
@@ -512,7 +512,7 @@ test('Living DC Post opens the shared lightbox with a lazy-loaded iframe', async
   await page.keyboard.press('Enter');
   await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
 
-  const postPill = page.locator('[data-project="living-dc"] a.pill', { hasText: 'Post' });
+  const postPill = page.locator('[data-project="living-dc"] a.pill', { hasText: 'LinkedIn' });
   const homeUrl = page.url();
 
   await expect(page.locator('.video-lightbox-embed')).not.toHaveAttribute('src');
@@ -543,6 +543,36 @@ test('Living DC Post opens the shared lightbox with a lazy-loaded iframe', async
   await expect(page.locator('#video-lightbox')).not.toHaveAttribute('data-open', '');
   await expect(embed).not.toHaveAttribute('src');
   await expect(postPill).toBeFocused();
+});
+
+test('cards look alike until the pointer is on one, and the grid and résumé use a wide window', async ({ page }) => {
+  await installMocks(page);
+  const cream = 'rgb(246, 240, 229)';
+  const green = 'rgb(66, 71, 51)';
+  await page.setViewportSize({ width: 2542, height: 1231 });
+  await page.goto('/?view=projects');
+  const cards = page.locator('.project-card');
+  await expect(cards.first()).toBeVisible();
+  await page.mouse.move(1500, 1200);
+  const count = await cards.count();
+  for (let i = 0; i < count; i++) await expect(cards.nth(i)).toHaveCSS('background-color', cream);
+  await cards.nth(1).hover();
+  await expect(cards.nth(1)).toHaveCSS('background-color', green);
+  await expect(cards.first()).toHaveCSS('background-color', cream);
+
+  // All the cards share one row that reaches across the stage.
+  const first = await boxOf(cards.first());
+  const last = await boxOf(cards.last());
+  const panel = await boxOf(page.locator('#panel'));
+  expect(last.y).toBe(first.y);
+  expect(panel.x - (last.x + last.width)).toBeLessThan(80);
+
+  await page.goto('/?view=resume');
+  await expect(page.locator('.resume-section').first()).toBeVisible();
+  const sheet = await boxOf(page.locator('.resume-sheet'));
+  expect(sheet.width).toBeGreaterThan(1400);
+  const sections = page.locator('.resume-section');
+  expect((await boxOf(sections.nth(1))).x).toBeGreaterThan((await boxOf(sections.first())).x + 600);
 });
 
 test('project cards align at phone and desktop widths', async ({ page }) => {

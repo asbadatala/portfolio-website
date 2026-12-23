@@ -506,7 +506,7 @@ fetch('/content/portfolio.json', { credentials: 'same-origin' })
           {
             kind: 'embed',
             src: href,
-            label: `${name} post`,
+            label: `${name} LinkedIn post`,
           },
           trigger,
         );
