@@ -747,6 +747,7 @@ test('the name shrinks into the nav as a page slides up, and grows back on the w
   await release();
   await expect.poll(async () => (await boxOf(name)).width).toBeCloseTo(full.width, 0);
   await expect(home).toBeHidden();
+  await expect(page.locator('.desk-role')).toBeHidden();
 
   // The big name ends exactly on the small one, which takes over.
   await clickAndHold('[data-nav-action="open_document"]', 599.9);
@@ -1042,7 +1043,7 @@ test('below 1024px the chat is a bottom sheet and pages open above it', async ({
   expect(new Set(gripOffsets).size).toBe(1);
   await expect.poll(async () => Math.round((await boxOf(panel)).height)).toBe(Math.round(sheet.height));
   expect(await page.evaluate(() => history.state?.sheet ?? null)).toBeNull();
-  // The name and the desk are one group, centred between the pill and the chat bar. The desk itself
+  // The name, the role and the desk are one group, centred between the pill and the chat bar. The desk itself
   // fills 15%-88% of the frame's height, and the name's letters 72% of its font size.
   const scene = await boxOf(page.locator('.desk-scene'));
   const name = await boxOf(page.locator('.desk-name'));
@@ -1051,7 +1052,10 @@ test('below 1024px the chat is a bottom sheet and pages open above it', async ({
   const below = sheet.y - (scene.y + 0.881 * scene.height);
   expect(Math.abs(above - below)).toBeLessThan(3);
   expect(above).toBeGreaterThan(20);
-  expect(scene.y + 0.147 * scene.height - letters.bottom).toBeCloseTo(28, 0);
+  const role = await boxOf(page.locator('.desk-role'));
+  await expect(page.locator('.desk-role')).toHaveText('Senior AI Engineer');
+  expect(role.y - letters.bottom).toBeCloseTo(14, 0);
+  expect(scene.y + 0.147 * scene.height - (role.y + role.height)).toBeCloseTo(28, 0);
   expect(name.x + name.width / 2).toBeCloseTo(195, 0);
   expect((0.77 - 0.381) * scene.width).toBeLessThan(390 * 0.7);
   // The subject (chair back to desk edge, 38%-77% of the frame's width) is
@@ -1062,6 +1066,8 @@ test('below 1024px the chat is a bottom sheet and pages open above it', async ({
 
   await page.goto('/?view=resume');
   await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
+  // Once it has finished sliding up.
+  await expect.poll(async () => (await boxOf(page.locator('#resume-overlay'))).y).toBe(0);
   // The home icon in the pill stays on screen over the résumé, and Download
   // PDF sits in the card's header, below the contact lines.
   const home = await boxOf(page.getByRole('button', { name: 'Ankit: home' }));

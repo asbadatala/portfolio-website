@@ -4,7 +4,7 @@ Ankit's answers and review feedback on the redesign, newest first. Decisions tha
 
 ## 2026-12-23: phone home screen, second pass
 
-The name read as an afterthought beside a desk that filled the screen. The desk is a quarter smaller, the name is about twice as big and centred over it, and the two are laid out as one group.
+The name read as an afterthought beside a desk that filled the screen. The desk is a quarter smaller, and the name is centred over it with "Senior AI Engineer" beneath, laid out as one group. A first try at twice the name's size competed with the desk; this one is a third smaller than that.
 
 ## 2026-12-23: phone and small laptop review
 
