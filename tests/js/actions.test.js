@@ -310,11 +310,19 @@ test('open_link opens the resolved URL', async () => {
   assert.deepEqual(log.opened, ['https://github.com/asbadatala/portfolio-website']);
 });
 
-test('a blocked tab reports needs_click with the URL to offer', async () => {
+test('agent open_link never calls window.open and always offers the link button', async () => {
   const { runAction, log } = setup({ openUrl: false });
   const result = await runAction('open_link', { target: 'linkedin' }, { source: 'llm' });
   assert.deepEqual(result, { ok: true, status: 'needs_click', url: content.profile.links.linkedin, latencyMs: 0 });
   assert.deepEqual(log.chips, ['open_link("linkedin") · 0ms']);
+  assert.deepEqual(log.opened, []);
+});
+
+test('a blocked click still reports needs_click when window.open fails', async () => {
+  const { runAction, log } = setup({ openUrl: false });
+  const result = await runAction('open_link', { target: 'linkedin' }, { source: 'click' });
+  assert.deepEqual(result, { ok: true, status: 'needs_click', url: content.profile.links.linkedin, latencyMs: 0 });
+  assert.deepEqual(log.opened, [content.profile.links.linkedin]);
 });
 
 test('download fetches the résumé PDF', async () => {

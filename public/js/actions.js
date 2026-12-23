@@ -34,7 +34,7 @@
 /**
  * @typedef {object} ActionEntry
  * @property {(content: Content | null) => Record<string, string[]>} params  Allowed values per argument
- * @property {(args: Args, env: ActionEnv) => Promise<RunOutcome>} run
+ * @property {(args: Args, env: ActionEnv, source: Source) => Promise<RunOutcome>} run
  */
 /**
  * @typedef {{ok: true, status: string, latencyMs: number, url?: string}
@@ -217,9 +217,10 @@ export const registry = {
 
   open_link: {
     params: (content) => ({ target: linkTargets(content) }),
-    async run({ target }, { getContent, openUrl }) {
+    async run({ target }, { getContent, openUrl }, source) {
       const url = /** @type {string} */ (resolveLink(/** @type {Content} */ (getContent()), target));
-      // Outside a click the browser may block the tab; the caller then offers the link to click.
+      // After async chat the browser blocks window.open; the visitor opens the link from its bubble.
+      if (source === 'llm' || source === 'fallback') return { status: 'needs_click', url };
       return { status: openUrl(url) ? 'opened' : 'needs_click', url };
     },
   },
@@ -295,7 +296,7 @@ export function createActions(env) {
     /** @type {RunOutcome} */
     let outcome;
     try {
-      outcome = await entry.run(valid, env);
+      outcome = await entry.run(valid, env, source);
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }

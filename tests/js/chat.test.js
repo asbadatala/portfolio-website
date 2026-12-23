@@ -2,12 +2,32 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { fallbackToRun, friendlyError, MAX_TOOL_ROUNDS, replyLinkAllow, replyLinkAllowed, runTurn, toolResult, uiStateForServer } from '../../public/js/chat.js';
+import {
+  createLinkOfferTurn,
+  fallbackToRun,
+  friendlyError,
+  MAX_TOOL_ROUNDS,
+  replyLinkAllow,
+  replyLinkAllowed,
+  runTurn,
+  toolResult,
+  uiStateForServer,
+} from '../../public/js/chat.js';
 import { initialState } from '../../public/js/store.js';
 
 /** @typedef {import('../../public/js/store.js').UiState} UiState */
 /** @typedef {import('../../public/js/chat.js').ToolCall} ToolCall */
 /** @typedef {import('../../public/js/actions.js').ActionResult} ActionResult */
+
+test('link offer dedupe is per assistant turn, not for the whole session', () => {
+  const first = createLinkOfferTurn();
+  assert.equal(first.tryOffer('github'), true);
+  assert.equal(first.tryOffer('github'), false);
+  assert.equal(first.tryOffer('linkedin'), true);
+
+  const second = createLinkOfferTurn();
+  assert.equal(second.tryOffer('github'), true);
+});
 
 test('every transient failure offers a retry; an over-long message does not', () => {
   for (const kind of /** @type {const} */ (['server', 'offline', 'timeout', 'rate-limit'])) {

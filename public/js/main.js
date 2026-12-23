@@ -95,7 +95,12 @@ const chat = createChat({
   runTool: (call) => runAction(call.name, call.arguments, { source: 'llm' }),
   runFallback: ({ action, args }) => runAction(action, args, { source: 'fallback' }),
   describeLink: (target) => (content ? linkName(content, target) : target),
-  openLink: (target) => runUiClick('open_link', { target }),
+  recordLinkClick: (target) => {
+    store.dispatch({
+      type: 'events/push',
+      event: { source: 'click', action: 'open_link', args: { target } },
+    });
+  },
   notify: notice.show,
   onSend: sheet.expand,
   getPortfolio: () => content,
@@ -240,6 +245,7 @@ runUiClick = createUiClick({
 });
 
 handleUtterance = async (transcript, speaker, signal) => {
+  chat.beginLinkOfferTurn();
   chat.showInterim('');
   chat.addMessage(transcript, true);
   let failed = false;

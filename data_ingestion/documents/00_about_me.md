@@ -24,9 +24,9 @@ The knowledge base lists only this undergraduate degree. If a visitor asks about
 
 Python, TypeScript, SQL, Java.
 
-## Patents
+## Patent Pending
 
-U.S. Patent Application No. 19/561,107: a sketch-to-dashboard computer vision system combining multimodal LLMs and object detection models. Ankit is an inventor.
+U.S. Patent Application No. 19/561,107 (patent pending): a sketch-to-dashboard computer vision system combining multimodal LLMs and object detection models. Ankit is an inventor.
 
 ## Certifications
 
