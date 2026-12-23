@@ -1116,7 +1116,9 @@ test('the résumé header leads with the email, and the Projects heading opens t
   const header = page.locator('.resume-links a');
   await expect(header.first()).toHaveText('ankitbadatala2019@gmail.com');
   await expect(header.first()).toHaveAttribute('href', 'mailto:ankitbadatala2019@gmail.com');
-  await expect(page.locator('.resume-links')).not.toContainText('ankitsdesk.vercel.app');
+  // Email and phone only; LinkedIn and GitHub are in the nav.
+  await expect(header).toHaveCount(2);
+  await expect(page.locator('.resume-links')).not.toContainText(/linkedin|github|vercel/i);
   await expect(page.locator('.resume-body')).toContainText('specialization in Machine Learning');
   await expect(page.locator('.resume-body')).not.toContainText('Intern');
 

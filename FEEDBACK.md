@@ -2,6 +2,10 @@
 
 Ankit's answers and review feedback on the redesign, newest first. Decisions that follow from them are in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-23: résumé header
+
+No LinkedIn or GitHub link on the rendered résumé. This also settles the contact line that wrapped on a small laptop.
+
 ## 2026-12-23: phone home screen, second pass
 
 The name read as an afterthought beside a desk that filled the screen. The desk is a quarter smaller, and the name is centred over it with "Senior AI Engineer" beneath, laid out as one group. A first try at twice the name's size competed with the desk; this one is a third smaller than that.
