@@ -6,7 +6,8 @@ The site's loop, about three hours on an M-series Mac:
   blender -b -P render/desk/animate.py -- --width 3840 --samples 32 --hair 512 --out FRAMES_DIR
   (blend, as above)
   ffmpeg -framerate 24 -i FRAMES_DIR/final/%04d.png -vf scale=out_color_matrix=bt709:out_range=tv -c:v libx264 -preset slow \\
-    -crf 19 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart -an typing.mp4
+    -crf 19 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc iec61966-2-1 -movflags +faststart -an typing.mp4
+The sRGB transfer tag matters: tagged bt709, Macs play it lighter than the still it sits on.
 """
 import sys
 from pathlib import Path

@@ -228,7 +228,7 @@ Measured on 2026-12-01 through a temporary, preview-only endpoint on a throwaway
 
 ## Full-page desk (2026-12-23)
 
-- **One still image instead of the videos.** The new scene is a Blender render, extended to 2587×1080 units with mirrored marble so it covers ultrawide windows. The desk stays still during a call, so `desk.js`, the call rings and the poster stack are gone. The old video files are still in `public/objects`, unused by the homepage.
+- **One still image, with a typing loop over it, instead of the old videos.** The new scene is a Blender render, extended to 2587×1080 units with mirrored marble so it covers ultrawide windows. The still is the loop's first frame, so playback starts without a jump. `desk.js` pauses the loop during a call and behind overlays, so nothing on the desk moves then; the call clips, call rings and poster stack are gone. The loop is built by `render/desk/animate.py`. The old video files are still in `public/objects`, unused by the homepage.
 - **The scene is placed by the free space, not the window.** `--stage` is what the chat panel leaves. The scene is sized to cover the window and shifted so the chair back (732 units) and desk edge (1478) stay inside the stage. The acceptance test checks this from 1024px to 3840px.
 - **One veil, many overlays.** `.desk-veil` blurs the desk for every overlay, so moving between résumé, projects and a post doesn't flash the desk. This replaces the per-overlay blur and scrims.
 - **The nav carries the state.** `syncNav()` in `main.js` sets `aria-current` on the open tab. This also replaces centring the pill on the desk, since the nav is now left-aligned to the page.

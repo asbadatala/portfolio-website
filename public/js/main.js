@@ -1,6 +1,7 @@
 import { blogSlugs, createActions, createUiClick, linkName } from './actions.js';
 import { loadPost } from './blog-extract.js';
 import { createChat, fallbackToRun, runTurn } from './chat.js';
+import { createDeskLoop } from './desk.js';
 import { createDeskHistory } from './desk-history.js';
 import { createNotice } from './notice.js';
 import { syncModality } from './overlays/modality.js';
@@ -413,6 +414,8 @@ store.subscribe((state, previous) => {
     historyDesk.follow(state, previous);
   }
 });
+
+createDeskLoop({ video: /** @type {HTMLVideoElement} */ (byId('desk-loop')), store });
 
 function startVoice() {
   if (store.getState().mode === 'voice') return;

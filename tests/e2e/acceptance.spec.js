@@ -596,6 +596,40 @@ test('clicking a project pill, then “tell me more about this one”, is about 
   expect(turn?.ui_state).toMatchObject({ overlay: 'projects', mode: 'text' });
 });
 
+/** @param {import('@playwright/test').Page} page */
+const loopPaused = (page) => page.locator('#desk-loop').evaluate((el) => /** @type {HTMLVideoElement} */ (el).paused);
+
+test('he types on the bare desk, and stops for an overlay, a call and reduced motion', async ({ page }) => {
+  await installMocks(page);
+  for (const [width, file] of /** @type {const} */ ([[1440, 'typing.mp4'], [390, 'typing-mobile.mp4']])) {
+    await page.setViewportSize({ width, height: 844 });
+    await openHome(page);
+    const loop = page.locator('#desk-loop');
+    await expect(loop).toHaveAttribute('src', `/objects/desk/${file}`);
+    await expect.poll(() => loop.evaluate((el) => /** @type {HTMLVideoElement} */ (el).currentTime)).toBeGreaterThan(0);
+    // The video sits exactly on the render in the still: all of it on a phone, the left 1920 of 2587 units on desktop.
+    const [scene, video] = [await boxOf(page.locator('.desk-scene')), await boxOf(loop)];
+    expect(video.x).toBeCloseTo(scene.x, 0);
+    expect(video.height).toBeCloseTo(scene.height, 0);
+    expect(video.width / video.height).toBeCloseTo(16 / 9, 2);
+  }
+
+  await page.setViewportSize({ width: 1440, height: 844 });
+  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  await expect.poll(() => loopPaused(page)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => loopPaused(page)).toBe(false);
+
+  await page.getByRole('button', { name: 'Talk to my agent', exact: true }).click();
+  await expect.poll(() => loopPaused(page)).toBe(true);
+  await page.getByRole('button', { name: 'End call' }).click();
+  await expect.poll(() => loopPaused(page)).toBe(false);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('#desk-loop')).toBeHidden();
+  await expect.poll(() => loopPaused(page)).toBe(true);
+});
+
 test('voice keeps the thread, shows the divider, and transcribes into bubbles', async ({ page }) => {
   test.setTimeout(45_000);
   const api = await installMocks(page);
@@ -619,7 +653,7 @@ test('voice keeps the thread, shows the divider, and transcribes into bubbles', 
   // The desk stays as it is during a call; only the call box in the panel moves.
   await expect(page.locator('.call-card')).toBeVisible();
   await expect(page.locator('#talk-btn')).toBeHidden();
-  await expect(page.locator('#desk video:visible')).toHaveCount(0);
+  await expect.poll(() => loopPaused(page)).toBe(true);
   await expect(page.locator('.bubble-agent', { hasText: 'Heard: tell me about How Close' })).toBeVisible();
 });
 

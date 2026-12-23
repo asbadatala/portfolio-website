@@ -35,10 +35,13 @@
   <h1 class="sr-only">Ankit Badatala, senior AI engineer</h1>
 
   <main class="desk" id="desk" aria-label="Ankit's desk" data-overlay="none">
-    <picture class="desk-scene">
-      <source srcset="/objects/desk/desk-mobile.webp" media="(max-width: 1023.98px)" />
-      <img src="/objects/desk/desk-2156.webp" srcset="/objects/desk/desk-2156.webp 2156w, /objects/desk/desk-4312.webp 4312w" sizes="135vw" alt="" decoding="async" fetchpriority="high" />
-    </picture>
+    <div class="desk-scene">
+      <picture>
+        <source srcset="/objects/desk/desk-mobile.webp" media="(max-width: 1023.98px)" />
+        <img src="/objects/desk/desk-2156.webp" srcset="/objects/desk/desk-2156.webp 2156w, /objects/desk/desk-4312.webp 4312w" sizes="135vw" alt="" decoding="async" fetchpriority="high" />
+      </picture>
+      <video class="desk-loop" id="desk-loop" data-src="/objects/desk/typing.mp4" data-src-mobile="/objects/desk/typing-mobile.mp4" muted loop playsinline disablepictureinpicture preload="auto" tabindex="-1" aria-hidden="true"></video>
+    </div>
     <p class="desk-name" aria-hidden="true">Ankit</p>
     <div class="desk-veil" aria-hidden="true"></div>
 

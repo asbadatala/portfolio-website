@@ -106,13 +106,29 @@ button {
   display: block;
 }
 
-.desk-scene img {
+.desk-scene img,
+.desk-loop {
   display: block;
   width: 100%;
   height: 100%;
 }
 
+/* The render itself, without the marble added to its right in the desktop picture. */
+.desk-loop {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+}
+
+.desk-loop[hidden] {
+  display: none;
+}
+
 @media (min-width: 1024px) {
+  .desk-loop {
+    width: calc(100% * 1920 / 2587);
+  }
+
   /* The picture is 2587 x 1080 units of --u: the render, then more marble to its right for the chat to float on.
      The subject (chair back to desk edge) is 746 wide and centred on x = 1105. It sits right of the stage's centre,
      which leaves the top left for the name, but never slides under the chat. The picture always covers the window's
