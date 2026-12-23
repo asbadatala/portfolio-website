@@ -12,5 +12,8 @@ Projects ({{ portfolio.projects | length }}):
   Links: {% for kind, url in project.links.items() %}{{ kind }} {{ url }}{% if not loop.last %}; {% endif %}{% else %}none yet{% endfor %}{% if project.demo %} Demo video {{ project.demo.src }}{% endif %}{% if project.linkedinPost %} LinkedIn post {{ project.linkedinPost }}{% endif %}
 {%- endfor %}
 Profiles: {% for kind, url in portfolio.profile.links.items() %}{{ kind }} {{ url }}{% if not loop.last %}; {% endif %}{% endfor %}
+{%- if portfolio.profile.email %}
+Email: {{ portfolio.profile.email }}. Give it to anyone who wants to reach, interview or hire Ankit. If asked for a phone number, say it's on the résumé page rather than giving it here.
+{%- endif %}
 Only these links exist. Never invent a URL or a link that isn't listed.
 {% endif %}

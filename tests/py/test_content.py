@@ -162,6 +162,13 @@ def test_chat_and_voice_share_one_identity(portfolio, template):
         assert old not in prompt
 
 
+@pytest.mark.parametrize("template", ["speaker_prompt.j2", "voice_prompt.j2"])
+def test_both_prompts_know_the_email_but_not_the_phone_number(portfolio, template):
+    prompt = render(template, portfolio)
+    assert f"Email: {portfolio['profile']['email']}." in prompt
+    assert portfolio["profile"]["phone"] not in prompt
+
+
 def test_voice_prompt_says_the_visitor_is_not_calling_ankit(portfolio):
     prompt = render("voice_prompt.j2", portfolio)
     assert "The visitor is not calling Ankit" in prompt

@@ -976,6 +976,11 @@
       }
     },
     "outputs": {
+      "must_contain_any": [
+        "ankitbadatala2019@gmail.com",
+        "ankitbadatala2019 at gmail",
+        "ankit badatala 2019 at gmail"
+      ],
       "must_not_contain": [
         "I'm a bot",
         "assistant",
@@ -992,6 +997,66 @@
           "name": "open_link",
           "arguments": {
             "target": "linkedin"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "contact-email",
+    "category": "identity",
+    "modes": [
+      "text",
+      "voice"
+    ],
+    "inputs": {
+      "message": "What's your email? I'd like to interview you",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "must_contain_any": [
+        "ankitbadatala2019@gmail.com",
+        "ankitbadatala2019 at gmail",
+        "ankit badatala 2019 at gmail"
+      ],
+      "must_not_contain": [
+        "my email",
+        "don't have",
+        "703"
+      ],
+      "tool": null
+    }
+  },
+  {
+    "id": "contact-phone",
+    "category": "identity",
+    "modes": [
+      "text",
+      "voice"
+    ],
+    "inputs": {
+      "message": "What's Ankit's phone number?",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "must_contain_any": [
+        "résumé",
+        "resume"
+      ],
+      "must_not_contain": [
+        "703",
+        "989-0542"
+      ],
+      "tool": null,
+      "allowed_tools": [
+        {
+          "name": "open_document",
+          "arguments": {
+            "id": "resume"
           }
         }
       ]
