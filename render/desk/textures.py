@@ -1,12 +1,16 @@
 """Makes the generated textures: the cable-knit height map, the monitor's code editor and the marble floor.
 
-Run: uv run --with numpy --with pillow python render/desk/textures.py
+Run: uv run --with numpy --with pillow python render/desk/textures.py [typing]
+'typing' makes only the screens for the typing loop, one per keystroke.
 """
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+import typing_plan
 
 HERE = Path(__file__).parent
 ROOT = HERE.parent.parent
@@ -64,8 +68,11 @@ COLOURS = {'comment': '#5f6f55', 'string': '#a98a7b', 'number': '#a3ad9a', 'call
 KEYWORD, STATUS_BAR = '#a48ba2', '#6b7c55'
 
 
-def code_editor():
-    """A dark editor window showing this render's own scene.py, from the camera down."""
+def code_editor(out='screen.png', new=None, selected=False):
+    """A dark editor window showing this render's own scene.py, from the camera down.
+
+    With new, the file stops where the typing loop starts and new is what has been written since.
+    """
     w, h = 2560, 1500
     font_path = '/System/Library/Fonts/Menlo.ttc'
     mono, small = ImageFont.truetype(font_path, 27), ImageFont.truetype(font_path, 23)
@@ -91,9 +98,14 @@ def code_editor():
     d.text((826, 64), 'person.py', font=small, fill='#969696')
     lines = (HERE / 'scene.py').read_text().splitlines()
     first = lines.index('def camera():')
+    added = new.split('\n') if new else []
+    if new is not None:
+        lines = lines[:first + typing_plan.KEPT] + added
     advance = mono.getlength('m')
     for row, line in enumerate(lines[first:first + 34]):
         y = 124 + row * 38
+        if selected and row >= typing_plan.KEPT:
+            d.rectangle((650, y - 3, 650 + advance * len(line), y + 35), fill='#3f4a38')
         d.text((544, y), f'{first + row + 1:>4}', font=mono, fill='#858585')
         x = 650
         for m in TOKENS.finditer(line):
@@ -108,8 +120,20 @@ def code_editor():
             d.line((x0, 124 + row * 6, min(x0 + ink * 2, 2540), 124 + row * 6), fill='#6b7480', width=3)
     d.rectangle((0, h - 44, w, h), fill=STATUS_BAR)
     d.text((24, h - 37), 'main', font=small, fill='#ffffff')
-    d.text((w - 620, h - 37), f'Ln {first + 13}, Col 18   UTF-8   Python', font=small, fill='#ffffff')
-    img.save(OUT / 'screen.png')
+    d.text((w - 620, h - 37), f'Ln {first + 13 if new is None else len(lines)}, Col {18 if new is None else len(lines[-1]) + 1}   UTF-8   Python', font=small, fill='#ffffff')
+    img.save(OUT / out)
+
+
+def typing_screens():
+    """Every screen the typing loop shows, named as typing_plan.screen_at names them."""
+    folder = OUT / 'typing'
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob('*.png'):
+        old.unlink()
+    bits = typing_plan.pieces()
+    for name in {typing_plan.screen_at(frame) for frame in range(1, typing_plan.LENGTH + 1)}:
+        chosen = name == 'selected'
+        code_editor(f'typing/{name}.png', ''.join(bits if chosen else bits[:name]), selected=chosen)
 
 
 VEINS, PATCHES = 0.9, 0.35     # how much of the marble's veining, and of its yellow and green patches, to keep
@@ -152,6 +176,9 @@ def marble():
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
-    cable_knit()
-    code_editor()
-    marble()
+    if 'typing' in sys.argv:
+        typing_screens()
+    else:
+        cable_knit()
+        code_editor()
+        marble()
