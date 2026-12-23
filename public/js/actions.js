@@ -24,7 +24,7 @@
  * @property {(url: string) => void} downloadFile
  * @property {() => Promise<boolean>} startVoice  false when the call didn't start
  * @property {() => void} endVoice
- * @property {(text: string) => void} showChip
+ * @property {(text: string, offered: boolean) => void} showChip  `offered` when a link waits for the visitor's click
  * @property {() => number} [now]
  * @property {(href: string) => Promise<void>} [preparePost]  Loads the article before the reader opens
  */
@@ -133,11 +133,18 @@ const STEP_LABELS = /** @type {Record<string, string>} */ ({
 
 /**
  * A chip's text in plain words, e.g. `open_link("linkedin") · 12ms` → "Opened LinkedIn".
+ * A link that is only offered hasn't opened yet, so it says so: "Found the LinkedIn link".
  * @param {string} chip  From chipText()
+ * @param {boolean} [offered]
  */
-export function stepLabel(chip) {
+export function stepLabel(chip, offered = false) {
   const [, name = '', target = ''] = chip.match(/^(\w+)\((?:"([^"]*)")?/) ?? [];
-  if (name === 'open_link') return `Opened ${LINK_NAMES[target.split('.').at(-1) ?? ''] ?? 'the link'}`;
+  if (name === 'open_link') {
+    const link = LINK_NAMES[target.split('.').at(-1) ?? ''] ?? 'the link';
+    if (!offered) return `Opened ${link}`;
+    if (link === 'the link') return 'Found the link';
+    return PROFILE_LINK_TARGETS.includes(target) ? `Found the ${link} link` : `Found the link to ${link}`;
+  }
   return STEP_LABELS[name] ?? 'Done';
 }
 
@@ -321,7 +328,7 @@ export function createActions(env) {
     }
     const latencyMs = now() - t0;
 
-    if (CHIP_SOURCES.has(source)) env.showChip(chipText(name, valid, latencyMs));
+    if (CHIP_SOURCES.has(source)) env.showChip(chipText(name, valid, latencyMs), outcome.status === 'needs_click');
     if (EVENT_SOURCES.has(source)) {
       env.store.dispatch({
         type: 'events/push',

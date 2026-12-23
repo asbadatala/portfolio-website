@@ -185,6 +185,7 @@ test('agent open_link offers one clickable link per turn without a second tool c
   await page.locator('#chat-input').fill("Open Living DC's GitHub repo");
   await page.locator('#chat-send-btn').click();
   await expect(page.locator('.tool-step[data-call^=\'open_link("living-dc.code")\']')).toHaveCount(1);
+  await expect(page.locator('.tool-step')).toHaveText('Found the link to the code');
   const link = page.locator('.bubble-link a[data-link-offer="living-dc.code"]');
   await expect(link).toHaveAttribute('href', 'https://github.com/asbadatala/living-dc');
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
@@ -197,6 +198,7 @@ test('agent open_link offers one clickable link per turn without a second tool c
   await page.locator('#chat-send-btn').click();
   await expect(page.locator('.tool-step[data-call^=\'open_link("github")\']')).toHaveCount(1);
   await expect(page.locator('.bubble-link a[data-link-offer="github"]')).toHaveCount(1);
+  await expect(page.locator('.tool-step').last()).toHaveText('Found the GitHub link');
 
   await page.locator('#chat-input').fill('Take me to his GitHub');
   await page.locator('#chat-send-btn').click();

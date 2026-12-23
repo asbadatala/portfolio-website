@@ -492,14 +492,17 @@ export function createChat({
     spokenBubble = null;
   }
 
-  /** @param {string} text  e.g. `open_document("resume") · 140ms` */
-  function addToolStep(text) {
+  /**
+   * @param {string} text  e.g. `open_document("resume") · 140ms`
+   * @param {boolean} [offered]  The step found a link that still needs the visitor's click
+   */
+  function addToolStep(text, offered = false) {
     const chip = document.createElement('div');
     chip.className = 'tool-step';
     chip.innerHTML = CHECK_ICON;
     const label = document.createElement('span');
     label.className = 'tool-step-label';
-    label.textContent = stepLabel(text);
+    label.textContent = stepLabel(text, offered);
     // The call and its latency, for tests and the console; visitors read the words.
     chip.dataset.call = text;
     chip.append(label);
