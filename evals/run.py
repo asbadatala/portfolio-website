@@ -3,7 +3,7 @@ Run the golden set against the real chat agent and record the results in LangSmi
 
     python -m evals.run                      # every case, results uploaded to LangSmith
     python -m evals.run --local              # no LangSmith: print a pass/fail table only
-    python -m evals.run --only tools         # one category (facts, on-screen, tools, guardrails)
+    python -m evals.run --only tools         # one category (facts, on-screen, tools, guardrails, identity)
     python -m evals.run --repetitions 3      # each case 3 times, to see how stable it is
 
 How it works:
@@ -45,7 +45,13 @@ JUDGE_MODEL = os.getenv("EVAL_JUDGE_MODEL", "gpt-4o-mini")
 
 
 def load_cases(only: str | None = None) -> list[dict]:
-    cases = json.loads(GOLDEN_SET.read_text(encoding="utf-8"))
+    cases = []
+    for case in json.loads(GOLDEN_SET.read_text(encoding="utf-8")):
+        # A case that lists modes runs once in each, since chat and voice have their own prompts.
+        modes = case.pop("modes", None)
+        cases += [
+            {**case, "id": f"{case['id']}-{mode}", "inputs": {**case["inputs"], "mode": mode}} for mode in modes
+        ] if modes else [case]
     return [case for case in cases if not only or case["category"] == only]
 
 
@@ -71,16 +77,16 @@ async def _stream(flow: ChatFlow, message: str) -> tuple[str, dict | None, str |
     return reply, tool_call, error
 
 
-async def _run_turn(message: str, ui_state: dict) -> dict:
+async def _run_turn(message: str, ui_state: dict, mode: str = "text") -> dict:
     portfolio = portfolio_for_prompt()
-    state = parse_ui_state({"focused_project": None, "mode": "text", "post": None, **ui_state}, portfolio)
+    state = parse_ui_state({"focused_project": None, "mode": mode, "post": None, **ui_state}, portfolio)
     # No session id: every case starts with an empty history, so cases can't leak into each other.
-    reply, tool_call, error = await _stream(ChatFlow(None, portfolio, state, [], [], "text"), message)
+    reply, tool_call, error = await _stream(ChatFlow(None, portfolio, state, [], [], mode), message)
     if tool_call and tool_call["name"] in CONTINUE_AFTER and not error:
         # Report the call done, as the browser would, and score the answer that follows.
         result = {**tool_call, "ok": True, "status": "focused"}
         grid = {**state, "overlay": "projects", "focused_project": tool_call["arguments"].get("id")}
-        more, _, error = await _stream(ChatFlow(None, portfolio, grid, [], [result], "text"), message)
+        more, _, error = await _stream(ChatFlow(None, portfolio, grid, [], [result], mode), message)
         reply += more
     return {
         "reply": reply,
@@ -90,7 +96,7 @@ async def _run_turn(message: str, ui_state: dict) -> dict:
 
 
 def target(inputs: dict) -> dict:
-    return asyncio.run(_run_turn(inputs["message"], inputs.get("ui_state", {})))
+    return asyncio.run(_run_turn(inputs["message"], inputs.get("ui_state", {}), inputs.get("mode", "text")))
 
 
 # ----------------------------------------------------------------------------
@@ -136,7 +142,7 @@ def correct_tool(outputs: dict, reference_outputs: dict) -> dict:
     return {"key": "correct_tool", "score": int(ok), "comment": comment}
 
 
-JUDGE_PROMPT = """You are grading one answer from a portfolio website's chat agent.
+JUDGE_PROMPT = """You are grading one answer from a portfolio website's agent (typed chat or voice).
 
 Visitor message: {message}
 What was on screen: {screen}
@@ -276,7 +282,7 @@ def run_local(cases: list[dict], args) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--local", action="store_true", help="skip LangSmith; print results only")
-    parser.add_argument("--only", choices=["facts", "on-screen", "tools", "guardrails"])
+    parser.add_argument("--only", choices=["facts", "on-screen", "tools", "guardrails", "identity"])
     parser.add_argument("--repetitions", type=int, default=1)
     parser.add_argument("--prefix", default="agent", help="experiment name prefix in LangSmith")
     parser.add_argument("--description", default=None, help="what changed in this run")
