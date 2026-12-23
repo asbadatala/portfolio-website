@@ -1,8 +1,9 @@
 // Writes the text a client without JavaScript needs, from public/content/portfolio.json:
-// the static résumé, projects and JSON-LD inside index.html, a desk page per project post,
+// the static résumé, projects and JSON-LD inside index.html, each blog post's metadata, a desk
+// page per project post,
 // /resume, /resume.pdf and /llms.txt. The output is committed; tests/js/build-static.test.js
 // fails when it is stale. Run it with `npm run build:static`.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -98,7 +99,7 @@ function projectsHtml(content) {
   return content.projects
     .map(
       (/** @type {any} */ project) =>
-        `<li><h3>${escapeHtml(project.title)}</h3>\n<p>${escapeHtml(project.description)}</p>\n<p>${projectLinks(project)
+        `<li><p><strong>${escapeHtml(project.title)}</strong></p>\n<p>${escapeHtml(project.description)}</p>\n<p>${projectLinks(project)
           .map(([label, href]) => link(href, `${project.title}: ${label.toLowerCase()}`))
           .join(' · ')}</p></li>`,
     )
@@ -133,10 +134,9 @@ export function structuredData(content) {
   };
 }
 
-/** @param {any} content */
-function jsonLd(content) {
-  const json = JSON.stringify(structuredData(content), null, 2).replace(/</g, '\\u003c');
-  return `<script type="application/ld+json">\n${json}\n</script>`;
+/** @param {object} data */
+function jsonLdScript(data) {
+  return `<script type="application/ld+json">\n${JSON.stringify(data, null, 2).replace(/</g, '\\u003c')}\n</script>`;
 }
 
 /**
@@ -148,7 +148,7 @@ export function fill(html, name, body) {
   const close = `<!-- /static:${name} -->`;
   const start = html.indexOf(open);
   const end = html.indexOf(close);
-  if (start < 0 || end < start) throw new Error(`index.html has no static:${name} markers`);
+  if (start < 0 || end < start) throw new Error(`no static:${name} markers`);
   return `${html.slice(0, start + open.length)}\n${body}\n${html.slice(end)}`;
 }
 
@@ -178,12 +178,45 @@ function readPost(href) {
     href,
     title: textOf(html, /<h1[^>]*>([\s\S]*?)<\/h1>/),
     subtitle: textOf(html, /class="blog-post-subtitle"[^>]*>([\s\S]*?)<\/p>/),
+    date: textOf(html, /class="blog-post-date"[^>]*>([\s\S]*?)<\/span>/),
+    body: /<div class="blog-post-content">([\s\S]*?)<\/div>\s*<\/article>/.exec(html)?.[1].trim() ?? '',
   };
+}
+
+/** "December 2026" → "2026-12" @param {string} text */
+export function isoMonth(text) {
+  const date = new Date(`1 ${text} UTC`);
+  if (Number.isNaN(date.getTime())) throw new Error(`not a month and year: ${text}`);
+  return date.toISOString().slice(0, 7);
+}
+
+/** A post's canonical, link preview and structured data. @param {string} href @param {any} profile */
+function postMeta(href, profile) {
+  const post = readPost(href);
+  const site = profile.links.site;
+  const url = escapeHtml(`${site}${href}`);
+  const description = escapeHtml(post.subtitle);
+  return `<meta name="description" content="${description}" />
+<meta name="author" content="${escapeHtml(profile.name)}" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="${escapeHtml(post.title)}" />
+<meta property="og:description" content="${description}" />
+<meta property="og:url" content="${url}" />
+<link rel="canonical" href="${url}" />
+${jsonLdScript({
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.title,
+  description: post.subtitle,
+  datePublished: isoMonth(post.date),
+  url: `${site}${href}`,
+  author: { '@type': 'Person', '@id': `${site}/#person`, name: profile.name, url: `${site}/` },
+})}`;
 }
 
 /**
  * The desk as served at /projects/<id>/blog: the same page, but its canonical and link
- * preview name the article, and its text links there.
+ * preview name the article, and its text is the article instead of the résumé.
  * @param {string} index @param {any} project @param {string} site
  */
 function deskPostPage(index, project, site) {
@@ -197,7 +230,9 @@ function deskPostPage(index, project, site) {
   for (const name of ['property="og:title"', 'name="twitter:title"']) {
     html = setAttribute(html, new RegExp(`(<meta ${name} content=")[^"]*(")`), post.title);
   }
-  return fill(html, 'post', `<p>${escapeHtml(post.subtitle)}</p>\n<p>${link(post.href, `Read the full post: ${post.title}`)}</p>`);
+  if (!post.body) throw new Error(`${post.href} has no .blog-post-content`);
+  html = fill(html, 'resume', `<p>${link('/resume', 'Résumé page')}</p>`);
+  return fill(html, 'post', `<h2>${escapeHtml(post.title)}</h2>\n<p>${escapeHtml(post.subtitle)}</p>\n${post.body}`);
 }
 
 /** @param {any} content */
@@ -224,7 +259,7 @@ function resumePage(content) {
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  ${jsonLd(content)}
+  ${jsonLdScript(structuredData(content))}
 </head>
 <body class="blog-page">
   <div class="social-links" id="social-links"></div>
@@ -315,14 +350,20 @@ export function buildStatic() {
   const { profile, documents, projects } = content;
 
   let index = read('index.html');
-  index = fill(index, 'jsonld', jsonLd(content));
+  index = fill(index, 'jsonld', jsonLdScript(structuredData(content)));
   index = fill(index, 'contact', `${contactLinks(profile)} · ${link('/resume', 'Résumé page')} · ${link('/blogs.html', 'Blog')}`);
-  index = fill(index, 'resume', resumeHtml(content, 'h3'));
-  index = fill(index, 'projects', projectsHtml(content));
+  // One block for both: article extractors keep a page's main block and drop its siblings.
+  index = fill(index, 'resume', `${resumeHtml(content, 'h3')}\n<h3>More projects</h3>\n<ul>\n${projectsHtml(content)}\n</ul>`);
 
   /** @type {Map<string, string | Buffer>} */
   const files = new Map();
   files.set('index.html', index);
+  for (const dir of ['blog', 'content/blog']) {
+    for (const name of readdirSync(join(PUBLIC, dir)).filter((file) => file.endsWith('.html')).sort()) {
+      const path = `${dir}/${name}`;
+      files.set(path, fill(read(path), 'meta', postMeta(`/${path}`, profile)));
+    }
+  }
   for (const project of projects) {
     if (project.links.blog?.startsWith('/')) {
       files.set(`desk/${project.id}.html`, deskPostPage(index, project, profile.links.site));

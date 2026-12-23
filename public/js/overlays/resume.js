@@ -8,9 +8,6 @@
 /** @typedef {ReturnType<CreateActions>['runAction']} RunAction */
 /** @typedef {ReturnType<import('../actions.js').createUiClick>} RunUiClick */
 
-/** Profile links shown as clickable on the sheet, after the email. */
-const SHEET_LINKS = ['linkedin', 'github'];
-
 /**
  * "https://www.linkedin.com/in/ankit-badatala/" → "linkedin.com/in/ankit-badatala"
  * @param {string} url
@@ -160,17 +157,6 @@ export function createResumeOverlay({ root, content, store, runUiClick }) {
     if (links.childNodes.length) links.append(' · ');
     links.append(phone);
   }
-  for (const key of SHEET_LINKS) {
-    const url = profile.links[key];
-    if (!url) continue;
-    const a = el('a', undefined, displayUrl(url));
-    a.href = url;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.dataset.target = key;
-    if (links.childNodes.length) links.append(' · ');
-    links.append(a);
-  }
   body.replaceChildren(...resumeBody(content));
 
   root.addEventListener('click', (e) => {
@@ -181,14 +167,6 @@ export function createResumeOverlay({ root, content, store, runUiClick }) {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       runUiClick('show_projects', { layout: 'grid' });
-      return;
-    }
-    const link = /** @type {HTMLAnchorElement | null} */ (target.closest('a[data-target]'));
-    if (link) {
-      // Modified clicks keep the browser's own behaviour (new window, background tab).
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      runUiClick('open_link', { target: link.dataset.target ?? '' });
       return;
     }
     const button = /** @type {HTMLButtonElement | null} */ (target.closest('button[data-action]'));

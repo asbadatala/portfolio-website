@@ -2,8 +2,8 @@
 // Entries are tagged `{desk, nav}` so the phone sheet can tell them from its own step.
 
 /**
- * @typedef {'none' | 'grid' | 'post'} DeskKind
- * @typedef {{desk: 'none', nav: 0} | {desk: 'grid', nav: 1, project?: string} | {desk: 'post', nav: 2, id: string}} DeskState
+ * @typedef {'none' | 'document' | 'grid' | 'post'} DeskKind
+ * @typedef {{desk: 'none', nav: 0, page?: 'resume'} | {desk: 'grid', nav: 1, project?: string} | {desk: 'post', nav: 2, id: string}} DeskState
  * @typedef {{state: DeskState, url: string}} Step
  * @typedef {{replace: Step, pushes: Step[], landed: {desk: DeskKind, id?: string, project?: string | null}}} SeedPlan
  */
@@ -57,7 +57,10 @@ export function seedPlan(href) {
     };
   }
   return {
-    replace: { state: { desk: 'none', nav: 0 }, url: `${url.pathname}${url.search}` || '/' },
+    replace: {
+      state: url.searchParams.get('view') === 'resume' ? { desk: 'none', nav: 0, page: 'resume' } : { desk: 'none', nav: 0 },
+      url: `${url.pathname}${url.search}` || '/',
+    },
     pushes: [],
     landed: { desk: 'none' },
   };
@@ -91,6 +94,8 @@ export function stepsTo(state, targetNav) {
 export function createDeskHistory({ apply }) {
   let applying = false;
   let suppress = 0;
+  /** Whether the last retreat() was to the bare desk. */
+  let homeward = false;
 
   /**
    * @param {DeskState} state
@@ -119,6 +124,7 @@ export function createDeskHistory({ apply }) {
       return;
     }
     suppress += 1;
+    homeward = targetNav === 0;
     history.go(-steps);
   }
 
@@ -136,6 +142,8 @@ export function createDeskHistory({ apply }) {
   window.addEventListener('popstate', () => {
     if (suppress) {
       suppress -= 1;
+      // Going home over the résumé's entry: it is the bare desk now.
+      if (homeward && history.state?.page) history.replaceState({ desk: 'none', nav: 0 }, '', '/');
       return;
     }
     const state = history.state;
@@ -144,7 +152,8 @@ export function createDeskHistory({ apply }) {
     try {
       if (state.desk === 'post' && state.id) apply({ desk: 'post', id: state.id });
       else if (state.desk === 'grid') apply({ desk: 'grid', project: state.project ?? null });
-      else apply({ desk: 'none' });
+      // The résumé shares the desk's entry. Pulling the phone's chat down lands here too, and must not close it.
+      else apply({ desk: state.page === 'resume' ? 'document' : 'none' });
     } finally {
       applying = false;
     }
@@ -198,7 +207,7 @@ export function createDeskHistory({ apply }) {
         return;
       }
       if (next.kind === 'document') {
-        history.replaceState({ desk: 'none', nav: 0 }, '', '/?view=resume');
+        history.replaceState({ desk: 'none', nav: 0, page: 'resume' }, '', '/?view=resume');
         return;
       }
       if (prev.kind === 'document' && next.kind === 'none') {

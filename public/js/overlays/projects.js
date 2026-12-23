@@ -17,7 +17,7 @@ import { isSitePath, isVideoPath } from '../actions.js';
  * @property {{src: string, alt: string} | {placeholder: {tint: string, icon: string}}} image
  * @property {Record<string, string>} links
  * @property {{src: string, poster: string}} [demo]
- * @property {string} [linkedinPost]  LinkedIn embed URL for the Post pill
+ * @property {string} [linkedinPost]  LinkedIn embed URL for the LinkedIn pill
  */
 /**
  * @typedef {object} Pill
@@ -34,7 +34,7 @@ import { isSitePath, isVideoPath } from '../actions.js';
 const PILLS = [
   ['visit', 'Visit'],
   ['demo', 'Demo'],
-  ['post', 'Post'],
+  ['post', 'LinkedIn'],
   ['blog', 'Blog'],
   ['code', 'Code'],
 ];

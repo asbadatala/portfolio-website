@@ -34,7 +34,6 @@ test('reduced motion removes transitions and animations', async ({ page }) => {
   expect(movers.filter((item) => !item.startsWith('#reader-overlay'))).toEqual([]);
   expect(reader.length).toBeGreaterThan(0);
   for (const item of reader) expect(item).toMatch(/transition 0\.16s/);
-  await expect(page.locator('.call-ring-outer')).toHaveCSS('animation-name', 'none');
   const duration = await page.locator('.suggestion').first().evaluate((el) => getComputedStyle(el).transitionDuration);
   for (const part of duration.split(',')) expect(parseFloat(part)).toBeLessThan(0.05);
 });
@@ -66,7 +65,7 @@ test('voice controls and the mobile sheet meet 44px', async ({ page }) => {
   const api = await installMocks(page);
   await page.setViewportSize({ width: 1440, height: 810 });
   await openHome(page);
-  await page.getByRole('button', { name: 'Talk to the agent', exact: true }).click();
+  await page.getByRole('button', { name: 'Use voice mode' }).click();
   await expect(page.locator('.voice-divider-label')).toContainText('Voice mode on');
   await expect.poll(() => api.stt !== null).toBe(true);
   expect(await hitOffenders(page)).toEqual([]);

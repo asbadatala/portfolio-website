@@ -25,6 +25,7 @@ test('the bare desk and the résumé are one entry, not a stack', () => {
   const resume = seedPlan('http://localhost/?view=resume');
   assert.deepEqual(resume.landed, { desk: 'none' });
   assert.equal(resume.replace.url, '/?view=resume');
+  assert.deepEqual(resume.replace.state, { desk: 'none', nav: 0, page: 'resume' });
   assert.deepEqual(resume.pushes, []);
 });
 

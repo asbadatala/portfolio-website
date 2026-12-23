@@ -61,6 +61,9 @@ export function formatCallTime(ms) {
 }
 
 /** Every open call streams to Deepgram and mints a new key every ~50s, so calls must end on their own. */
+/** Thrown inside a call that was hung up before it connected; it never reaches the visitor. */
+class CallCancelled extends Error {}
+
 const MAX_CALL_MS = 5 * 60 * 1000;
 const IDLE_HANGUP_MS = 60 * 1000;
 const HIDDEN_HANGUP_MS = 30 * 1000;
@@ -259,6 +262,8 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
   let hangupDeferred = false;
   /** @type {string | undefined} */
   let deferredReason;
+  /** Which call is current, so a cancelled one stops connecting. */
+  let callId = 0;
 
   function scheduleTokenRefresh() {
     if (tokenRefreshTimer) clearTimeout(tokenRefreshTimer);
@@ -911,7 +916,12 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
     isPlayingAudio = false;
   }
 
-  async function startRecording() {
+  /**
+   * Opens the microphone. A call cancelled while the browser's permission popup is up must not
+   * leave the mic on once the visitor answers it.
+   * @param {() => void} assertCurrent  Throws CallCancelled once the call is over
+   */
+  async function startRecording(assertCurrent) {
     if (micStream) return;
 
     // Chrome treats "localhost" as secure but not "127.0.0.1".
@@ -938,9 +948,16 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
     }
 
     try {
-      micStream = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
+      try {
+        assertCurrent();
+      } catch (error) {
+        stream.getTracks().forEach((track) => track.stop());
+        throw error;
+      }
+      micStream = stream;
       const AudioContextClass = audioContextClass();
       const ctx = new AudioContextClass();
       audioContext = ctx;
@@ -961,6 +978,7 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
       source.connect(processor);
       processor.connect(ctx.destination);
     } catch (error) {
+      if (error instanceof CallCancelled) throw error;
       console.error('Error starting recording:', error);
       const name = error instanceof Error ? error.name : '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
@@ -996,7 +1014,8 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
   function disconnectVoice() {
     if (sttSocket) {
       try {
-        sttSocket.send(JSON.stringify({ type: 'CloseStream' }));
+        // Sending throws while it is still connecting, and it has to close either way.
+        if (sttSocket.readyState === WebSocket.OPEN) sttSocket.send(JSON.stringify({ type: 'CloseStream' }));
         sttSocket.close();
       } catch {
         // Already closed.
@@ -1009,7 +1028,11 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
     isProcessingResponse = false;
   }
 
-  async function startVoiceCall() {
+  /** @param {number} id  This call's number; hanging up or starting another moves callId on */
+  async function startVoiceCall(id) {
+    const assertCurrent = () => {
+      if (id !== callId) throw new CallCancelled();
+    };
     try {
       disconnectVoice();
       isProcessingResponse = false;
@@ -1034,15 +1057,21 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
       });
       tokenPromise.catch(() => {});
 
-      await startRecording();
-      deepgramToken = await tokenPromise;
+      await startRecording(assertCurrent);
+      let key = await tokenPromise;
+      assertCurrent();
       // The key lives 60s; re-mint it if the visitor sat on the permission prompt.
-      if (Date.now() - tokenReceivedAt > 40000) deepgramToken = await getDeepgramToken();
+      if (Date.now() - tokenReceivedAt > 40000) key = await getDeepgramToken();
+      assertCurrent();
+      deepgramToken = key;
       scheduleTokenRefresh();
 
-      await connectSTT(deepgramToken);
+      await connectSTT(key);
+      assertCurrent();
       showWaveform();
     } catch (error) {
+      // Hanging up already cleaned up, and a newer call may own the mic and sockets by now.
+      if (id !== callId) throw new CallCancelled();
       console.error('Failed to start voice call:', error);
       cancelTokenRefresh();
       stopRecording();
@@ -1112,6 +1141,7 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
   function finishHangup(reason) {
     if (!isInCall) return;
     isInCall = false;
+    callId++;
     hangupDeferred = false;
     deferNextHangup = false;
     turnController?.abort();
@@ -1132,14 +1162,19 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
     finishHangup(reason);
   }
 
-  /** Starts a call; rejects (with `userFacing` set when the message is safe to show) if it can't. */
+  /**
+   * Starts a call; rejects (with `userFacing` set when the message is safe to show) if it can't.
+   * Hanging up before it connects resolves quietly, with `inCall` false.
+   */
   async function start() {
     if (isInCall) return;
     isInCall = true;
+    const id = ++callId;
     try {
-      await startVoiceCall();
-      if (isInCall) startCallWatchdogs();
+      await startVoiceCall(id);
+      startCallWatchdogs();
     } catch (error) {
+      if (error instanceof CallCancelled) return;
       isInCall = false;
       throw error;
     }

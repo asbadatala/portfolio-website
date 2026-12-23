@@ -150,7 +150,6 @@ website/
 │   │   ├── slash.js             # Slash commands: table, parser and the listbox above the input
 │   │   ├── sse.js               # SSE line parser
 │   │   ├── voice.js             # Deepgram voice engine
-│   │   ├── desk.js              # Desk videos: typing, pickup, phone-hold loop, hang-up, call rings
 │   │   ├── sheet.js             # Bottom sheet below 1024px
 │   │   └── notice.js            # In-panel status line
 │   ├── blogs.html               # Blog listing
@@ -172,7 +171,7 @@ website/
 
 Vercel serves `public/` as-is and runs `api/index.py` as a Python function. The one build step copies `public/content`, `public/blog` and the knowledge base into `api_bundle/` so the function can read them. Otherwise Node is only used for checks.
 
-After changing `public/content/portfolio.json`, `public/index.html` or a project post's title or subtitle, run `npm run build:static` and commit the result. It writes the text that crawlers and AI agents read without JavaScript: the static résumé, projects and JSON-LD in `index.html`, `/resume`, `/resume.pdf`, `/llms.txt`, and a desk page per project post (`public/desk/`) whose canonical is the article. `npm test` fails when it is stale.
+After changing `public/content/portfolio.json`, `public/index.html` or a project post's title or subtitle, run `npm run build:static` and commit the result. It writes the text that crawlers and AI agents read without JavaScript: the static résumé, projects and JSON-LD in `index.html`, `/resume`, `/resume.pdf`, `/llms.txt`, each blog post's canonical and metadata, and a desk page per project post (`public/desk/`) that carries the article and names it as canonical. A new post needs an empty `<!-- static:meta --><!-- /static:meta -->` in its `<head>`. `npm test` fails when it is stale.
 
 ```bash
 # Python 3.12

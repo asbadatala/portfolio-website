@@ -4,7 +4,12 @@
  * @param {import('@playwright/test').Page} page
  */
 export function contrastOffenders(page) {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    // Mid-fade colours are not what anyone reads.
+    await Promise.allSettled(
+      document.getAnimations().filter((animation) => animation instanceof CSSTransition).map((animation) => animation.finished),
+    );
+
     /** @param {string} color */
     function parse(color) {
       const match = color.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)/);
