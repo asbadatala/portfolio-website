@@ -705,14 +705,6 @@ def plant():
 
 
 # ---------- person, light, camera ----------
-def calm(tree, saturation, value):
-    shader = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED')
-    ease = tree.nodes.new('ShaderNodeHueSaturation')
-    ease.inputs['Saturation'].default_value, ease.inputs['Value'].default_value = saturation, value
-    tree.links.new(shader.inputs['Base Color'].links[0].from_socket, ease.inputs['Color'])
-    tree.links.new(ease.outputs[0], shader.inputs['Base Color'])
-
-
 def sneaker(name, heel, heading, length):
     """A clean white low-top: rubber cup sole, smooth leather upper, tongue, laces and stitched seams.
 

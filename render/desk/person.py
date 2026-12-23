@@ -15,7 +15,7 @@ from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import Nodes, mesh_object, srgb, surface  # noqa: E402
+from common import Nodes, mesh_object, srgb  # noqa: E402
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets')
 BROWS = 'eyebrow009'
@@ -132,7 +132,7 @@ def pose_hand(p, s):
         lo, hi = -50.0, 40.0
         for _ in range(30):
             mid = (lo + hi) / 2
-            tip = p.head(names[0]).z - sum(l * math.sin(math.radians(q + mid)) for l, q in zip(lengths, pitches))
+            tip = p.head(names[0]).z - sum(size * math.sin(math.radians(q + mid)) for size, q in zip(lengths, pitches))
             lo, hi = (mid, hi) if tip > TIP_Z else (lo, mid)
         print('FINGER', names[0], 'knuckle', round(p.head(names[0]).z, 3), 'turned', round(mid, 1))
         for name, pitch in zip(names, pitches):
