@@ -9,7 +9,7 @@ const content = JSON.parse(
   readFileSync(new URL('../../public/content/portfolio.json', import.meta.url), 'utf8'),
 );
 
-test('a UI click logs one chip and no click note through the shared runner', async () => {
+test('a click shows nothing in the chat, but the agent still hears about it', async () => {
   const store = createStore(reducer);
   /** @type {{chips: string[]}} */
   const log = { chips: [] };
@@ -25,21 +25,24 @@ test('a UI click logs one chip and no click note through the shared runner', asy
     endVoice() {},
     showChip: (text) => log.chips.push(text),
   });
-  const runUiClick = createUiClick({
-    runAction,
-    logChip: (text) => log.chips.push(text),
-  });
+  const runUiClick = createUiClick({ runAction });
 
   await runUiClick('show_projects', { layout: 'grid' });
-  assert.match(log.chips[0], /^show_projects\("grid"\) · \d+ms$/);
-
-  log.chips.length = 0;
   await runUiClick('open_post', { slug: 'portfolio' });
-  assert.match(log.chips[0], /^open_post\("portfolio"\) · \d+ms$/);
-
-  // The page itself shows these, so the chat stays quiet about them.
-  log.chips.length = 0;
   await runUiClick('close_post', {});
   await runUiClick('close_overlay', {});
   assert.deepEqual(log.chips, []);
+  assert.deepEqual(
+    store.getState().pendingEvents.map((event) => [event.source, event.action]),
+    [
+      ['click', 'show_projects'],
+      ['click', 'open_post'],
+      ['click', 'close_post'],
+      ['click', 'close_overlay'],
+    ],
+  );
+
+  // The agent opening the same thing does show.
+  await runAction('show_projects', { layout: 'grid' }, { source: 'llm' });
+  assert.match(log.chips[0], /^show_projects\("grid"\) · \d+ms$/);
 });

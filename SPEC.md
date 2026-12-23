@@ -52,7 +52,7 @@ Sources of truth: Ankit's redesign brief for behaviour, the five design frames f
 - No header. The message box ends in one round button: a green voice button while the box is empty ("Use voice mode" on hover), Send once there is text, Stop during a reply.
 - Greeting on load (three agent bubbles): (1) "Hi! I'm Ankit's agent. Ankit is a Senior AI Engineer, and he built me to answer questions about his portfolio or résumé." (2) "I can control the site too. Try saying "Show his résumé and summarize it" or "Open Living DC's GitHub repo."" (3) "Want to talk instead? Press the green button."
 - Agent bubbles white, left; visitor bubbles ink, right; 16px radius with a 4px corner on the speaker's side.
-- A tool step is a check and plain words, e.g. "Opened the résumé". The call and its latency are in the `data-call` attribute, not on screen. Only real, successful actions produce one. Closing an overlay or starting and ending a call by click shows none, since the page already shows it.
+- A tool step is a check and plain words, e.g. "Opened the résumé". The call and its latency are in the `data-call` attribute, not on screen. Only real, successful actions produce one. The visitor's own clicks show none, since they watched the page open; the agent still hears about them as events.
 - "Try asking" suggestions change with UI state (bare desk, résumé open, grid open). Clicking one sends it as the visitor's message; if the LLM fails, its fallback action runs instead.
 - Input with mic and send, placeholder "Ask anything, or type / for commands" in every state; centred footer "AI can make mistakes. Check the résumé for details.", in voice mode too
 

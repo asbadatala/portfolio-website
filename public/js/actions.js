@@ -141,26 +141,19 @@ export function stepLabel(chip) {
   return STEP_LABELS[name] ?? 'Done';
 }
 
-/** Clicks the page already answers for: the desk clears, or the call box appears. They still reach the agent as events. */
-const QUIET_CLICKS = new Set(['close_overlay', 'close_post', 'start_voice', 'end_voice']);
-
 /**
- * UI-initiated registry runs: one tool chip, no click note and no assistant bubble.
- * @param {object} options
- * @param {ReturnType<typeof createActions>['runAction']} options.runAction
- * @param {(text: string) => void} options.logChip
+ * Runs what the visitor clicks. The chat stays quiet about it, since they just watched it happen;
+ * the agent still hears of it as an event with the next message.
+ * @param {{runAction: ReturnType<typeof createActions>['runAction']}} options
  */
-export function createUiClick({ runAction, logChip }) {
+export function createUiClick({ runAction }) {
   /**
    * @param {string} name
    * @param {Args} args
    * @returns {Promise<ActionResult>}
    */
-  return async function runUiClick(name, args) {
-    const result = await runAction(name, args, { source: 'click' });
-    if (!result.ok || QUIET_CLICKS.has(name)) return result;
-    logChip(chipText(name, args, result.latencyMs));
-    return result;
+  return function runUiClick(name, args) {
+    return runAction(name, args, { source: 'click' });
   };
 }
 

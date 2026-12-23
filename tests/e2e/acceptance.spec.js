@@ -108,7 +108,6 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
     const popup = page.waitForEvent('popup');
     await link.click();
     await (await popup).close();
-    await expect(page.locator('.tool-step').last()).toHaveText(`Opened ${name}`);
   }
   await expect(page.locator('.desk-name')).toBeVisible();
   const resumeTab = nav.getByRole('button', { name: 'Résumé' });
@@ -118,7 +117,6 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'document');
   await expect(resumeTab).toHaveAttribute('aria-current', 'page');
   await expect(projectsTab).not.toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.tool-step').last()).toHaveText('Opened the résumé');
   await expect(nav).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
@@ -126,20 +124,18 @@ test('the desk nav opens the résumé, the grid and the profile links, and the g
   await projectsTab.click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'projects');
   await expect(projectsTab).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.tool-step').last()).toHaveText('Opened projects');
   await expect(nav).toBeVisible();
   await expect(page.locator('#chat-messages')).not.toContainText('You clicked');
 
-  // A post is part of its project, so Projects stays highlighted, and Ankit's name clears it without a chip.
+  // A post is part of its project, so Projects stays highlighted, and Ankit's name clears it.
   await page.locator('[data-project="portfolio"] a[data-kind="blog"]').click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'post');
   await expect(projectsTab).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.tool-step').last()).toHaveText('Opened the post');
-  const chips = await page.locator('.tool-step').count();
   await nav.getByRole('button', { name: 'Ankit: home' }).click();
   await expect(page.locator('#desk')).toHaveAttribute('data-overlay', 'none');
   await expect(projectsTab).not.toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.tool-step')).toHaveCount(chips);
+  // The visitor watched all of that happen, so the chat has nothing to add.
+  await expect(page.locator('.tool-step')).toHaveCount(0);
 
   await expect(page.locator('#chat-input')).toHaveAttribute('placeholder', 'Ask anything, or type / for commands');
   await expect(page.locator('.footer-text')).toHaveText('AI can make mistakes. Check the résumé for details.');
@@ -1023,5 +1019,4 @@ test('the résumé header leads with the email, and the Projects heading opens t
   await expect(heading).toHaveAttribute('href', '/?view=projects');
   await heading.click();
   await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
-  await expect(page.locator('.tool-step').last()).toHaveAttribute('data-call', /show_projects\("grid"\) · \d+ms/);
 });

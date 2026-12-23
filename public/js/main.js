@@ -258,10 +258,7 @@ const actionEnv = {
   preparePost: (href) => loadPost(href).then(() => {}),
 };
 const { runAction } = createActions(actionEnv);
-runUiClick = createUiClick({
-  runAction,
-  logChip: (text) => chat.addToolStep(text),
-});
+runUiClick = createUiClick({ runAction });
 
 handleUtterance = async (transcript, speaker, signal) => {
   chat.beginLinkOfferTurn();
