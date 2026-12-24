@@ -3,7 +3,7 @@
 
 const KEEP = new Set([
   'H2', 'H3', 'H4', 'P', 'UL', 'OL', 'LI', 'PRE', 'CODE', 'TABLE', 'THEAD', 'TBODY', 'TFOOT',
-  'TR', 'TH', 'TD', 'A', 'STRONG', 'EM', 'B', 'I', 'HR', 'BR', 'BLOCKQUOTE', 'FIGURE', 'MARK',
+  'TR', 'TH', 'TD', 'A', 'STRONG', 'EM', 'B', 'I', 'HR', 'BR', 'BLOCKQUOTE', 'FIGURE',
 ]);
 
 /**

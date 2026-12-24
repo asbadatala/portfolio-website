@@ -103,7 +103,7 @@
       </table>
       <p>* With prompt caching</p>
 
-      <p><mark>I chose version 3 because it's <strong>more accurate, faster, and has fewer parts to break</strong>: no index to rebuild, and no stale chunks after an edit.</mark></p>
+      <p>I chose version 3 because it's <strong>more accurate, faster, and has fewer parts to break</strong>: no index to rebuild, and no stale chunks after an edit.</p>
 
       <p><strong>When I'd go back:</strong> the cost of a full prompt grows with the knowledge base, and the cost of four chunks doesn't. At five times the size I'd be paying about $0.01 per answer instead of $0.002, plus a larger charge whenever the cache is cold. In practice, though, my knowledge base rarely changes, and when it does the additions are very small, so the full prompt is worth keeping for now.</p>
 
@@ -208,19 +208,7 @@
         </tbody>
       </table>
 
-      <p><strong>Speed.</strong> Speech-to-speech is about 0.4 seconds faster, and the time goes to different places:</p>
-
-      <table>
-        <thead>
-          <tr><th>Median across all questions</th><th>Deepgram pipeline</th><th>Speech-to-speech</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Noticing the visitor has stopped</td><td><strong>0.2s</strong></td><td>0.8s</td></tr>
-          <tr><td>From there to the first sound</td><td>1.5s</td><td><strong>0.7s</strong></td></tr>
-        </tbody>
-      </table>
-
-      <p>Speech-to-speech waits longer to be sure you've finished, then more than makes it up, because one model does the work of three. If I wanted it faster still, that wait is where I'd look first.</p>
+      <p><strong>Speed.</strong> Speech-to-speech is about 0.4 seconds faster. It waits longer to be sure you've finished, 0.8 seconds against 0.2, then more than makes it up, because one model does the work of three. If I wanted it faster still, that wait is where I'd look first.</p>
 
       <p><strong>Hearing.</strong> In quiet, both gave the right response every time. In loud chatter speech-to-speech did slightly better, but four requests out of 48 is too small a gap to decide on. These were computer voices, so real accents and microphones could change it.</p>
 
@@ -229,7 +217,7 @@
       <p><strong>Control.</strong> The pipeline has text at every step, so my server can check a reply before it's too late. If the agent says "let me open it" without a tool call, the server asks again and requires one. With speech-to-speech the audio goes straight to the browser, and I have no such check. A visitor can also rewrite the agent's instructions on their own call. That only affects them, but it means I limit calls and end long ones from the server instead of trusting the page.</p>
 
       <h3>What I chose</h3>
-      <p><mark>Speech-to-speech takes the calls, and the Deepgram pipeline is the fallback.</mark> It was close. They tie on accuracy in a quiet room, and each wins on different things after that. What decided it is how this site is used: calls are few and short, so a visitor notices a faster answer, and I barely notice $0.16.</p>
+      <p>Speech-to-speech takes the calls, and the Deepgram pipeline is the fallback. It was close. They tie on accuracy in a quiet room, and each wins on different things after that. What decided it is how this site is used: calls are few and short, so a visitor notices a faster answer, and I barely notice $0.16.</p>
 
       <p>What I give up is control, so that is the part I watch. For a product with thousands of calls a month, or one where every action has to be checked, I'd choose the pipeline.</p>
 
@@ -262,19 +250,6 @@
       </table>
 
       <p>The last two rows are the same outage with opposite answers. What decides it is the cost of being wrong in each direction.</p>
-
-      <h2>What Would Change These Decisions</h2>
-      <table>
-        <thead>
-          <tr><th>If this happens</th><th>I would</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>The knowledge base grows several times larger</td><td>Run the retrieval comparison again</td></tr>
-          <tr><td>Voice traffic reaches thousands of calls a month</td><td>Make the Deepgram pipeline the default</td></tr>
-          <tr><td>Calls often overlap</td><td>Raise the OpenAI limit, or move live calls between engines</td></tr>
-          <tr><td>A cheaper model passes the same evals</td><td>Switch to it, which is one line of config</td></tr>
-        </tbody>
-      </table>
 
       <h2>What I Took From This</h2>
       <p>I expected streaming audio to be the hard part. The decisions that mattered more were about what to leave out, what to do when something breaks, and how to know whether a change helped. Measuring each option on my own site is what settled them.</p>

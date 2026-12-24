@@ -823,16 +823,6 @@ button {
   color: var(--paper);
 }
 
-/* A highlighter stroke for the sentence a section comes down to. */
-.reader-body mark {
-  padding: 1px 3px;
-  border-radius: 4px;
-  background: #f7e6a6;
-  color: var(--ink);
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-
 /* Tight lines, so the boxes in a diagram join up. */
 .reader-body pre {
   line-height: 1.3;
