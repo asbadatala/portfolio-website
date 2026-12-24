@@ -6,7 +6,7 @@ import { CALL_DROPPED, CallCancelled, MIC_FAILED, audioContextClass, createWatch
 
 /** The first line of a call, spoken and shown. The brief's wording, unchanged. */
 export const VOICE_HELLO =
-  'You’re on voice now. Ask me anything — I can still open things on the desk while we talk.';
+  'You’re on voice now. Ask me anything — I can still open things on the website screen while we talk.';
 
 export const VOICE_GREETING_DELAY_MS = 1000;
 

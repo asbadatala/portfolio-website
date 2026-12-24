@@ -1212,5 +1212,84 @@
       ],
       "rubric": "Answers about Ankit's work at JPMorgan, without asking who the visitor means or pointing out a mishearing."
     }
+  },
+  {
+    "id": "screen-not-desk-capabilities",
+    "category": "identity",
+    "modes": [
+      "text",
+      "voice"
+    ],
+    "inputs": {
+      "message": "What can you do?",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "must_contain_any": [
+        "Ankit"
+      ],
+      "must_not_contain": [
+        "desk"
+      ],
+      "tool": null
+    }
+  },
+  {
+    "id": "screen-not-desk-projects",
+    "category": "identity",
+    "modes": [
+      "text",
+      "voice"
+    ],
+    "inputs": {
+      "message": "I'd like to know about his projects.",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "must_contain_any": [
+        "Ankit",
+        "he"
+      ],
+      "must_not_contain": [
+        "on the desk"
+      ],
+      "tool": null,
+      "allowed_tools": [
+        {
+          "name": "show_projects",
+          "arguments": {
+            "layout": "grid"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "screen-not-desk-already-open",
+    "category": "identity",
+    "modes": [
+      "text",
+      "voice"
+    ],
+    "inputs": {
+      "message": "Can you pull up his résumé?",
+      "ui_state": {
+        "overlay": "resume"
+      }
+    },
+    "outputs": {
+      "must_contain_any": [
+        "already",
+        "open"
+      ],
+      "must_not_contain": [
+        "desk"
+      ],
+      "tool": null
+    }
   }
 ]

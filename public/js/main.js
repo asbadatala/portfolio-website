@@ -456,7 +456,7 @@ const slash = createSlashMenu({
       chat.addMessage(
         posts.length
           ? `Blog posts: ${posts.map((project) => `${project.title} (/blog ${project.id})`).join(', ')}.`
-          : 'No blog posts on the desk just now.',
+          : 'No blog posts on the website just now.',
         false,
       );
       return;

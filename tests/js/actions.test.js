@@ -363,7 +363,7 @@ test('a chip reads as plain words, with the link it opened by name', () => {
   assert.equal(stepLabel('open_document("resume") · 140ms'), 'Opened the résumé');
   assert.equal(stepLabel('open_link("linkedin") · 3ms'), 'Opened LinkedIn');
   assert.equal(stepLabel('open_link("how-close.code") · 3ms'), 'Opened the code');
-  assert.equal(stepLabel('close_overlay() · 3ms'), 'Cleared the desk');
+  assert.equal(stepLabel('close_overlay() · 3ms'), 'Closed the page');
   // An offered link hasn't opened anything yet.
   assert.equal(stepLabel('open_link("github") · 3ms', true), 'Found the GitHub link');
   assert.equal(stepLabel('open_link("living-dc.code") · 3ms', true), 'Found the link to the code');

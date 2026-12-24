@@ -23,7 +23,7 @@ export const COMMANDS = [
   { name: 'spotify', label: 'Spotify', group: 'open', icon: 'music', action: 'open_link', args: { target: 'spotify' } },
   { name: 'call', label: 'Talk to the agent', group: 'do', icon: 'wave', action: 'start_voice', args: {}, keywords: ['voice'] },
   { name: 'download', label: 'Download résumé PDF', group: 'do', icon: 'download', action: 'download', args: { id: 'resume' } },
-  { name: 'reset', label: 'Clear the desk', group: 'do', icon: 'reset', action: 'close_overlay', args: {}, keywords: ['close', 'back'] },
+  { name: 'reset', label: 'Close the page', group: 'do', icon: 'reset', action: 'close_overlay', args: {}, keywords: ['close', 'back', 'desk'] },
 ];
 
 export const GROUP_LABELS = /** @type {const} */ ({ open: 'Open', do: 'Do' });

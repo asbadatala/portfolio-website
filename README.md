@@ -77,7 +77,7 @@ The prompt is ordered for **prompt caching**: the rules, site content, knowledge
 
 ### Evals: A Golden Set in LangSmith
 
-`evals/golden_set.json` holds 51 questions: facts, "summarize this" on each page, tool calls (for example "Open up his LinkedIn" must call `open_link("linkedin")`) guardrails, and who the agent says it is (asked in both chat and voice, so a full run is 68 turns). `evals/run.py` sends each one through the real agent and scores it with rule-based checks (required and banned phrases, the right tool and arguments) and, for the cases a phrase can't settle, an LLM judge with a rubric. Each run is a LangSmith experiment, so two versions of a prompt or setup compare side by side. Run it before and after a change to the prompt, content or model; see [evals/README.md](evals/README.md).
+`evals/golden_set.json` holds 55 questions: facts, "summarize this" on each page, tool calls (for example "Open up his LinkedIn" must call `open_link("linkedin")`) guardrails, and who the agent says it is (asked in both chat and voice, so a full run is 75 turns). `evals/run.py` sends each one through the real agent and scores it with rule-based checks (required and banned phrases, the right tool and arguments) and, for the cases a phrase can't settle, an LLM judge with a rubric. Each run is a LangSmith experiment, so two versions of a prompt or setup compare side by side. Run it before and after a change to the prompt, content or model; see [evals/README.md](evals/README.md).
 
 ### Voice: Client-Side WebSocket Architecture
 

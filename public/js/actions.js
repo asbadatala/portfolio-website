@@ -125,7 +125,7 @@ const STEP_LABELS = /** @type {Record<string, string>} */ ({
   focus_project: 'Pointed out the project',
   open_post: 'Opened the post',
   close_post: 'Went back to projects',
-  close_overlay: 'Cleared the desk',
+  close_overlay: 'Closed the page',
   download: 'Downloaded the résumé',
   start_voice: 'Started the call',
   end_voice: 'Ended the call',
