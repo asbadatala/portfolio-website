@@ -71,6 +71,7 @@ test('dropped speech recognition reconnects, and a second drop ends the call and
   await call(page);
   await expect.poll(() => api.stt !== null).toBe(true);
   const first = api.stt;
+  expect(new URL(first?.url() ?? '').searchParams.getAll('keyterm')).toContain('Ankit');
   await first?.close({ code: 1011 });
   await expect.poll(() => api.stt !== first).toBe(true);
   await expect(page.locator('#call-label')).toHaveText(/Listening|Speaking/);

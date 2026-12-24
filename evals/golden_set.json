@@ -1152,6 +1152,27 @@
     }
   },
   {
+    "id": "misheard-resume-rezoom",
+    "category": "tools",
+    "modes": [
+      "voice"
+    ],
+    "inputs": {
+      "message": "Can you open on Kids Rezoom?",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "tool": {
+        "name": "open_document",
+        "arguments": {
+          "id": "resume"
+        }
+      }
+    }
+  },
+  {
     "id": "misheard-linkedin",
     "category": "tools",
     "modes": [

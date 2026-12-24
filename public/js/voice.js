@@ -64,6 +64,8 @@ export function formatCallTime(ms) {
 
 /** A second drop this soon means reconnecting isn't working. */
 const RECONNECT_GAP_MS = 20000;
+/** Without these, Deepgram hears "Ankit's" as "on kids'" or "Anchorage". */
+const KEY_TERMS = ["Ankit", "Ankit's résumé", 'résumé', 'resume', 'Badatala', 'Living DC', 'LinkedIn'];
 const TTS_MIN_CONNECT_INTERVAL = 2000;
 const MAX_CONCURRENT_TTS = 1;
 const SENTENCE_ENDS = ['. ', '! ', '? ', '.\n', '!\n', '?\n'];
@@ -432,6 +434,7 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
         eager_eot_threshold: '0.4',
         eot_timeout_ms: '6000',
       });
+      for (const term of KEY_TERMS) params.append('keyterm', term);
       connectionStats.sttConnectionsCreated++;
       connectionStats.lastSTTConnect = Date.now();
 
