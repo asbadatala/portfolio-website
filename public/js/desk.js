@@ -11,10 +11,10 @@ export function createDeskLoop({ video, store }) {
   const connection = /** @type {{connection?: {saveData?: boolean}}} */ (navigator).connection;
 
   function sync() {
-    const { mode, overlay } = store.getState();
+    const { overlay } = store.getState();
     video.hidden = reducedMotion.matches || Boolean(connection?.saveData);
-    // He stops typing during a call, and behind anything open over the desk.
-    if (video.hidden || mode === 'voice' || overlay.kind !== 'none') {
+    // He keeps typing through a call, and stops only behind something open over the desk.
+    if (video.hidden || overlay.kind !== 'none') {
       video.pause();
       return;
     }
@@ -24,7 +24,7 @@ export function createDeskLoop({ video, store }) {
   }
 
   store.subscribe((state, previous) => {
-    if (state.mode !== previous.mode || state.overlay !== previous.overlay) sync();
+    if (state.overlay !== previous.overlay) sync();
   });
   mobile.addEventListener('change', sync);
   reducedMotion.addEventListener('change', sync);
