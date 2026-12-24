@@ -3,26 +3,26 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>How I Built a Streaming Voice AI Pipeline End-to-End - Ankit Badatala</title>
+  <title>Designing a Voice AI Agent: Trade-offs and Benchmarks - Ankit Badatala</title>
   <link rel="stylesheet" href="/styles.css" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <!-- static:meta -->
-<meta name="description" content="Real-time speech recognition, LLM inference, and text-to-speech with interruption support and ultra low latency." />
+<meta name="description" content="How I designed the AI agent on this site, which answers questions about my career by text or voice: the options I weighed, and what each one cost in money, speed and accuracy." />
 <meta name="author" content="Ankit Badatala" />
 <meta property="og:type" content="article" />
-<meta property="og:title" content="How I Built a Streaming Voice AI Pipeline End-to-End" />
-<meta property="og:description" content="Real-time speech recognition, LLM inference, and text-to-speech with interruption support and ultra low latency." />
+<meta property="og:title" content="Designing a Voice AI Agent: Trade-offs and Benchmarks" />
+<meta property="og:description" content="How I designed the AI agent on this site, which answers questions about my career by text or voice: the options I weighed, and what each one cost in money, speed and accuracy." />
 <meta property="og:url" content="https://badatala.com/content/blog/streaming-voice-ai-pipeline.html" />
 <link rel="canonical" href="https://badatala.com/content/blog/streaming-voice-ai-pipeline.html" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
-  "headline": "How I Built a Streaming Voice AI Pipeline End-to-End",
-  "description": "Real-time speech recognition, LLM inference, and text-to-speech with interruption support and ultra low latency.",
-  "datePublished": "2026-02",
+  "headline": "Designing a Voice AI Agent: Trade-offs and Benchmarks",
+  "description": "How I designed the AI agent on this site, which answers questions about my career by text or voice: the options I weighed, and what each one cost in money, speed and accuracy.",
+  "datePublished": "2026-12",
   "url": "https://badatala.com/content/blog/streaming-voice-ai-pipeline.html",
   "author": {
     "@type": "Person",
@@ -52,213 +52,209 @@
   <!-- Blog Post Container -->
   <article class="blog-post-container">
     <header class="blog-post-header">
-      <span class="blog-post-date">February 2026</span>
-      <h1>How I Built a Streaming Voice AI Pipeline End-to-End</h1>
-      <p class="blog-post-subtitle">Real-time speech recognition, LLM inference, and text-to-speech with interruption support and ultra low latency.</p>
+      <span class="blog-post-date">December 2026</span>
+      <span class="blog-post-byline">Written by Ankit Badatala and Sonnet 5.6</span>
+      <h1>Designing a Voice AI Agent: Trade-offs and Benchmarks</h1>
+      <p class="blog-post-subtitle">How I designed the AI agent on this site, which answers questions about my career by text or voice: the options I weighed, and what each one cost in money, speed and accuracy.</p>
     </header>
 
     <div class="blog-post-content">
 
-      <h2>What I Was Building</h2>
-      <p>I wanted to add a voice interface to my portfolio site as a useful way for recruiters or collaborators to ask questions about my work without reading walls of text.</p>
-      
-      <p>The user experience goals were specific:</p>
-      <ul>
-        <li><strong>Natural conversation flow</strong>—no "press to talk" buttons, no awkward silences while waiting for responses</li>
-        <li><strong>Interruption support</strong>—the user should be able to ask a new question mid-response</li>
-        <li><strong>Low perceived latency</strong>—audio should start playing within ~1 second of the user finishing their question</li>
-      </ul>
-
-      <p>The constraint that shaped everything: <strong>my site runs on Vercel serverless functions</strong>, which don't support WebSockets. This ruled out the obvious architecture of routing all audio through my server.</p>
-
-      <h2>Architecture Overview</h2>
-      <p>Here's what I ended up with:</p>
-
-      <pre><code>┌──────────────────────────────────────────────────────────────┐
-│                          BROWSER                             │
-│                                                              │
-│  ┌─────────────┐   ┌─────────────┐   ┌─────────────┐         │
-│  │ Mic Capture │──▶│ STT WS      │──▶│ Transcript  │         │
-│  │             │   │ (Deepgram)  │   │             │         │
-│  └─────────────┘   └─────────────┘   └──────┬──────┘         │
-│                                             │                │
-│                                             ▼                │
-│  ┌─────────────┐   ┌─────────────┐   ┌─────────────┐         │
-│  │ Speaker     │◀──│ TTS WS      │◀──│ LLM Call    │◀────────│
-│  │ Playback    │   │ (Deepgram)  │   │ (Vercel)    │         │
-│  └─────────────┘   └─────────────┘   └─────────────┘         │
-└──────────────────────────────────────────────────────────────┘</code></pre>
-
-      <p>The key insight: <strong>the browser is the orchestrator</strong>. It connects directly to Deepgram's WebSocket APIs for both speech-to-text (Flux) and text-to-speech (Aura). Vercel only handles two short-lived HTTP requests:</p>
+      <h2>Requirements and Constraints</h2>
+      <p>A recruiter might give this site two minutes. That set the requirements, in this order:</p>
       <ol>
-        <li><strong>Token endpoint</strong>—mints a short-lived Deepgram API key (60s TTL) so the real key never touches the browser</li>
-        <li><strong>LLM endpoint</strong>—receives the transcript, streams back response text grounded in my knowledge base (originally retrieved from a vector database; see the December update below)</li>
+        <li><strong>Correct:</strong> a wrong fact about my career is worse than a slow answer</li>
+        <li><strong>Fast enough to talk to:</strong> about two seconds from the end of a question to the start of the answer</li>
+        <li><strong>Able to act:</strong> "open his résumé" should open it, not describe it</li>
+        <li><strong>Cheap when idle:</strong> traffic is low and uneven, so I want to pay per use</li>
       </ol>
 
-      <p>This sidesteps the "Vercel can't do WebSockets" problem entirely. The client maintains the real-time connections; the server just does quick request-response work. It also means my infrastructure costs stay near zero. Vercel handles the scaling, and I'm only paying for API calls.</p>
+      <p>The main constraint is hosting. The backend is a set of Vercel serverless functions: short requests, no long-lived process. That suits the fourth requirement and works against the second, because a voice call is one long connection. So the browser holds the live audio connection itself, and my server only answers short requests.</p>
 
-      <h2>Streaming Design Choices</h2>
+      <h2>Decision 1: Retrieval or the Whole Knowledge Base</h2>
+      <p>I started where most people do, with retrieval-augmented generation (RAG). It took three versions to get to something that was more accurate, faster, and at the same cost.</p>
 
-      <h3>WebSockets vs SSE</h3>
-      <p>For the audio streams (STT and TTS), WebSockets were the only real option. You need bidirectional, binary-capable connections for real-time audio. SSE is text-only and unidirectional—fine for streaming LLM tokens, not for 16kHz PCM audio frames.</p>
+      <figure>
+        <ol>
+          <li><strong>Version 1: two LLMs and a search</strong><br>
+            User question → an LLM interprets and rewrites it → vector search → a second LLM answers from the top chunks.<br>
+            <em>Why I moved on: two LLM calls in a row made it too slow.</em></li>
+          <li><strong>Version 2: one LLM and a search</strong><br>
+            User question → vector search → an LLM answers from the top chunks.<br>
+            <em>Why I moved on: it was faster, but accuracy dropped, because the search missed sections that held the answer.</em></li>
+          <li><strong>Version 3: one LLM, no search (current)</strong><br>
+            User question → an LLM answers with the whole knowledge base in its prompt.<br>
+            <em>What changed: nothing can be missed by a search, because there isn't one.</em></li>
+        </ol>
+      </figure>
 
-      <p>For the LLM call, I use a standard HTTP POST that returns a streaming response. The browser reads it chunk by chunk and pipes each text fragment to the TTS WebSocket. This works fine because text tokens are small and infrequent compared to audio frames.</p>
-
-      <h3>Audio Format and Frame Cadence</h3>
-      <p>I settled on <strong>linear16 PCM at 16kHz</strong> for both STT input and TTS output. It's the format Deepgram works with natively, and it avoids transcoding overhead.</p>
-
-      <p>On the capture side, the browser's <code>MediaRecorder</code> API doesn't give you raw PCM, so I use a <code>ScriptProcessorNode</code>. I pull 4096-sample buffers (~256ms at 16kHz), convert float32 to int16, and send them over the WebSocket.</p>
-
-      <p>Frame size is a latency-vs-overhead tradeoff. Smaller frames get audio to the STT engine faster but generate more WebSocket messages. Larger frames are more efficient but add buffering delay. I landed on 4096 samples (~256ms at 16kHz). This is small enough that the user doesn't notice capture lag, large enough that the WebSocket isn't drowning in tiny packets.</p>
-
-      <h3>Backpressure and Buffering</h3>
-      <p>The TTS stream is where buffering gets interesting. Deepgram generates audio faster than real-time playback, so chunks pile up on the client. The naive approach—playing each chunk as it arrives—produces audible gaps between segments. <code>setTimeout</code> and <code>setInterval</code> are too jittery for audio timing.</p>
-
-      <p>The solution was to lean on the Web Audio API's built-in scheduling. Each <code>AudioBufferSourceNode</code> accepts a precise <code>start(when)</code> timestamp on the audio clock. I track a running <code>nextPlayTime</code> and schedule each incoming chunk to begin exactly where the previous one ends. The browser's audio subsystem handles the rest—no gaps, no overlaps, and no reliance on JavaScript's event loop timing.</p>
-
-      <p>This also gave me an easy interruption hook: since every scheduled source is tracked, cancelling playback is just a loop of <code>.stop()</code> calls on the active sources.</p>
-
-      <h2>Latency Budget</h2>
-      <p>Here's roughly where the time goes for a typical exchange:</p>
+      <p>I created an evaluation set of 23 questions to benchmark the versions. Every test is scored by rule-based checks and an LLM judge, and logged in LangSmith.</p>
 
       <table>
         <thead>
-          <tr>
-            <th>Stage</th>
-            <th style="text-align: right;">Time</th>
-          </tr>
+          <tr><th>23 questions, 3 runs each</th><th>Version 2</th><th>Version 3</th></tr>
         </thead>
         <tbody>
-          <tr>
-            <td>User finishes speaking → Deepgram detects end-of-turn</td>
-            <td style="text-align: right;">200-400ms</td>
-          </tr>
-          <tr>
-            <td>Final transcript arrives at browser</td>
-            <td style="text-align: right;">50-100ms</td>
-          </tr>
-          <tr>
-            <td>HTTP request to Vercel LLM endpoint</td>
-            <td style="text-align: right;">100-200ms</td>
-          </tr>
-          <tr>
-            <td>LLM generates first tokens</td>
-            <td style="text-align: right;">300-500ms</td>
-          </tr>
-          <tr>
-            <td>TTS WebSocket connection + first audio chunk</td>
-            <td style="text-align: right;">200-300ms</td>
-          </tr>
-          <tr>
-            <td><strong>Total: user stops talking → audio starts</strong></td>
-            <td style="text-align: right;"><strong>~1-1.5s</strong></td>
-          </tr>
+          <tr><td>Runs passing every check</td><td>65 of 69</td><td><strong>69 of 69</strong></td></tr>
+          <tr><td>Median time to first token, text</td><td>1,234ms</td><td><strong>833ms</strong></td></tr>
+          <tr><td>Median time to first token, voice</td><td>1,125ms</td><td><strong>781ms</strong></td></tr>
+          <tr><td>Knowledge cost per answer</td><td>≈ $0.002</td><td>≈ $0.002*</td></tr>
         </tbody>
       </table>
+      <p>* With prompt caching</p>
 
-      <p>This is perceptibly fast enough to feel like a conversation rather than a query-response system. The streaming helps a lot because you hear the first word before the LLM has finished generating the full response.</p>
+      <p>I chose version 3 because it's <strong>more accurate, faster, and has fewer parts to break</strong>: no index to rebuild, and no stale chunks after an edit.</p>
 
-      <h2>Interruptions and Barge-In</h2>
-      <p>This was the trickiest part to get right. The goal: if the user starts talking while the AI is still speaking, immediately stop the AI and listen to the user.</p>
+      <p><strong>When I'd go back:</strong> the cost of a full prompt grows with the knowledge base, and the cost of four chunks doesn't. At five times the size I'd be paying about $0.01 per answer instead of $0.002, plus a larger charge whenever the cache is cold. In practice, though, my knowledge base rarely changes, and when it does the additions are very small, so the full prompt is worth keeping for now.</p>
 
-      <h3>Detection</h3>
-      <p>Deepgram Flux sends a <code>StartOfTurn</code> event when it detects the user has begun speaking. I listen for this event even while TTS audio is playing.</p>
+      <h3>The caching bug that cost six times too much</h3>
+      <p>That math depends on the cache working, and for a while it didn't. I had put the shared text first and the per-visitor text last, seen one cache hit in a test, and moved on. But the model I use only reuses a prompt up to a boundary at the <em>end of a message</em>, and I was sending both parts as one message.</p>
 
-      <h3>Cancellation Semantics</h3>
-      <p>When an interruption is detected, I cancel everything in flight:</p>
-      <ol>
-        <li><strong>Stop all scheduled audio</strong>—call <code>.stop()</code> on every queued <code>AudioBufferSourceNode</code></li>
-        <li><strong>Close the TTS WebSocket</strong>—no point receiving more audio we won't play</li>
-        <li><strong>Abort the LLM fetch</strong>—use an <code>AbortController</code> to cancel the in-flight HTTP request</li>
-        <li><strong>Clear the audio queue</strong>—discard any buffered chunks</li>
-        <li><strong>Update UI state</strong>—switch waveform from "speaking" to "listening"</li>
-      </ol>
+      <p>Splitting the prompt into two messages, and marking the end of the first, took the cost of a reply from <strong>$0.040 to about $0.007</strong>. Every reply now logs its cached tokens, because a cost bug doesn't show up as an error.</p>
 
-      <p>All of this happens synchronously in the <code>StartOfTurn</code> handler. The latency from "user starts talking" to "AI shuts up" is typically under 100ms.</p>
-
-      <h3>Avoiding "Talking Over the User"</h3>
-      <p>The other failure mode is the AI starting to respond while the user is still mid-sentence. Deepgram Flux handles this with turn detection. It doesn't fire <code>EndOfTurn</code> until there's a natural pause.</p>
-
-      <p>I also added a flag (<code>isProcessingResponse</code>) that prevents new LLM calls from starting if one is already in flight. This avoids race conditions where a partial transcript triggers a response that gets interrupted by the final transcript.</p>
-
-      <h2>Token Security and Lifecycle</h2>
-      <p>Letting the browser connect directly to Deepgram means the browser needs an API key. Shipping the real key to the client is obviously a non-starter.</p>
-
-      <p>The solution: <strong>server-minted ephemeral keys</strong>. When the user starts a call, the client hits a token endpoint on my server, which calls Deepgram's key creation API and returns a temporary key scoped to <code>usage:write</code> with a 60-second TTL. The real key never leaves the server. If someone intercepts the ephemeral key, it's useless in under a minute and it can't read data or manage the account.</p>
-
-      <p>The problem I didn't anticipate: <strong>60 seconds is shorter than a conversation</strong>. The STT WebSocket stays alive because it was authenticated on connect, but TTS connections are opened per response. If the user asks a second question after the token expires, the new TTS connection silently fails. Deepgram just rejects the handshake with no useful error message. From the user's perspective, the AI just stops talking.</p>
-
-      <p>I solved this with <strong>client-side token rotation</strong>. A timer fires at the 50-second mark, about 10 seconds before expiry, and fetches a fresh token in the background. The new token is swapped into the variable that TTS connections read from. Existing connections are unaffected (they already authenticated), and the next TTS connection picks up the fresh key automatically. The rotation repeats for the lifetime of the call.</p>
-
-      <p>The tradeoff that shaped the TTL choice: shorter tokens are more secure but require more frequent rotation, which burns through the rate limit on the token endpoint (5 mints/minute). At 60 seconds with a 50-second refresh, I'm at ~1.2 requests/minute—well under the limit with headroom for retries.</p>
-
-      <h2>What Broke Under Load</h2>
-      <h3>Deepgram Rate Limits (429 Errors)</h3>
-      <p>The biggest issue. Deepgram has concurrency limits on TTS WebSocket connections. Even with a single user, rapid-fire questions could exhaust the quota if previous connections weren't properly closed.</p>
-
-      <p><strong>Fix:</strong> Explicit connection lifecycle management. I track active connections, enforce a minimum interval between new connections (2 seconds), and always call <code>close(1000)</code> with a clean status code before opening a new one. I also added retry logic with exponential backoff (1s, 2s, 4s, 8s) for transient failures.</p>
-
-      <h3>Audio Artifacts on Interruption</h3>
-      <p>Early versions would sometimes play a fraction of a syllable after interruption. The issue was that <code>AudioBufferSourceNode.stop()</code> doesn't take effect until the next audio processing quantum (~3ms).</p>
-
-      <p><strong>Fix:</strong> Call <code>stop()</code> with an explicit time slightly in the future (<code>audioContext.currentTime + 0.01</code>), which ensures the stop is processed cleanly.</p>
-
-      <h3>Memory Leaks in Long Sessions</h3>
-      <p>The audio queue could grow unbounded if chunks arrived faster than they were played. Not a problem for short interactions, but noticeable in 10+ minute sessions.</p>
-
-      <p><strong>Fix:</strong> Prune the queue when chunks complete playback. Each <code>AudioBufferSourceNode</code> has an <code>onended</code> callback which is used to remove the chunk from tracking.</p>
-
-      <h2>Update (December 2026): Dropping Retrieval, Adding Evals</h2>
-      <p>The LLM endpoint originally used RAG: embed the question, pull the four closest chunks from Upstash Vector, and put them in the prompt. It worked, but two things kept biting me. Retrieval sometimes missed the section that had the answer, and every edit to my knowledge base meant re-indexing, which left old chunks behind.</p>
-
-      <p>The fix started with measuring. I wrote an <strong>eval set</strong>: 23 golden questions with the facts each answer must contain or must not contain, the tool call it should make ("Open up his LinkedIn" must call <code>open_link("linkedin")</code>), and a rubric for the open-ended ones. A small runner sends each question through the real agent and scores it with string checks plus an <strong>LLM judge</strong>, and records every run as an experiment in <strong>LangSmith</strong> so I can compare versions side by side.</p>
-
-      <p>The baseline showed the problem plainly: asked where I interned, the RAG version said it didn't know, in every run, because the internship section never ranked in the top four.</p>
-
-      <p>My whole knowledge base is about 9,300 tokens. That is small enough to just send all of it, every time. So the endpoint no longer retrieves anything: the prompt carries every document, the site content, and whatever the visitor has open (the full résumé or blog post).</p>
-
-      <p>Sending 11,000 tokens per message sounds expensive, which is where <strong>prompt caching</strong> comes in. OpenAI reuses the work for any prefix it has seen recently, so I reordered the prompt: rules, site content, knowledge base and tool rules first, identical for every visitor; what's on screen and the chat history last. The second request reported 11,353 of its tokens read from the cache. Anything that changes per request has to stay below that line, or the cache stops matching.</p>
+      <h2>Decision 2: Which Model</h2>
+      <p>I compared candidates on my own prompt and tools, because the site needs a model that takes the right action on a page, and public benchmarks don't test that. These are the voice candidates:</p>
 
       <table>
         <thead>
-          <tr>
-            <th>Golden set, 3 runs per question</th>
-            <th style="text-align: right;">RAG</th>
-            <th style="text-align: right;">Whole knowledge base</th>
-          </tr>
+          <tr><th>Model</th><th>Price per 1M tokens, in / out</th><th>Average time to first token</th><th>Correct actions</th></tr>
         </thead>
         <tbody>
-          <tr>
-            <td>Runs passing every check</td>
-            <td style="text-align: right;">65 / 69</td>
-            <td style="text-align: right;">69 / 69</td>
-          </tr>
-          <tr>
-            <td>Median time to first token (text)</td>
-            <td style="text-align: right;">1,234ms</td>
-            <td style="text-align: right;">833ms</td>
-          </tr>
-          <tr>
-            <td>Median time to first token (voice)</td>
-            <td style="text-align: right;">1,125ms</td>
-            <td style="text-align: right;">781ms</td>
-          </tr>
+          <tr><td><code>gpt-6-luna</code></td><td>$0.10 / $0.50</td><td>447ms</td><td>12 of 15</td></tr>
+          <tr><td><code>gpt-4o-mini</code></td><td>$0.15 / $0.60</td><td>446ms</td><td>12 of 15</td></tr>
+          <tr><td><code>gpt-5.4-mini</code></td><td>$0.75 / $4.50</td><td>399ms</td><td>12 of 15</td></tr>
+          <tr><td><strong><code>gpt-5.6-terra</code></strong></td><td>$2.00 / $12.00</td><td>508ms</td><td><strong>15 of 15</strong></td></tr>
         </tbody>
       </table>
 
-      <p>It was faster too: the embedding call and vector query that ran before every answer took a median of about 520ms on their own, and now they're gone. RAG is still the right tool once a knowledge base outgrows the prompt. Mine hasn't, and the evals made that a measured decision rather than a guess.</p>
+      <p>What mattered was how each one failed. The cheapest model opened the wrong page when asked for a demo that doesn't exist, and in a harder set it opened GitHub right after being told "don't open anything". I paid more, and waited about 60ms longer, for a model that made neither mistake. With caching, that costs me less than $7 more per thousand replies.</p>
 
-      <h2>What I'd Improve Next</h2>
-      <p>The current implementation works, but there's room to grow:</p>
+      <h2>Decision 3: Pipeline or Speech-to-Speech</h2>
+      <p>This was the hardest call, because neither option wins everywhere. The pipeline chains three models: Deepgram turns speech into text, a language model answers, and Deepgram turns the answer back into speech.</p>
 
+      <p>Speech-to-speech, using <code>gpt-realtime-2.1</code>, replaces all three with one model that hears audio and answers in audio.</p>
+
+      <figure>
+        <pre><code>PIPELINE: three models
+
+  Visitor speaks
+      │ audio
+      ▼
+┌──────────────────────────────┐
+│ 1. SPEECH TO TEXT            │
+│ Deepgram Flux v1.5           │
+└──────────────────────────────┘
+      │ transcript
+      ▼
+┌──────────────────────────────┐
+│ 2. TEXT TO TEXT              │
+│ gpt-5.6-terra                │
+│ + knowledge base, page tools │
+└──────────────────────────────┘
+      │ reply, as it is written
+      ▼
+┌──────────────────────────────┐
+│ 3. TEXT TO SPEECH            │
+│ Deepgram Aura                │
+└──────────────────────────────┘
+      │ audio
+      ▼
+  Visitor hears the answer</code></pre>
+        <pre><code>SPEECH-TO-SPEECH: one model
+
+  Visitor speaks
+      │ audio
+      ▼
+┌──────────────────────────────┐
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│ SPEECH TO SPEECH             │
+│ gpt-realtime-2.1             │
+│ + knowledge base, page tools │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+└──────────────────────────────┘
+      │ audio
+      ▼
+  Visitor hears the answer</code></pre>
+      </figure>
+
+      <h3>The benchmark</h3>
+      <p>I ran the same six-question call, a little over two minutes long, three times through each engine, side by side on the live server. A real browser played computer-spoken questions into a fake microphone, and I timed from the last sound of the question to the first sound of the answer.</p>
+
+      <p>To test hearing, I played 48 requests in eight computer voices to each engine, first in quiet and then over loud background chatter.</p>
+
+      <table>
+        <thead>
+          <tr><th></th><th>Deepgram pipeline</th><th>Speech-to-speech</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Cost per call</td><td><strong>$0.09</strong></td><td>$0.25</td></tr>
+          <tr><td>Answering a question, median</td><td>2.0s</td><td><strong>1.6s</strong></td></tr>
+          <tr><td>"Can you open his resume?", median</td><td>1.8s</td><td><strong>1.4s</strong></td></tr>
+          <tr><td>Right response, quiet</td><td>48 of 48</td><td>48 of 48</td></tr>
+          <tr><td>Right response, loud chatter</td><td>35 of 48</td><td><strong>39 of 48</strong></td></tr>
+          <tr><td>Typed evals passed, as graded</td><td>152 of 165 (92%)</td><td>51 of 55 (93%)</td></tr>
+          <tr><td>Replies a minute, all visitors</td><td><strong>About 70</strong></td><td>About 14</td></tr>
+          <tr><td>Browser code</td><td>1,172 lines</td><td><strong>613 lines</strong></td></tr>
+        </tbody>
+      </table>
+
+      <p><strong>Speed.</strong> Speech-to-speech is about 0.4 seconds faster. It waits longer to be sure you've finished, 0.8 seconds against 0.2, then more than makes it up, because one model does the work of three. If I wanted it faster still, that wait is where I'd look first.</p>
+
+      <p><strong>Hearing.</strong> In quiet, both gave the right response every time. In loud chatter speech-to-speech did slightly better, but four requests out of 48 is too small a gap to decide on. These were computer voices, so real accents and microphones could change it.</p>
+
+      <p><strong>Cost.</strong> The two bills have different shapes. The pipeline's is spread across listening ($0.02), thinking ($0.04) and speaking ($0.04). The first call after a quiet half hour adds about $0.03 to refill the cache. In speech-to-speech, about half goes on the agent's own voice, and every new call pays full price for the prompt once. The gap is about $0.16 a call. At 100 calls a month that's $16, which I'd pay for a faster conversation. At 100,000 calls it's $16,000, and I'd choose the pipeline.</p>
+
+      <p><strong>Control.</strong> The pipeline has text at every step, so my server can check a reply before it's too late. If the agent says "let me open it" without a tool call, the server asks again and requires one. With speech-to-speech the audio goes straight to the browser, and I have no such check. A visitor can also rewrite the agent's instructions on their own call. That only affects them, but it means I limit calls and end long ones from the server instead of trusting the page.</p>
+
+      <h3>What I chose</h3>
+      <p>Speech-to-speech takes the calls, and the Deepgram pipeline is the fallback. It was close. They tie on accuracy in a quiet room, and each wins on different things after that. What decided it is how this site is used: calls are few and short, so a visitor notices a faster answer, and I barely notice $0.16.</p>
+
+      <p>What I give up is control, so that is the part I watch. For a product with thousands of calls a month, or one where every action has to be checked, I'd choose the pipeline.</p>
+
+      <p>The fallback is there because of capacity. OpenAI counts the whole prompt against my per-minute limit, cached or not, so I get about 14 replies a minute across every visitor. My server counts recent replies and sends new calls to Deepgram before that limit is reached. The visitor just sees a call start.</p>
+
+      <h2>How I Measure Accuracy</h2>
+      <p>The eval set started at 23 questions and is now 55. It covers facts, summaries of what's on screen, page actions, off-topic requests, and identity (it's my agent, and it shouldn't pretend to be me). Exact checks handle facts and tool calls, and a small model grades the open-ended answers. When the live site gets something wrong, that question joins the set.</p>
+
+      <p>These questions are typed, so they test what the agent says and does, not how well it hears. That's why the voice engines also got the spoken test above.</p>
+
+      <p><strong>I don't take the score at face value.</strong> The pipeline scored 152 of 165. I ran the failing questions again, read the answers, and found that most of the failures were the grader's:</p>
       <ul>
-        <li><strong>AudioWorklet migration</strong>—<code>ScriptProcessorNode</code> runs on the main thread and can cause audio glitches during heavy JS execution. AudioWorklet runs in a separate thread.</li>
-        <li><strong>Opus encoding</strong>—sending raw PCM over WebSocket is bandwidth-inefficient. Opus would cut bandwidth by ~10x with minimal latency cost.</li>
-        <li><strong>Voice activity detection on the client</strong>—right now I send all audio to Deepgram, even silence. Client-side VAD could reduce costs and server load.</li>
-        <li><strong>Speculative TTS</strong>—start generating audio for the first few tokens before the full LLM response is ready. This could shave another 200-300ms off perceived latency.</li>
-        <li><strong>Graceful degradation</strong>—if Deepgram goes down mid-call, the system should fall back to text chat rather than failing silently</li>
+        <li>"More than 70 live data sources" failed because the check wanted the characters "70+"</li>
+        <li>"I'd rather stick to Ankit's professional work" failed for not declining to write a poem</li>
+        <li>An answer in the third person failed a test that requires the third person</li>
       </ul>
+      <h2>Designing for Failure</h2>
+      <p>The rule I settled on is that a visitor should never be talking to nothing. For each dependency I had to pick what happens when it breaks:</p>
 
+      <table>
+        <thead>
+          <tr><th>When this fails</th><th>The site does this</th><th>Because</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Speech-to-speech is full or down at the start of a call</td><td>Starts the call on Deepgram</td><td>The visitor asked to talk, not for a particular engine</td></tr>
+          <tr><td>Deepgram drops mid-call</td><td>Reconnects once, then ends the call and says so</td><td>It used to say "Listening" to nobody</td></tr>
+          <tr><td>The rate-limit store is down</td><td>Text chat keeps going on a local count</td><td>Losing a cache shouldn't close the site</td></tr>
+          <tr><td>The same, for paid voice access</td><td>Refuses new calls</td><td>Without a limit, this is my bill</td></tr>
+        </tbody>
+      </table>
+
+      <p>The last two rows are the same outage with opposite answers. What decides it is the cost of being wrong in each direction.</p>
+
+      <h2>What I Took From This</h2>
+      <p>I expected streaming audio to be the hard part. The decisions that mattered more were about what to leave out, what to do when something breaks, and how to know whether a change helped. Measuring each option on my own site is what settled them.</p>
+
+      <p>The code, the prompts, the eval set and a log of every decision are <a href="https://github.com/asbadatala/portfolio-website">on GitHub</a>. Prices and benchmarks are from December 2026.</p>
 
     </div>
   </article>

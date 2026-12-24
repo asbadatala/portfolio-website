@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import sys
 
 import httpx
 import pytest
@@ -66,7 +69,14 @@ def saved(monkeypatch):
     return entries
 
 
-def test_realtime_is_off_unless_the_flag_is_set(client, monkeypatch):
+@pytest.mark.parametrize("value, engine", [("", "realtime"), ("cascade", "cascade"), ("typo", "realtime")])
+def test_speech_to_speech_is_the_default_engine(value, engine):
+    code = "import config; print(config.VOICE_ENGINE)"
+    run = subprocess.run([sys.executable, "-c", code], env={**os.environ, "VOICE_ENGINE": value}, capture_output=True, text=True, check=True)
+    assert run.stdout.strip().splitlines()[-1] == engine
+
+
+def test_realtime_is_off_when_the_cascade_is_chosen(client, monkeypatch):
     monkeypatch.setattr(config, "VOICE_ENGINE", "cascade")
     assert client.post("/api/voice/realtime", json={"sdp": OFFER}).status_code == 404
     assert client.post("/api/voice/realtime/sync", json={}).status_code == 404
