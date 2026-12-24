@@ -11,7 +11,7 @@ def test_the_real_posts_extract_without_scripts():
     voice = article_for_slug(portfolio, "portfolio")
     living_dc = article_for_slug(portfolio, "living-dc")
     close = article_for_slug(portfolio, "how-close")
-    assert voice["title"] == "Designing a Voice AI Agent: What I Chose, Measured and Got Wrong"
+    assert voice["title"] == "Designing a Voice AI Agent: Trade-offs and Benchmarks"
     assert voice["subtitle"].startswith("The systems design behind")
     assert "How I Built How Close" not in voice["body"]
     assert living_dc["title"] == "How I Built Living DC: Many Public Data Feeds, One 3D Map"

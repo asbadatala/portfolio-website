@@ -18,7 +18,7 @@ test('extracts the real posts: an h1 and no script', async ({ page }) => {
     const livingDc = extractPost(await (await fetch('/blog/living-dc-many-public-data-feeds-one-3d-map.html')).text());
     return { voice, close, livingDc };
   });
-  expect(posts.voice?.title).toBe('Designing a Voice AI Agent: What I Chose, Measured and Got Wrong');
+  expect(posts.voice?.title).toBe('Designing a Voice AI Agent: Trade-offs and Benchmarks');
   expect(posts.voice?.html ?? '').not.toMatch(/<script/i);
   expect(posts.close?.title).toBe('How I Built How Close: One Address, Several Public Datasets');
   expect(posts.close?.subtitle).toContain('One address fans out');
@@ -50,7 +50,7 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
   await page.locator('[data-project="portfolio"] a[data-kind="blog"]').click();
   const reader = page.locator('#reader-overlay');
   await expect(reader).toHaveAttribute('data-open', '');
-  await expect(reader.locator('.reader-title')).toHaveText('Designing a Voice AI Agent: What I Chose, Measured and Got Wrong');
+  await expect(reader.locator('.reader-title')).toHaveText('Designing a Voice AI Agent: Trade-offs and Benchmarks');
   await expect(page.locator('#chat-messages .bubble-agent', { hasText: SUBTITLE })).toHaveCount(0);
   await expect(page.locator('.bubble-agent').first()).toContainText('Hi! I’m Ankit’s AI agent');
   await expect(page.locator('.bubble-agent').nth(1)).toContainText('Living DC');
@@ -111,7 +111,7 @@ test('a shared post URL shows the reader, and Back returns through the grid', as
   await page.goto('/projects/portfolio/blog');
   const reader = page.locator('#reader-overlay');
   await expect(reader).toHaveAttribute('data-open', '');
-  await expect(reader.locator('.reader-title')).toHaveText('Designing a Voice AI Agent: What I Chose, Measured and Got Wrong');
+  await expect(reader.locator('.reader-title')).toHaveText('Designing a Voice AI Agent: Trade-offs and Benchmarks');
   await expect(page.locator('#chat-input')).toBeVisible();
 
   await page.goBack();
@@ -170,7 +170,8 @@ async function assertMobileReader(page) {
       bodyFilter: body ? getComputedStyle(body).filter : '',
     };
   });
-  expect(metrics.sheetWidth / metrics.viewport).toBeGreaterThanOrEqual(0.9);
+  // 40px margins each side at most, as on the résumé.
+  expect(metrics.viewport - metrics.sheetWidth).toBeLessThanOrEqual(80);
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.viewport);
   expect(metrics.paragraphWidth).toBeGreaterThan(100);
   expect(metrics.textClearOfScrollbar).toBe(true);
@@ -208,4 +209,20 @@ test('at 768px the mobile reader fills the desk without horizontal scroll', asyn
   await page.locator('#chat-send-btn').click();
   await expect(page.locator('#reader-overlay')).toHaveAttribute('data-open', '');
   await assertMobileReader(page);
+});
+
+test('a post is as wide as the résumé, at every window size', async ({ page }) => {
+  await installMocks(page);
+  for (const width of [390, 768, 1280, 1728, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await page.locator('[data-nav-action="open_document"]:visible').first().click();
+    await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
+    const resume = await page.locator('.resume-sheet').boundingBox();
+    await page.goto('/?view=projects');
+    await page.locator('#projects-overlay a[href="/projects/portfolio/blog"]').first().click();
+    await expect(page.locator('#reader-overlay')).toHaveAttribute('data-open', '');
+    const post = await page.locator('.reader-sheet').boundingBox();
+    expect([post?.x, post?.width], `${width}px window`).toEqual([resume?.x, resume?.width]);
+  }
 });

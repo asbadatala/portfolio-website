@@ -7,13 +7,13 @@
   <meta name="description" content="The systems design behind this site's agent: retrieval or full context, pipeline or speech-to-speech, and the cost, speed and accuracy numbers behind each choice." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Ankit Badatala" />
-  <meta property="og:title" content="Designing a Voice AI Agent: What I Chose, Measured and Got Wrong" />
+  <meta property="og:title" content="Designing a Voice AI Agent: Trade-offs and Benchmarks" />
   <meta property="og:description" content="The systems design behind this site's agent: retrieval or full context, pipeline or speech-to-speech, and the cost, speed and accuracy numbers behind each choice." />
   <meta property="og:url" content="https://badatala.com/content/blog/streaming-voice-ai-pipeline.html" />
   <meta property="og:image" content="https://badatala.com/og-image.svg" />
   <meta property="og:image:alt" content="Ankit Badatala, Senior AI Engineer at Strategy — portfolio with an AI chat and voice agent" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Designing a Voice AI Agent: What I Chose, Measured and Got Wrong" />
+  <meta name="twitter:title" content="Designing a Voice AI Agent: Trade-offs and Benchmarks" />
   <meta name="twitter:description" content="The systems design behind this site's agent: retrieval or full context, pipeline or speech-to-speech, and the cost, speed and accuracy numbers behind each choice." />
   <meta name="twitter:image" content="https://badatala.com/og-image.svg" />
   <meta name="twitter:image:alt" content="Ankit Badatala portfolio — cream and brown desk theme" />
@@ -181,25 +181,9 @@
             <h1 class="reader-title" tabindex="-1"></h1>
             <p class="reader-intro"></p>
             <div class="reader-body"><!-- static:post -->
-<h2>Designing a Voice AI Agent: What I Chose, Measured and Got Wrong</h2>
+<h2>Designing a Voice AI Agent: Trade-offs and Benchmarks</h2>
 <p>The systems design behind this site's agent: retrieval or full context, pipeline or speech-to-speech, and the cost, speed and accuracy numbers behind each choice.</p>
 <p>This site has an agent that answers questions about my work, by text or by voice, and opens pages while it talks. This post covers how I designed it: what I had to choose between at each layer, how I measured the options, and what would make me change my mind.</p>
-
-      <p>It replaces a post from February 2026 that described the first version. Most of that design has changed since, usually because a measurement disagreed with me.</p>
-
-      <h2>The Decisions in One Table</h2>
-      <table>
-        <thead>
-          <tr><th>Layer</th><th>What I chose</th><th>What I gave up</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Audio path</td><td>Browser talks straight to the speech provider</td><td>Server-side control of the live call</td></tr>
-          <tr><td>Knowledge</td><td>The whole knowledge base in every prompt</td><td>Room to grow without limit</td></tr>
-          <tr><td>Model</td><td><code>gpt-5.6-terra</code>, reasoning off</td><td>Models up to 20 times cheaper</td></tr>
-          <tr><td>Voice engine</td><td>Speech-to-speech, with a Deepgram pipeline as the fallback</td><td>About $0.17 more per call, and two engines to maintain</td></tr>
-          <tr><td>Page actions</td><td>The browser runs them and reports back</td><td>A second model request for each action</td></tr>
-        </tbody>
-      </table>
 
       <h2>Requirements and Constraints</h2>
       <p>A recruiter might give this site two minutes. That set the requirements, in this order:</p>
@@ -307,7 +291,7 @@ DEEPGRAM or OPENAI
       <p>It's also a weakness of the design. In a chain, every stage inherits the mistakes of the one before it, and the language model never hears the audio that would have cleared things up.</p>
 
       <h3>The benchmark</h3>
-      <p>I ran the same six-question call, a little over two minutes long, three times through each engine. A real browser played recorded questions into a fake microphone, and I timed from the last sound of the question to the first sound of the answer.</p>
+      <p>I ran the same six-question call, a little over two minutes long, three times through each engine. A real browser played computer-spoken questions into a fake microphone, and I timed from the last sound of the question to the first sound of the answer.</p>
 
       <table>
         <thead>
@@ -342,18 +326,9 @@ DEEPGRAM or OPENAI
       <p><strong>Control.</strong> The pipeline has text at every step, so my server can check a reply before it's too late. If the agent says "let me open it" without a tool call, the server asks again and requires one. With speech-to-speech the audio goes straight to the browser, and I have no such check. A visitor can also rewrite the agent's instructions on their own call. That only affects them, but it means I limit calls and end long ones from the server instead of trusting the page.</p>
 
       <h3>What I chose</h3>
-      <p>Speech-to-speech takes the calls, and the Deepgram pipeline is the fallback. The recordings I made of "on kids' resume" opened the résumé every time, because the model hears the name instead of reading a bad transcript of it. When the visitor asks for something on the page, it responds nearly twice as fast.</p>
+      <p>Speech-to-speech takes the calls, and the Deepgram pipeline is the fallback. In tests, computer-spoken audio of "on kids' resume" opened the résumé every time, because the model hears the name instead of reading a bad transcript of it. When the visitor asks for something on the page, it responds nearly twice as fast.</p>
 
       <p>The fallback is there because of capacity. OpenAI counts the whole prompt against my per-minute limit, cached or not, so I get about 14 replies a minute across every visitor. My server counts recent replies and sends new calls to Deepgram before that limit is reached. The visitor just sees a call start.</p>
-
-      <p><strong>It has a gap, and I found it by accident.</strong> The check only runs when a call starts. While I was benchmarking for this post, I started three calls at once with an eval run using the same quota. All three were let in, the limit ran out mid-call, and 5 of 18 questions got an apology instead of an answer. Moving a live call to the other engine is the next thing I'd build.</p>
-
-      <p>Keeping both engines also means maintaining both. One setting switches between them, so I can reverse this decision without a code change.</p>
-
-      <h2>Decision 5: Who Is Allowed to Act</h2>
-      <p>The agent can open pages, and the easy way to build that is to let the server announce the action and assume it worked. Then the agent says "it's open" when it isn't.</p>
-
-      <p>Here the model only <em>asks</em> for an action. The browser checks the request against the site's real content, runs it, and reports what happened. The model speaks about the result after that. It costs a second model request, which is why opening the résumé is the pipeline's slowest reply, but the agent can't claim something the page didn't do.</p>
 
       <h2>How I Measure Accuracy</h2>
       <p>The eval set started at 23 questions and is now 55. It covers facts, summaries of what's on screen, page actions, off-topic requests, and identity (it's my agent, and it shouldn't pretend to be me). Exact checks handle facts and tool calls, and a small model grades the open-ended answers. When the live site gets something wrong, that question joins the set. The "on kids' resume" bug is in there now.</p>
@@ -364,8 +339,6 @@ DEEPGRAM or OPENAI
         <li>"I'd rather stick to Ankit's professional work" failed for not declining to write a poem</li>
         <li>An answer in the third person failed a test that requires the third person</li>
       </ul>
-      <p>One was real: a résumé summary that left out JPMorgan. The number is still useful for spotting a change between two versions. It isn't a measure of quality until someone reads the failures.</p>
-
       <h2>Designing for Failure</h2>
       <p>The rule I settled on is that a visitor should never be talking to nothing. For each dependency I had to pick what happens when it breaks:</p>
 
@@ -396,15 +369,8 @@ DEEPGRAM or OPENAI
         </tbody>
       </table>
 
-      <h2>What I Haven't Proven</h2>
-      <ul>
-        <li><strong>Real voices.</strong> The voice benchmarks used synthetic speech and a quiet line. Accents, laptop microphones and background noise could change the result, and they matter most to the speech-to-speech decision.</li>
-        <li><strong>Small samples.</strong> The latency figures come from three calls per engine. I'd trust a gap of a second, not one of 0.2 seconds. I timed the pipeline just before the caching fix and priced it just after. The fix didn't change how fast voice replies start.</li>
-        <li><strong>Speech-to-speech evals run in text.</strong> They test the prompt and the tools, not how well the model hears.</li>
-      </ul>
-
       <h2>What I Took From This</h2>
-      <p>The February version of this post was about streaming audio, which I thought was the hard part. The decisions that mattered more were about what to leave out, what to do when something breaks, and how to know whether a change helped. I got several of them wrong at first. Measuring is how I found out.</p>
+      <p>I expected streaming audio to be the hard part. The decisions that mattered more were about what to leave out, what to do when something breaks, and how to know whether a change helped. Measuring each option on my own site is what settled them.</p>
 
       <p>The code, the prompts, the eval set and a log of every decision are <a href="https://github.com/asbadatala/portfolio-website">on GitHub</a>. Prices and benchmarks are from December 2026.</p>
 <!-- /static:post --></div>

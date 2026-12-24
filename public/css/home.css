@@ -639,7 +639,8 @@ button {
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: 8px 24px 24px 48px;
+  /* The same side margins as the résumé, so both pages are one width. */
+  padding: 8px 40px 24px;
   container: desk / inline-size;
 }
 
@@ -647,7 +648,7 @@ button {
   display: flex;
   flex: 1;
   flex-direction: column;
-  width: min(780px, 100%);
+  width: min(980px, 100%);
   min-height: 0;
   margin: 0 auto;
   padding: 40px 0 0;
@@ -754,6 +755,20 @@ button {
 .reader-intro[hidden],
 .reader-body[hidden] {
   display: none;
+}
+
+/* The wider sheet makes longer lines, so the text grows with it. */
+@container desk (min-width: 900px) {
+  .reader-body {
+    font-size: 17px;
+  }
+}
+
+/* The résumé grows at a 1500px desk; this container is that less its 80px of margins. */
+@container desk (min-width: 1420px) {
+  .reader-sheet {
+    width: min(1120px, 100%);
+  }
 }
 
 /* ---------- Project demo video: compact centered lightbox ---------- */
@@ -2133,7 +2148,7 @@ html.video-lightbox-locked {
 
   .reader-frame {
     width: 100%;
-    padding: calc(72px + env(safe-area-inset-top)) 16px 0;
+    padding: calc(72px + env(safe-area-inset-top)) 40px 0;
     box-sizing: border-box;
   }
 
@@ -2196,6 +2211,12 @@ html.video-lightbox-locked {
   .resume-sheet {
     --sheet-top: calc(74px + env(safe-area-inset-top));
     margin-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 559px) {
+  .reader-frame {
+    padding-inline: 12px;
   }
 }
 

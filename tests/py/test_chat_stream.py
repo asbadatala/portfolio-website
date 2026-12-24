@@ -594,7 +594,7 @@ def test_both_routes_send_the_site_content(client, path):
     assert "visit https://howclose.vercel.app" in system
 
 
-VOICE_H1 = "Designing a Voice AI Agent: What I Chose, Measured and Got Wrong"
+VOICE_H1 = "Designing a Voice AI Agent: Trade-offs and Benchmarks"
 HOW_CLOSE_H1 = "How I Built How Close: One Address, Several Public Datasets"
 
 
