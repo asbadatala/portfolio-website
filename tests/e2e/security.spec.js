@@ -51,15 +51,9 @@ test('the desk, chat, reader, videos and voice all work under the security polic
 });
 
 for (const path of [
-  '/resume/',
-  '/blogs.html',
   '/desk/portfolio.html',
   '/desk/living-dc.html',
   '/desk/how-close.html',
-  '/blog/how-close-data-center-proximity.html',
-  '/blog/living-dc-many-public-data-feeds-one-3d-map.html',
-  '/blog/productivity-tools-2026.html',
-  '/content/blog/streaming-voice-ai-pipeline.html',
 ]) {
   test(`${path} loads with nothing blocked`, async ({ page }) => {
     const blocked = await withHeaders(page);

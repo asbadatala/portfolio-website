@@ -2,9 +2,8 @@
 
 > Senior AI Engineer at Strategy (formerly MicroStrategy). This file is the plain-text version of https://badatala.com.
 
-- [Résumé](https://badatala.com/resume)
+- [Résumé](https://badatala.com/?view=resume)
 - [Résumé PDF](https://badatala.com/resume.pdf)
-- [Blog](https://badatala.com/blogs.html)
 - [LinkedIn](https://www.linkedin.com/in/ankit-badatala/)
 - [GitHub](https://github.com/asbadatala)
 - Email: ankitbadatala2019@gmail.com
@@ -58,7 +57,7 @@ https://badatala.com
 Portfolio site with AI chat and streaming voice. Open the résumé, projects, and blog from one page.
 
 - [Live site](https://badatala.com)
-- [Blog post](https://badatala.com/content/blog/streaming-voice-ai-pipeline.html)
+- [Blog post](https://badatala.com/projects/portfolio/blog)
 - [Source code](https://github.com/asbadatala/portfolio-website)
 
 ### Living DC
@@ -66,7 +65,7 @@ Portfolio site with AI chat and streaming voice. Open the résumé, projects, an
 A 3D model of DC with live planes, Metro trains, buses, weather and radar, plus 70+ live data sources layered onto it.
 
 - [Live site](https://dc.badatala.com)
-- [Blog post](https://badatala.com/blog/living-dc-many-public-data-feeds-one-3d-map.html)
+- [Blog post](https://badatala.com/projects/living-dc/blog)
 - [Source code](https://github.com/asbadatala/living-dc)
 - Featured in [Smart City Top 100](https://www.linkedin.com/pulse/top-10-urban-planning-smart-city-projects-linkedin-91-more-nov-dy6lf): MeltFlex AI, an AI startup, analyzed 75,000+ LinkedIn posts to choose the top urban planning and smart city projects.
 - Featured in [YC Astra Games](https://astra-games.ycombinator.com/g/living-dc-pz): YC Labs' gallery of 3D games, worlds and videos.
@@ -83,7 +82,7 @@ A playable 3D Ohio State campus game. Walk, jetpack, and glide across campus in 
 US map: enter an address, see the nearest of 3,415 data center sites from public registry data.
 
 - [Live site](https://howclose.vercel.app)
-- [Blog post](https://badatala.com/blog/how-close-data-center-proximity.html)
+- [Blog post](https://badatala.com/projects/how-close/blog)
 - [Source code](https://github.com/asbadatala/data-center-proximity)
 
 ## Skills

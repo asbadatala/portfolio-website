@@ -6,38 +6,23 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://badatala.com/resume</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://badatala.com/resume.pdf</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://badatala.com/blogs.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://badatala.com/content/blog/streaming-voice-ai-pipeline.html</loc>
+    <loc>https://badatala.com/projects/portfolio/blog</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://badatala.com/blog/living-dc-many-public-data-feeds-one-3d-map.html</loc>
+    <loc>https://badatala.com/projects/living-dc/blog</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://badatala.com/blog/how-close-data-center-proximity.html</loc>
+    <loc>https://badatala.com/projects/how-close/blog</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://badatala.com/blog/productivity-tools-2026.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.8</priority>
   </url>
 </urlset>

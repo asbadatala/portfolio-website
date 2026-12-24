@@ -95,7 +95,7 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
         '- Living DC (id "living-dc") · Live: '
         "A 3D model of DC with live planes, Metro trains, buses, weather and radar, "
         "plus 70+ live data sources layered onto it.\n  "
-        "Links: visit https://dc.badatala.com; blog /blog/living-dc-many-public-data-feeds-one-3d-map.html; "
+        "Links: visit https://dc.badatala.com; blog /projects/living-dc/blog; "
         "code https://github.com/asbadatala/living-dc" in prompt
     )
     assert '- OSU Campus Simulator (id "osu-campus-simulator") · Live:' in prompt
@@ -103,11 +103,11 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
     assert (
         '- How Close (id "how-close") · Live: US map: enter an address, see the nearest '
         "of 3,415 data center sites from public registry data.\n  Links: visit https://howclose.vercel.app; "
-        "blog /blog/how-close-data-center-proximity.html" in prompt
+        "blog /projects/how-close/blog" in prompt
     )
     assert prompt.index("Living DC") < prompt.index("OSU Campus Simulator") < prompt.index("How Close")
     assert (
-        "Links: visit https://badatala.com; blog /content/blog/streaming-voice-ai-pipeline.html; "
+        "Links: visit https://badatala.com; blog /projects/portfolio/blog; "
         "code https://github.com/asbadatala/portfolio-website" in prompt
     )
     assert "mobile-app" not in prompt

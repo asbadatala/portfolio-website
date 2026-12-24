@@ -45,7 +45,7 @@ test('projects follow frame 05 and Ankit’s answers', () => {
   assert.equal(livingDc.links.visit, 'https://dc.badatala.com');
   assert.equal(osu.links.visit, 'https://osu.badatala.com');
   assert.equal(osu.demo.src, '/videos/osu-campus-simulator-demo.mp4');
-  assert.equal(livingDc.links.blog, '/blog/living-dc-many-public-data-feeds-one-3d-map.html');
+  assert.equal(livingDc.links.blog, '/content/posts/living-dc.html');
   assert.equal(livingDc.links.code, 'https://github.com/asbadatala/living-dc');
   assert.equal(livingDc.demo.src, '/videos/living-dc-demo.mp4');
   assert.equal(livingDc.demo.poster, '/videos/living-dc-demo-poster.jpg');
@@ -121,15 +121,15 @@ test('lists the site paths the content points at', () => {
   assert.deepEqual(contentSitePaths(portfolio), [
     '/objects/Ankit_Badatala_Resume_Dec_18.pdf',
     '/objects/projects/portfolio-card.webp',
-    '/content/blog/streaming-voice-ai-pipeline.html',
+    '/content/posts/portfolio.html',
     '/objects/projects/living-dc-card.webp',
-    '/blog/living-dc-many-public-data-feeds-one-3d-map.html',
+    '/content/posts/living-dc.html',
     '/videos/living-dc-demo.mp4',
     '/videos/living-dc-demo-poster.jpg',
     '/objects/projects/osu-campus-simulator-card.webp',
     '/videos/osu-campus-simulator-demo.mp4',
     '/videos/osu-campus-simulator-demo-poster.jpg',
     '/objects/projects/how-close-card.webp',
-    '/blog/how-close-data-center-proximity.html',
+    '/content/posts/how-close.html',
   ]);
 });

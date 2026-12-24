@@ -3,6 +3,9 @@ Portfolio Chatbot Server
 
 Main FastAPI application that ties together all modules.
 """
+import json
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse
@@ -12,6 +15,8 @@ from routes.chat import router as chat_router
 from routes.realtime import router as realtime_router
 from routes.token import router as token_router
 from routes.voice_chat import router as voice_chat_router
+
+ROOT = Path(__file__).resolve().parent
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -52,26 +57,21 @@ async def root():
     """Serve index.html at root."""
     return FileResponse("public/index.html")
 
-@app.get("/projects.html")
-async def projects_page():
-    """Mirror vercel.json's redirect to the projects grid."""
-    return RedirectResponse("/?view=projects", status_code=308)
+def _redirect(destination: str):
+    async def handler():
+        return RedirectResponse(destination, status_code=308)
 
-@app.get("/blog/streaming-voice-ai-pipeline")
-@app.get("/blog/streaming-voice-ai-pipeline.html")
-async def voice_post_redirect():
-    """The portfolio post lives in the desk reader only."""
-    return RedirectResponse("/projects/portfolio/blog", status_code=308)
+    return handler
+
+
+# Old addresses, redirected as vercel.json does in production.
+for rule in json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))["redirects"]:
+    app.add_api_route(rule["source"], _redirect(rule["destination"]), include_in_schema=False)
 
 @app.get("/projects/{slug}/blog")
 async def project_blog(slug: str):
     """Open the desk. The client reads `slug` from the URL; this handler never opens a file by that name."""
     return FileResponse("public/index.html") if slug else FileResponse("public/index.html")
-
-@app.get("/resume")
-async def resume_page():
-    """Vercel serves the directory's index.html here; StaticFiles doesn't."""
-    return FileResponse("public/resume/index.html")
 
 # Serve static files from public folder
 class FreshStaticFiles(StaticFiles):

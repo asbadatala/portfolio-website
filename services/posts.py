@@ -1,8 +1,8 @@
 """
 The open blog post, as plain text for the system prompt.
 
-The HTML file the project links at stays the source article. This reads the same
-skeleton the desk reader extracts: date, h1, subtitle and .blog-post-content.
+Reads the same parts of public/content/posts/<id>.html as the website's reader: date, h1,
+subtitle and .blog-post-content.
 """
 import re
 from html.parser import HTMLParser
@@ -133,31 +133,3 @@ def article_for_slug(portfolio: dict, slug: str | None) -> dict | None:
     if article is None:
         return None
     return {"slug": slug, **article}
-
-
-def other_titles(portfolio: dict, slug: str) -> list[str]:
-    """H1s of the other site posts, so retrieval cannot stand in for the open one."""
-    titles = []
-    for project in portfolio.get("projects", []):
-        if project.get("id") == slug:
-            continue
-        href = project.get("links", {}).get("blog")
-        if not isinstance(href, str):
-            continue
-        path = _blog_file(href)
-        if path is None:
-            continue
-        article = extract_article(path.read_text(encoding="utf-8"))
-        if article and article["title"]:
-            titles.append(article["title"])
-    return titles
-
-
-def drop_other_articles(context: str, titles: list[str]) -> str:
-    """Drop retrieved chunks that quote a different post's title."""
-    titles = [title for title in titles if title]
-    if not context or not titles:
-        return context
-    blocks = re.split(r"\n\n+", context)
-    kept = [block for block in blocks if not any(title in block for title in titles)]
-    return "\n\n".join(kept)

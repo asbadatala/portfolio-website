@@ -1,5 +1,4 @@
-// Lift a standalone public/blog HTML page into the desk reader.
-// The HTML file stays the canonical article; this only borrows the piece the sheet shows.
+// Reads a post's HTML file (public/content/posts/) into the reader.
 
 const KEEP = new Set([
   'H2', 'H3', 'H4', 'P', 'UL', 'OL', 'LI', 'PRE', 'CODE', 'TABLE', 'THEAD', 'TBODY', 'TFOOT',

@@ -70,7 +70,7 @@ def test_living_dc_has_visit_link_and_agreed_copy():
     living_dc = next(p for p in get_portfolio()["projects"] if p["id"] == "living-dc")
     assert living_dc["links"] == {
         "visit": "https://dc.badatala.com",
-        "blog": "/blog/living-dc-many-public-data-feeds-one-3d-map.html",
+        "blog": "/content/posts/living-dc.html",
         "code": "https://github.com/asbadatala/living-dc",
     }
     assert living_dc["image"]["alt"] == (

@@ -3,7 +3,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['node_modules/', '.venv/', 'public/components/', 'public/*.html', 'public/blog/'],
+    ignores: ['node_modules/', '.venv/', 'public/*.html'],
   },
   js.configs.recommended,
   {

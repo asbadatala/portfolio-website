@@ -13,9 +13,9 @@ test('extracts the real posts: an h1 and no script', async ({ page }) => {
   const posts = await page.evaluate(async () => {
     const spec = '/js/blog-extract.js';
     const { extractPost } = await import(spec);
-    const voice = extractPost(await (await fetch('/content/blog/streaming-voice-ai-pipeline.html')).text());
-    const close = extractPost(await (await fetch('/blog/how-close-data-center-proximity.html')).text());
-    const livingDc = extractPost(await (await fetch('/blog/living-dc-many-public-data-feeds-one-3d-map.html')).text());
+    const voice = extractPost(await (await fetch('/content/posts/portfolio.html')).text());
+    const close = extractPost(await (await fetch('/content/posts/how-close.html')).text());
+    const livingDc = extractPost(await (await fetch('/content/posts/living-dc.html')).text());
     return { voice, close, livingDc };
   });
   expect(posts.voice?.title).toBe('Designing a Voice AI Agent: Trade-offs and Benchmarks');

@@ -9,7 +9,7 @@ Everything else (chair, desk, monitor, speakers, keyboard, mouse, phone, plant, 
 | `mindfront_male_trousers_2` | Trousers | Mindfront (Sweden) | CC BY 4.0 | pants02 pack |
 | `punkduck_tennis_shoes` | Placement only: the visible sneakers are modelled in scene.py | punkduck | CC BY 3.0 | shoes02 pack |
 | `kwnet_at_optical_glasses` | Glasses, reshaped | kwnet_at | See note | glasses01 pack |
-| `public/objects/marble-floor.png` | Marble floor, projected from the camera (veins softened and corner sparkle filled in a generated copy) | Already on this site | Site's own image | This repo |
+| `render/desk/marble-floor.png` | Marble floor, projected from the camera (veins softened and corner sparkle filled in a generated copy) | Already on this site | Site's own image | This repo |
 | `eyebrow009`, `eyes/high-poly`, `young_caucasian_male2` skin | Face | MakeHuman | CC0 | makehuman_system_assets pack |
 
 Packs come from `https://files.makehumancommunity.org/asset_packs/`; `fetch_assets.py` downloads them.

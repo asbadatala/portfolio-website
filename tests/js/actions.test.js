@@ -100,8 +100,8 @@ test('enums come from the content file', () => {
     'how-close.code',
   ]);
   assert.equal(resolveLink(content, 'how-close.visit'), 'https://howclose.vercel.app');
-  assert.equal(resolveLink(content, 'living-dc.blog'), '/blog/living-dc-many-public-data-feeds-one-3d-map.html');
-  assert.equal(resolveLink(content, 'how-close.blog'), '/blog/how-close-data-center-proximity.html');
+  assert.equal(resolveLink(content, 'living-dc.blog'), '/content/posts/living-dc.html');
+  assert.equal(resolveLink(content, 'how-close.blog'), '/content/posts/how-close.html');
   assert.equal(resolveLink(content, 'linkedin'), content.profile.links.linkedin);
 });
 
@@ -229,7 +229,7 @@ test('open_post opens the reader and close_post returns to that card’s grid', 
   });
   const opened = await runAction('open_post', { slug: 'portfolio' }, { source: 'click' });
   assert.equal(opened.ok && opened.status, 'opened');
-  assert.deepEqual(prepared, ['/content/blog/streaming-voice-ai-pipeline.html']);
+  assert.deepEqual(prepared, ['/content/posts/portfolio.html']);
   assert.deepEqual(store.getState().overlay, { kind: 'post', id: 'portfolio' });
   assert.deepEqual(store.getState().pendingEvents, [
     { source: 'click', action: 'open_post', args: { slug: 'portfolio' } },

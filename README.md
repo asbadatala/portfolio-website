@@ -153,7 +153,7 @@ website/
 │   │   ├── actions.js           # Action registry and runAction()
 │   │   ├── overlays/resume.js   # Résumé sheet on the desk
 │   │   ├── overlays/projects.js # Projects grid on the desk
-│   │   ├── overlays/modality.js # aria-modal and chat inert below 1024px
+│   │   ├── overlays/reader.js   # Blog reader
 │   │   ├── overlays/settle.js   # Waits for an overlay's transition
 │   │   ├── chat.js              # Text chat, tool-call turns and continuations, error bubbles
 │   │   ├── suggestions.js       # Try asking: suggestions per desk state, with fallback actions
@@ -164,26 +164,25 @@ website/
 │   │   ├── call.js              # Microphone and call limits, shared by both engines
 │   │   ├── sheet.js             # Bottom sheet below 1024px
 │   │   └── notice.js            # In-panel status line
-│   ├── blogs.html               # Blog listing
-│   ├── blog/                    # Blog posts
-│   ├── styles.css               # Blog page styles
-│   └── components/              # Reusable JS (social links, back button)
+│   ├── content/posts/           # The text of each blog post, one file per project
+│   ├── desk/                    # Generated: the page served at /projects/<id>/blog
+│   └── llms.txt                 # Generated: résumé and projects as plain text
 ├── data_ingestion/
 │   └── documents/               # The knowledge base: every file goes into every prompt
 ├── evals/
 │   ├── golden_set.json          # The eval set: questions, screen state and expected behaviour
 │   ├── run.py                   # Runs the agent on it and records a LangSmith experiment
 │   └── README.md                # How evals work here, and how to add a case
-├── scripts/prepare-vercel-api-bundle.mjs  # Build: copies content, blog and knowledge base for the API
+├── scripts/prepare-vercel-api-bundle.mjs  # Build: copies content and knowledge base for the API
 ├── requirements.txt
-└── vercel.json                  # Function config, /projects.html redirect, cron
+└── vercel.json                  # Function config, redirects from old addresses, cron
 ```
 
 ## Development
 
-Vercel serves `public/` as-is and runs `api/index.py` as a Python function. The one build step copies `public/content`, `public/blog` and the knowledge base into `api_bundle/` so the function can read them. Otherwise Node is only used for checks.
+Vercel serves `public/` as-is and runs `api/index.py` as a Python function. The one build step copies `public/content` and the knowledge base into `api_bundle/` so the function can read them. Otherwise Node is only used for checks.
 
-After changing `public/content/portfolio.json`, `public/index.html` or a project post's title or subtitle, run `npm run build:static` and commit the result. It writes the text that crawlers and AI agents read without JavaScript: the static résumé, projects and JSON-LD in `index.html`, `/resume`, `/resume.pdf`, `/llms.txt`, each blog post's canonical and metadata, and a desk page per project post (`public/desk/`) that carries the article and names it as canonical. A new post needs an empty `<!-- static:meta --><!-- /static:meta -->` in its `<head>`. `npm test` fails when it is stale.
+After changing `public/content/portfolio.json`, `public/index.html` or a project post's title or subtitle, run `npm run build:static` and commit the result. It writes the text that crawlers and AI agents read without JavaScript: the static résumé, projects and JSON-LD in `index.html`, `/resume.pdf`, `/llms.txt`, and a page per project post (`public/desk/`) that carries the post's text and metadata. A new post is a file in `public/content/posts/` plus a rewrite in `vercel.json`. `npm test` fails when it is stale.
 
 ```bash
 # Python 3.12
@@ -210,7 +209,7 @@ CI (`.github/workflows/ci.yml`) runs these on every pull request; run them local
 | `npm run check` | all four above |
 | `npm run test:e2e` | Playwright against `public/` with `/api` and the Deepgram sockets mocked: the acceptance checklist, contrast of the rendered text, reduced motion and 44px hit areas. Install the browser once with `npx playwright install chromium` |
 | `ruff check .` | Python lint |
-| `pytest` | `tests/py/`: an `api.index` import smoke test and respx-mocked tests of the chat and voice streams (including `tool_call` events and continuations), the tool validators, the content loader and prompt rendering (the knowledge base in every prompt, ahead of the per-request part), the API bundle, and the `/projects.html` redirect; no network or secrets needed |
+| `pytest` | `tests/py/`: an `api.index` import smoke test and respx-mocked tests of the chat and voice streams (including `tool_call` events and continuations), the tool validators, the content loader and prompt rendering (the knowledge base in every prompt, ahead of the per-request part), the API bundle, and the redirects from old addresses; no network or secrets needed |
 | `python -m evals.run` | Not in CI: the golden set against the real model, recorded in LangSmith (needs `OPENAI_API_KEY`, and `LANGSMITH_API_KEY` to upload). See [evals/README.md](evals/README.md) |
 
 Product behaviour is specified in [SPEC.md](SPEC.md), design decisions are in [DECISIONS.md](DECISIONS.md), and review feedback is in [FEEDBACK.md](FEEDBACK.md).
