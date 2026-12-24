@@ -88,7 +88,7 @@
         </ol>
       </figure>
 
-      <p>I created an evaluation set of 23 questions to benchmark the versions. Each case defines what a good answer must and must not contain, including the tool call it should make. Every case runs three times through the real agent and is scored by rule-based checks and an LLM judge, with each run logged in LangSmith. Here are the results for Version 2 and Version 3:</p>
+      <p>I created an evaluation set of 23 questions to benchmark the versions. Each case defines what a good answer must and must not contain, including the tool call it should make. Every case runs three times through the real agent and is scored by rule-based checks and an LLM judge, with each run logged in LangSmith.</p>
 
       <table>
         <thead>
@@ -98,14 +98,14 @@
           <tr><td>Runs passing every check</td><td>65 of 69</td><td><strong>69 of 69</strong></td></tr>
           <tr><td>Median time to first token, text</td><td>1,234ms</td><td><strong>833ms</strong></td></tr>
           <tr><td>Median time to first token, voice</td><td>1,125ms</td><td><strong>781ms</strong></td></tr>
-          <tr><td>Knowledge cost per answer (estimate)</td><td>about $0.002</td><td>about $0.002<a href="#prompt-caching">*</a></td></tr>
+          <tr><td>Knowledge tokens per answer</td><td>about 950 (4 chunks)</td><td>about 11,500 (all of it)</td></tr>
+          <tr><td>Price per 1M input tokens</td><td>$2.00</td><td>$0.20 cached<a href="#prompt-caching">*</a></td></tr>
+          <tr><td>Knowledge cost per answer (estimate)</td><td>about $0.002</td><td>about $0.002</td></tr>
         </tbody>
       </table>
       <p><a href="#prompt-caching">* With prompt caching.</a> At full price it would be about $0.023.</p>
 
-      <p>I expected the bigger prompt to be the expensive option. With prompt caching, it's about even. Four retrieved chunks are roughly 950 tokens at full price, or about $0.002 per answer. All 11,500 tokens of my knowledge base, read from the cache at a tenth of the price, also cost about $0.002.</p>
-
-      <p>So this wasn't a cost decision. I chose the full prompt because it's <strong>more accurate, faster, and has fewer parts to break</strong>: no index to rebuild, and no stale chunks after an edit.</p>
+      <p>I chose the full prompt because it's <strong>more accurate, faster, and has fewer parts to break</strong>: no index to rebuild, and no stale chunks after an edit.</p>
 
       <p><strong>When I'd go back:</strong> the cost of a full prompt grows with the knowledge base, and the cost of four chunks doesn't. At five times the size I'd be paying about $0.01 per answer instead of $0.002, plus a larger charge whenever the cache is cold. I'd run the comparison again well before that.</p>
 
