@@ -99,6 +99,8 @@ button {
   position: fixed;
   inset: 0;
   overflow: hidden;
+  /* Closed pages wait off to the side. Focusing one can scroll a hidden overflow, never a clipped one. */
+  overflow: clip;
   container: page / size;
   background: var(--floor) url('/objects/desk/marble.webp') center / cover no-repeat;
 }
@@ -744,6 +746,18 @@ button {
 .reader-body pre code {
   padding: 0;
   background: none;
+}
+
+/* Diagrams to compare: side by side when both fit, stacked when they don't. */
+.reader-body figure {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 328px), 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.reader-body figure pre {
+  margin: 0;
 }
 
 /* Tight lines, so the boxes in a diagram join up. */

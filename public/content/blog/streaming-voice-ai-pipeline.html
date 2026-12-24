@@ -130,7 +130,12 @@
       <h2>Decision 3: Pipeline or Speech-to-Speech</h2>
       <p>This was the hardest call, because neither option wins everywhere. The original design chains three models: Deepgram turns speech into text, a language model answers, and Deepgram turns the answer back into speech.</p>
 
-      <pre><code>  Visitor speaks
+      <p>The newer option, <code>gpt-realtime-2.1</code>, replaces all three steps with one model that hears audio and answers in audio.</p>
+
+      <figure>
+        <pre><code>PIPELINE: three models
+
+  Visitor speaks
       │ audio
       ▼
 ┌──────────────────────────────┐
@@ -153,8 +158,32 @@
       │ audio
       ▼
   Visitor hears the answer</code></pre>
+        <pre><code>SPEECH-TO-SPEECH: one model
 
-      <p>The newer option, <code>gpt-realtime-2.1</code>, replaces all three steps with one model that hears audio and answers in audio.</p>
+  Visitor speaks
+      │ audio
+      ▼
+┌──────────────────────────────┐
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│ SPEECH TO SPEECH             │
+│ gpt-realtime-2.1             │
+│ + knowledge base, page tools │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+│                              │
+└──────────────────────────────┘
+      │ audio
+      ▼
+  Visitor hears the answer</code></pre>
+      </figure>
 
       <h3>What made me look</h3>
       <p>I asked the live site, "Can you open Ankit's résumé?" Deepgram heard "open <em>on kids'</em> resume". The agent said, "I think you mean Ankit's résumé. Let me open it." Then it did nothing.</p>

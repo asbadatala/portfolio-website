@@ -213,7 +213,8 @@ test('at 768px the mobile reader fills the desk without horizontal scroll', asyn
 
 test('a post is as wide as the résumé, at every window size', async ({ page }) => {
   await installMocks(page);
-  // Pages slide in; without motion they are measured where they rest.
+  // Pages slide in; without motion they are measured where they rest. A quick click here also
+  // used to scroll the desk sideways and leave it there.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const width of [390, 768, 1280, 1728, 2560]) {
     await page.setViewportSize({ width, height: 900 });
