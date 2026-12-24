@@ -9,11 +9,11 @@
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <!-- static:meta -->
-<meta name="description" content="The systems design behind this site's agent: retrieval or full context, pipeline or speech-to-speech, and the cost, speed and accuracy numbers behind each choice." />
+<meta name="description" content="How I designed the AI agent on this site, which answers questions about my career by text or voice: the options I weighed, and what each one cost in money, speed and accuracy." />
 <meta name="author" content="Ankit Badatala" />
 <meta property="og:type" content="article" />
 <meta property="og:title" content="Designing a Voice AI Agent: Trade-offs and Benchmarks" />
-<meta property="og:description" content="The systems design behind this site's agent: retrieval or full context, pipeline or speech-to-speech, and the cost, speed and accuracy numbers behind each choice." />
+<meta property="og:description" content="How I designed the AI agent on this site, which answers questions about my career by text or voice: the options I weighed, and what each one cost in money, speed and accuracy." />
 <meta property="og:url" content="https://badatala.com/content/blog/streaming-voice-ai-pipeline.html" />
 <link rel="canonical" href="https://badatala.com/content/blog/streaming-voice-ai-pipeline.html" />
 <script type="application/ld+json">
@@ -21,7 +21,7 @@
   "@context": "https://schema.org",
   "@type": "BlogPosting",
   "headline": "Designing a Voice AI Agent: Trade-offs and Benchmarks",
-  "description": "The systems design behind this site's agent: retrieval or full context, pipeline or speech-to-speech, and the cost, speed and accuracy numbers behind each choice.",
+  "description": "How I designed the AI agent on this site, which answers questions about my career by text or voice: the options I weighed, and what each one cost in money, speed and accuracy.",
   "datePublished": "2026-12",
   "url": "https://badatala.com/content/blog/streaming-voice-ai-pipeline.html",
   "author": {
@@ -55,12 +55,10 @@
       <span class="blog-post-date">December 2026</span>
       <span class="blog-post-byline">Written by Ankit Badatala and Sonnet 5.6</span>
       <h1>Designing a Voice AI Agent: Trade-offs and Benchmarks</h1>
-      <p class="blog-post-subtitle">The systems design behind this site's agent: retrieval or full context, pipeline or speech-to-speech, and the cost, speed and accuracy numbers behind each choice.</p>
+      <p class="blog-post-subtitle">How I designed the AI agent on this site, which answers questions about my career by text or voice: the options I weighed, and what each one cost in money, speed and accuracy.</p>
     </header>
 
     <div class="blog-post-content">
-
-      <p>This site has an agent that answers questions about my work, by text or by voice, and opens pages while it talks. This post covers how I designed it: what I had to choose between at each layer, how I measured the options, and what would make me change my mind.</p>
 
       <h2>Requirements and Constraints</h2>
       <p>A recruiter might give this site two minutes. That set the requirements, in this order:</p>

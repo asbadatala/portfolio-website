@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 import { installMocks, openHome } from './mock-api.js';
 
 const indexHtml = join(dirname(fileURLToPath(import.meta.url)), '../../public/index.html');
-const SUBTITLE = "The systems design behind this site's agent: retrieval or full context, pipeline or speech-to-speech, and the cost, speed and accuracy numbers behind each choice.";
+const SUBTITLE = "How I designed the AI agent on this site, which answers questions about my career by text or voice: the options I weighed, and what each one cost in money, speed and accuracy.";
 
 test('extracts the real posts: an h1 and no script', async ({ page }) => {
   await page.goto('/');
