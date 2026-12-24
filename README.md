@@ -73,7 +73,7 @@ The knowledge base is about 9,300 tokens, small enough to send whole, so there i
 
 The site used to retrieve the top 4 chunks from Upstash Vector. On the golden set that missed the internships in every run (65/69 runs passing); sending everything passes 69/69, and the median time to the first token fell from 1,234ms to 833ms.
 
-The prompt is ordered for **prompt caching**: the rules, site content, knowledge base and tool rules are identical for every visitor and come first, about 11,000 tokens. What is on screen and the chat history come last. OpenAI caches that shared prefix, so repeat requests read it at a fraction of the input price and start faster. Anything that changes per request has to stay below that line, or the cache stops matching.
+The prompt is ordered for **prompt caching**: the rules, site content, knowledge base and tool rules are identical for every visitor and come first, about 11,000 tokens. What is on screen and the chat history come last. The two halves are separate Jinja blocks (`shared` and `request`) and go out as separate system messages, because GPT-5.6 only reuses a prompt up to a marked boundary (`prompt_cache_breakpoint`) at the end of a message. Repeat requests then read the shared half at a tenth of the input price. Anything that changes per request has to stay in `request`, or the cache stops matching; every reply logs its cached tokens so that shows.
 
 ### Evals: A Golden Set in LangSmith
 

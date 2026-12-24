@@ -88,6 +88,13 @@ def desk_context(portfolio: Optional[dict], ui_state: dict) -> dict:
     }
 
 
+def render_prompt(template: str, **context) -> tuple[str, str]:
+    """The prompt's two blocks: `shared`, the same for every visitor, and `request`, what this turn adds."""
+    parsed = jinja_env.get_template(template)
+    shared, request = ("".join(parsed.blocks[name](parsed.new_context(context))).strip() for name in ("shared", "request"))
+    return shared, request
+
+
 class ChatFlow:
     """
     One visitor turn, over one or more requests, typed (`text`) or spoken (`voice`).
@@ -123,8 +130,14 @@ class ChatFlow:
             history = history[:-1]
         return history
 
-    def _messages(self, system: str, message: str) -> list[dict]:
-        messages = [{"role": "system", "content": system}, {"role": "user", "content": message}]
+    def _messages(self, shared: str, request: str, message: str) -> list[dict]:
+        # GPT-5.6 only reuses a cached prompt up to a marked boundary at the end of a message, so
+        # the shared part is a message of its own. In one message with the rest it never matched.
+        shared_part = {"type": "text", "text": shared, "prompt_cache_breakpoint": {"mode": "explicit"}}
+        messages = [{"role": "system", "content": [shared_part]}]
+        if request:
+            messages.append({"role": "system", "content": request})
+        messages.append({"role": "user", "content": message})
         for result in self.tool_results:
             messages.append({
                 "role": "assistant",
@@ -184,7 +197,8 @@ class ChatFlow:
 
         history = await history_task
         tools_left = self.portfolio is not None and len(self.tool_results) < MAX_TOOL_ROUNDS
-        system = jinja_env.get_template(self.mode.template).render(
+        shared, request = render_prompt(
+            self.mode.template,
             knowledge=knowledge_base(),
             chat_history=format_chat_history(history + event_entries),
             portfolio=self.portfolio,
@@ -192,7 +206,7 @@ class ChatFlow:
             **desk_context(self.portfolio, self.ui_state),
         )
 
-        messages = self._messages(system, message)
+        messages = self._messages(shared, request, message)
         reply = ""
         tool_call = None
         try:
