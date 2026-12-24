@@ -468,6 +468,24 @@ export function createChat({
     scrollToEnd();
   }
 
+  /**
+   * A visitor bubble whose words are still being transcribed. It opens as soon as they stop
+   * talking, because the agent's reply can start before the transcript is back.
+   */
+  function addPendingVisitor() {
+    const bubble = addMessage('…', true);
+    bubble.classList.add('bubble-interim');
+    return {
+      /** @param {string} text @param {boolean} final */
+      set(text, final) {
+        bubble.textContent = text;
+        if (final) bubble.classList.remove('bubble-interim');
+        scrollToEnd();
+      },
+      remove: () => bubble.remove(),
+    };
+  }
+
   /** @type {HTMLElement | null} */
   let spokenBubble = null;
 
@@ -678,6 +696,7 @@ export function createChat({
     addDivider,
     removeLastVoiceDividerIfOn,
     showInterim,
+    addPendingVisitor,
     appendSpoken,
     endSpoken,
     ask,

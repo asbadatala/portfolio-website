@@ -76,18 +76,20 @@ class RateLimiter:
     unavailable. Use it for endpoints that cost money per call.
     """
     
-    def __init__(self, requests: int, window: int, endpoint: str, fail_closed: bool = False):
+    def __init__(self, requests: int, window: int, endpoint: str, fail_closed: bool = False, shared: bool = False):
         """
         Args:
             requests: Maximum number of requests allowed in the window.
             window: Time window in seconds.
             endpoint: Identifier for the endpoint (used in Redis key).
             fail_closed: Reject requests when Redis is unavailable.
+            shared: Count every visitor together instead of per IP, as a cap on total spend.
         """
         self.requests = requests
         self.window = window
         self.endpoint = endpoint
         self.fail_closed = fail_closed
+        self.shared = shared
 
     def _unavailable(self, reason: str):
         if self.fail_closed:
@@ -105,7 +107,7 @@ class RateLimiter:
             self._unavailable("Redis credentials not configured")
             return
         
-        ip = get_client_ip(request)
+        ip = "all" if self.shared else get_client_ip(request)
         key = f"rl:{self.endpoint}:{ip}"
         
         try:

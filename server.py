@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 
 from config import logger
 from routes.chat import router as chat_router
+from routes.realtime import router as realtime_router
 from routes.token import router as token_router
 from routes.voice_chat import router as voice_chat_router
 
@@ -25,6 +26,7 @@ app = FastAPI(
 app.include_router(chat_router, prefix="/api")
 app.include_router(token_router, prefix="/api")
 app.include_router(voice_chat_router, prefix="/api")
+app.include_router(realtime_router, prefix="/api")
 
 # --------------------------
 # Health Check

@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from config import ALLOWED_ORIGINS
 from routes.chat import router as chat_router
+from routes.realtime import router as realtime_router
 from routes.token import router as token_router
 from routes.voice_chat import router as voice_chat_router
 from routes.cron import router as cron_router
@@ -36,6 +37,7 @@ app.add_middleware(
 app.include_router(chat_router, prefix="/api")
 app.include_router(token_router, prefix="/api")
 app.include_router(voice_chat_router, prefix="/api")
+app.include_router(realtime_router, prefix="/api")
 app.include_router(cron_router, prefix="/api")
 
 @app.get("/api/health")

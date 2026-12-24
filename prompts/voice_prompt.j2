@@ -79,27 +79,9 @@ ANSWERING RULES:
 
 {#- Everything above is the same for every visitor and request, so OpenAI caches it as one
     prefix. Everything below changes per request: keep it last, or the cache breaks. -#}
-{% if desk %}
-DESK RIGHT NOW (the page beside this conversation):
-- Open: {% if desk.overlay == "resume" %}the résumé sheet{% elif desk.overlay == "projects" %}the projects grid{% elif desk.overlay == "post" %}the blog post “{{ post.title if post else desk.post }}”{% else %}nothing (the bare desk){% endif %}
-- Outlined project card: {{ desk.focused_project or "none" }}
-- If the visitor asks to open or show what is already open above, don't call a tool: say it's already on the desk.
-{% if desk.overlay == "post" %}
-- Post slug: {{ desk.post }}
-- Post title: {{ post.title if post else desk.post }}
-{% endif %}
-{% endif %}
-{% if resume %}
-RÉSUMÉ ON SCREEN (the full résumé open on the desk, exactly as the visitor sees it. When the visitor says “this”, “this page”, “summarize this” or “tell me more about this”, they mean this résumé: answer from this block. The KNOWLEDGE BASE may add detail behind a line here, but must not contradict it):
-{{ resume }}
-{% endif %}
-{% if post %}
-POST ON SCREEN (the full article open in the reader. This wins over the KNOWLEDGE BASE when the visitor says “this post”. Do not answer from a different post’s title):
-Title: {{ post.title }}
-{% if post.date %}Date: {{ post.date }}
-{% endif %}{% if post.subtitle %}{{ post.subtitle }}
-
-{% endif %}{{ post.body }}
+{% include "_desk.j2" %}
+{% if live %}
+LATER IN THIS CALL: system messages tell you what changed on the page and what the visitor clicked. The latest one replaces the desk above. Don't mention them or reply to them on their own.
 {% endif %}
 
 {% if chat_history %}

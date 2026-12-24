@@ -59,6 +59,17 @@ def sse(payload) -> str:
     return f"data: {payload if isinstance(payload, str) else json.dumps(payload)}\n\n"
 
 
+def desk_context(portfolio: Optional[dict], ui_state: dict) -> dict:
+    """What the prompts need to describe the screen: the desk state, and the full text of the page that is open."""
+    overlay = ui_state.get("overlay")
+    return {
+        "desk": ui_state,
+        "post": article_for_slug(portfolio, ui_state.get("post")) if overlay == "post" and portfolio else None,
+        # The open résumé goes in whole, as the open post does, so "summarize this" reads the sheet.
+        "resume": resume_text(portfolio) if overlay == "resume" and portfolio else None,
+    }
+
+
 class ChatFlow:
     """
     One visitor turn, over one or more requests, typed (`text`) or spoken (`voice`).
@@ -139,20 +150,13 @@ class ChatFlow:
             )
 
         history = await history_task
-        post = None
-        if self.ui_state.get("overlay") == "post" and self.portfolio:
-            post = article_for_slug(self.portfolio, self.ui_state.get("post"))
-        # The open résumé goes in whole, as the open post does, so "summarize this" reads the sheet.
-        resume = resume_text(self.portfolio) if self.ui_state.get("overlay") == "resume" and self.portfolio else None
         tools_left = self.portfolio is not None and len(self.tool_results) < MAX_TOOL_ROUNDS
         system = jinja_env.get_template(self.mode.template).render(
             knowledge=knowledge_base(),
             chat_history=format_chat_history(history + event_entries),
             portfolio=self.portfolio,
-            desk=self.ui_state,
-            post=post,
-            resume=resume,
             tools=tools_left,
+            **desk_context(self.portfolio, self.ui_state),
         )
 
         reply = ""

@@ -90,6 +90,17 @@ CHAT_MODEL = ModelConfig(model="gpt-5.6-terra", max_completion_tokens=575, reaso
 # A caller is waiting on the line, so a stalled request gives up sooner.
 VOICE_MODEL = ModelConfig(model="gpt-5.6-terra", max_completion_tokens=150, reasoning_effort="none", timeout=30.0)
 
+# Speech-to-speech: the browser talks to this model directly over WebRTC (routes/realtime.py).
+REALTIME_MODEL = "gpt-realtime-2.1"
+REALTIME_VOICE = "cedar"
+
+# Which engine a voice call uses: "cascade" (Deepgram, VOICE_MODEL, Deepgram) or "realtime".
+VOICE_ENGINES = ("cascade", "realtime")
+VOICE_ENGINE = os.getenv("VOICE_ENGINE", "").strip().lower() or "cascade"
+if VOICE_ENGINE not in VOICE_ENGINES:
+    logger.warning(f"Unknown VOICE_ENGINE {VOICE_ENGINE!r}; using cascade")
+    VOICE_ENGINE = "cascade"
+
 # Input limits (characters)
 MAX_CHAT_MESSAGE_CHARS = 1000
 MAX_VOICE_MESSAGE_CHARS = 2000
