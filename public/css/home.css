@@ -216,6 +216,14 @@ button {
   transition: opacity 180ms ease;
 }
 
+/* While the page loads, Chrome can start these from their unstyled state, fully visible, and play the
+   closing slide over the desk. main.js sets data-ready once everything is in its starting place. */
+:root:not([data-ready]) body *,
+:root:not([data-ready]) body *::before,
+:root:not([data-ready]) body *::after {
+  transition: none !important;
+}
+
 /* ---------- Overlays ---------- */
 
 /* Each overlay fills the stage, left of the chat, and scrolls on its own. */

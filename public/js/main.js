@@ -70,6 +70,10 @@ function focusInput() {
 
 const videoLightbox = createVideoLightbox({ root: byId('video-lightbox') });
 
+// Everything takes its starting place without a transition; from here on, changes animate.
+void getComputedStyle(resumeRoot).opacity;
+document.documentElement.toggleAttribute('data-ready', true);
+
 const historyDesk = createDeskHistory({
   apply(landed) {
     if (landed.desk === 'document') {

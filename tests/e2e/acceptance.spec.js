@@ -1149,3 +1149,29 @@ test('the résumé header leads with the email, and the Projects heading opens t
   await heading.click();
   await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
 });
+
+test('loading the site plays no closing slide, and opening a page still slides', async ({ page }) => {
+  await installMocks(page);
+  // A stylesheet that lands after the HTML is what let the hidden pages show and slide away.
+  await page.route('**/css/home.css', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    const seen = /** @type {string[]} */ ([]);
+    Object.assign(window, { seen });
+    document.addEventListener('transitionrun', (e) => {
+      const { id, className } = /** @type {HTMLElement} */ (e.target);
+      seen.push(`${id || className} ${e.propertyName}`);
+    });
+  });
+  const seen = () => page.evaluate(() => /** @type {any} */ (window).seen);
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-ready', '');
+  await page.waitForTimeout(300);
+  expect(await seen()).toEqual([]);
+
+  await page.locator('[data-nav-action="open_document"]').first().click();
+  await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
+  expect(await seen()).toContain('resume-overlay transform');
+});
