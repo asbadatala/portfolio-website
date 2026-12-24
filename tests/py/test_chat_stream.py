@@ -44,6 +44,13 @@ def sent(route) -> dict:
     return json.loads(route.calls.last.request.content)
 
 
+def system_text(request: dict) -> str:
+    """The whole prompt: the shared message, then the per-request one."""
+    shared, per_request = request["messages"][:2]
+    assert shared["role"] == per_request["role"] == "system"
+    return shared["content"][0]["text"] + "\n" + per_request["content"]
+
+
 async def collect(stream) -> list:
     return [item async for item in stream]
 
@@ -282,7 +289,7 @@ def test_chat_route_puts_the_desk_and_quiet_events_in_the_prompt(client, saved):
         ],
     })
 
-    system = sent(route)["messages"][0]["content"]
+    system = system_text(sent(route))
     assert "- Open: the projects grid" in system
     assert "- Outlined project card: portfolio" in system
     assert 'Event: [user clicked: Blog on project "portfolio"]' in system
@@ -304,7 +311,7 @@ def test_chat_route_puts_the_whole_open_resume_in_the_prompt(client):
         "session_id": "s1",
         "ui_state": {"overlay": "resume", "focused_project": None, "mode": "text"},
     })
-    system = sent(route)["messages"][0]["content"]
+    system = system_text(sent(route))
     assert "- Open: the résumé sheet" in system
     assert "RÉSUMÉ ON SCREEN (" in system
     for job in resume["experience"]:
@@ -317,7 +324,7 @@ def test_chat_route_puts_the_whole_open_resume_in_the_prompt(client):
         "session_id": "s1",
         "ui_state": {"overlay": "projects", "focused_project": None, "mode": "text"},
     })
-    assert "RÉSUMÉ ON SCREEN (" not in sent(route)["messages"][0]["content"]
+    assert "RÉSUMÉ ON SCREEN (" not in system_text(sent(route))
 
 
 @pytest.mark.parametrize(
@@ -366,8 +373,8 @@ def test_continuation_sends_the_call_and_browser_result_back_to_the_model(client
     })
 
     assert sse_events(response.text) == [{"content": "It's on the website screen."}, "[DONE]"]
-    messages = sent(route)["messages"]
-    assert messages[1:] == [
+    request = sent(route)
+    assert request["messages"][2:] == [
         {"role": "user", "content": "open your résumé"},
         {
             "role": "assistant",
@@ -380,8 +387,8 @@ def test_continuation_sends_the_call_and_browser_result_back_to_the_model(client
         },
         {"role": "tool", "tool_call_id": "call_1", "content": '{"ok": true, "status": "opened"}'},
     ]
-    assert "User: open your résumé" not in messages[0]["content"], "the message isn't repeated in the history"
-    assert "- Open: the résumé sheet" in messages[0]["content"]
+    assert "User: open your résumé" not in system_text(request), "the message isn't repeated in the history"
+    assert "- Open: the résumé sheet" in system_text(request)
     assert saved["s1"] == [
         {"role": "user", "content": "open your résumé"},
         {"role": "tool", "content": 'open_document("resume") → opened'},
@@ -410,7 +417,7 @@ def test_needs_click_results_reach_the_model(client):
 
     request = sent(route)
     assert request["messages"][-1]["content"] == '{"ok": true, "status": "needs_click"}'
-    assert '"needs_click" means the chat already shows the visitor an "Open' in request["messages"][0]["content"]
+    assert '"needs_click" means the chat already shows the visitor an "Open' in system_text(request)
 
 
 @respx.mock
@@ -428,8 +435,8 @@ def test_a_second_tool_round_is_allowed_and_a_third_is_not(client):
     client.post("/api/chat", json={"message": "how close?", "tool_results": [OPENED, focused]})
     request = sent(route)
     assert "tools" not in request
-    assert "PAGE TOOLS" not in request["messages"][0]["content"]
-    assert [m["role"] for m in request["messages"][1:]] == ["user", "assistant", "tool", "assistant", "tool"]
+    assert "PAGE TOOLS" not in system_text(request)
+    assert [m["role"] for m in request["messages"][2:]] == ["user", "assistant", "tool", "assistant", "tool"]
 
 
 # --- /api/voice/chat and both routes ---------------------------------------------
@@ -456,7 +463,7 @@ def test_voice_route_streams_sse_with_the_voice_model_and_prompt(client, saved):
     request = sent(route)
     assert (request["model"], request["reasoning_effort"]) == (VOICE_MODEL.model, VOICE_MODEL.reasoning_effort)
     assert request["max_completion_tokens"] == VOICE_MODEL.max_completion_tokens
-    system = request["messages"][0]["content"]
+    system = system_text(request)
     assert system.startswith("You are Ankit's AI agent")
     assert "PAGE TOOLS" in system and "- Open: nothing (the home page)" in system
     assert saved["v1"] == [
@@ -581,7 +588,7 @@ def test_both_routes_send_the_site_content(client, path):
 
     assert client.post(path, json={"message": "what projects are on the site?"}).status_code == 200
 
-    system = sent(route)["messages"][0]["content"]
+    system = system_text(sent(route))
     assert "SITE CONTENT (" in system
     assert "nearest of 3,415 data center sites from public registry data" in system
     assert "visit https://howclose.vercel.app" in system
@@ -604,7 +611,7 @@ def test_an_open_post_is_on_screen_and_no_other_post_is(client, slug, title, oth
         "ui_state": {"overlay": "post", "focused_project": None, "post": slug, "mode": "text"},
     })
     assert response.status_code == 200
-    system = sent(route)["messages"][0]["content"]
+    system = system_text(sent(route))
     assert "POST ON SCREEN" in system
     assert title in system
     assert other not in system
@@ -624,7 +631,7 @@ def test_an_open_post_is_on_screen_and_no_other_post_is(client, slug, title, oth
 def test_project_questions_carry_kb_facts_in_the_prompt(client, message, snippets):
     route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Ok.")))
     assert client.post("/api/chat", json={"message": message}).status_code == 200
-    system = sent(route)["messages"][0]["content"]
+    system = system_text(sent(route))
     assert "KNOWLEDGE BASE (" in system
     for snippet in snippets:
         assert snippet in system
@@ -641,7 +648,7 @@ def test_every_turn_carries_the_whole_knowledge_base_before_the_desk(client, pat
         "message": "hello",
         "ui_state": {"overlay": "resume", "focused_project": None, "mode": "text"},
     })
-    system = sent(route)["messages"][0]["content"]
+    system = system_text(sent(route))
     for doc in sorted(KB_DIR.glob("*.md")):
         assert f"=== {doc.name} ===" in system
     # The per-request blocks come after every fixed block, so the fixed part caches as one prefix.
@@ -650,15 +657,26 @@ def test_every_turn_carries_the_whole_knowledge_base_before_the_desk(client, pat
 
 
 @respx.mock
-def test_the_fixed_prefix_is_identical_across_visitors_and_screens(client):
+@pytest.mark.parametrize("path", ["/api/chat", "/api/voice/chat"])
+def test_the_shared_message_is_marked_and_identical_across_visitors_and_screens(client, saved, path):
+    """OpenAI caches up to the marker, so one differing character before it means paying for the whole prompt."""
     route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("Ok.")))
-    prompts = []
-    for state in ({"overlay": "none"}, {"overlay": "projects"}, {"overlay": "resume"}):
-        client.post("/api/chat", json={"message": "hi", "ui_state": {"focused_project": None, "mode": "text", **state}})
-        prompts.append(sent(route)["messages"][0]["content"])
-    prefix = prompts[0][: prompts[0].index("SCREEN RIGHT NOW")]
-    assert len(prefix) > 20_000
-    assert all(prompt.startswith(prefix) for prompt in prompts)
+    saved["s2"] = [{"role": "user", "content": "an earlier question"}]
+    shared, tools = [], []
+    for session, state in (("s1", {"overlay": "none"}), ("s2", {"overlay": "projects"}), ("s3", {"overlay": "resume"})):
+        client.post(path, json={
+            "message": f"hi from {session}", "session_id": session,
+            "ui_state": {"focused_project": None, "mode": "text", **state},
+        })
+        request = sent(route)
+        shared.append(request["messages"][0])
+        tools.append(request["tools"])
+    [part] = shared[0]["content"]
+    assert part["prompt_cache_breakpoint"] == {"mode": "explicit"}
+    assert len(part["text"]) > 20_000
+    assert "KNOWLEDGE BASE (" in part["text"] and "- Open:" not in part["text"]
+    assert shared[0] == shared[1] == shared[2]
+    assert tools[0] == tools[1] == tools[2], "tools come before the messages in what OpenAI caches"
 
 
 @pytest.mark.parametrize("reply, promised", [

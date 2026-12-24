@@ -22,6 +22,15 @@ class ToolCall:
     arguments: str
 
 
+def log_usage(model: str, usage: dict):
+    """A prompt cache that stops matching changes nothing but the bill, so every reply logs its hits."""
+    details = usage.get("prompt_tokens_details") or {}
+    logger.info(
+        f"{model}: {usage.get('prompt_tokens')} prompt tokens, {details.get('cached_tokens', 0)} cached, "
+        f"{details.get('cache_write_tokens', 0)} written; {usage.get('completion_tokens')} out"
+    )
+
+
 async def stream_completion(config: ModelConfig, messages: list[dict], tools: list[dict] | None = None, tool_choice: str = "auto"):
     """
     Yields ("content", text) as text streams, then ("tool_call", ToolCall) for each call the
@@ -32,6 +41,7 @@ async def stream_completion(config: ModelConfig, messages: list[dict], tools: li
         "messages": messages,
         "max_completion_tokens": config.max_completion_tokens,
         "stream": True,
+        "stream_options": {"include_usage": True},
     }
     if config.reasoning_effort:
         body["reasoning_effort"] = config.reasoning_effort
@@ -59,9 +69,12 @@ async def stream_completion(config: ModelConfig, messages: list[dict], tools: li
                 if data == "[DONE]":
                     break
                 try:
-                    choices = json.loads(data).get("choices") or [{}]
+                    chunk = json.loads(data)
                 except json.JSONDecodeError:
                     continue
+                if chunk.get("usage"):
+                    log_usage(config.model, chunk["usage"])
+                choices = chunk.get("choices") or [{}]
                 delta = choices[0].get("delta") or {}
                 if delta.get("content"):
                     yield "content", delta["content"]
