@@ -114,7 +114,8 @@ export function hitOffenders(page) {
       if (el.closest('[inert]')) continue;
       if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const hit = box(el);
-      if (hit.width >= 44 && hit.height >= 44) continue;
+      // Layout lands on fractions of a pixel, so a 44px row can measure 43.99.
+      if (hit.width > 43.95 && hit.height > 43.95) continue;
       const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean).join('.') : '';
       const text = (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
       offenders.push({
