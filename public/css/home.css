@@ -743,6 +743,14 @@ button {
   border-collapse: collapse;
 }
 
+.reader-body th,
+.reader-body td {
+  padding: 8px 14px 8px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--taupe) 30%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
+
 .reader-intro[hidden],
 .reader-body[hidden] {
   display: none;

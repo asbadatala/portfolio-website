@@ -285,11 +285,11 @@
     "outputs": {
       "must_contain_any": [
         "Deepgram",
-        "WebSocket",
-        "latency",
-        "Vercel"
+        "speech-to-speech",
+        "trade-off",
+        "knowledge base"
       ],
-      "rubric": "The answer summarizes the blog post about building a streaming voice AI pipeline (speech-to-text, LLM, text-to-speech, low latency). It must not summarize a different post such as How Close.",
+      "rubric": "The answer summarizes the open blog post about designing this site's AI agent: the trade-offs between options (such as retrieval or the whole knowledge base, and a Deepgram pipeline or speech-to-speech) and how they were measured.",
       "tool": null
     }
   },

@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 import { installMocks, openHome } from './mock-api.js';
 
 const indexHtml = join(dirname(fileURLToPath(import.meta.url)), '../../public/index.html');
-const SUBTITLE = 'Real-time speech recognition, LLM inference, and text-to-speech with interruption support and ultra low latency.';
+const SUBTITLE = "The systems design behind this site's agent: retrieval or full context, pipeline or speech-to-speech, and the cost, speed and accuracy numbers behind each choice.";
 
 test('extracts the real posts: an h1 and no script', async ({ page }) => {
   await page.goto('/');
@@ -18,7 +18,7 @@ test('extracts the real posts: an h1 and no script', async ({ page }) => {
     const livingDc = extractPost(await (await fetch('/blog/living-dc-many-public-data-feeds-one-3d-map.html')).text());
     return { voice, close, livingDc };
   });
-  expect(posts.voice?.title).toBe('How I Built a Streaming Voice AI Pipeline End-to-End');
+  expect(posts.voice?.title).toBe('Designing a Voice AI Agent: What I Chose, Measured and Got Wrong');
   expect(posts.voice?.html ?? '').not.toMatch(/<script/i);
   expect(posts.close?.title).toBe('How I Built How Close: One Address, Several Public Datasets');
   expect(posts.close?.subtitle).toContain('One address fans out');
@@ -50,7 +50,7 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
   await page.locator('[data-project="portfolio"] a[data-kind="blog"]').click();
   const reader = page.locator('#reader-overlay');
   await expect(reader).toHaveAttribute('data-open', '');
-  await expect(reader.locator('.reader-title')).toHaveText('How I Built a Streaming Voice AI Pipeline End-to-End');
+  await expect(reader.locator('.reader-title')).toHaveText('Designing a Voice AI Agent: What I Chose, Measured and Got Wrong');
   await expect(page.locator('#chat-messages .bubble-agent', { hasText: SUBTITLE })).toHaveCount(0);
   await expect(page.locator('.bubble-agent').first()).toContainText('Hi! I’m Ankit’s AI agent');
   await expect(page.locator('.bubble-agent').nth(1)).toContainText('Living DC');
@@ -111,7 +111,7 @@ test('a shared post URL shows the reader, and Back returns through the grid', as
   await page.goto('/projects/portfolio/blog');
   const reader = page.locator('#reader-overlay');
   await expect(reader).toHaveAttribute('data-open', '');
-  await expect(reader.locator('.reader-title')).toHaveText('How I Built a Streaming Voice AI Pipeline End-to-End');
+  await expect(reader.locator('.reader-title')).toHaveText('Designing a Voice AI Agent: What I Chose, Measured and Got Wrong');
   await expect(page.locator('#chat-input')).toBeVisible();
 
   await page.goBack();
