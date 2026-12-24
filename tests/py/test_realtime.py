@@ -24,8 +24,18 @@ def client(monkeypatch):
         allowed.append(self.endpoint)
 
     monkeypatch.setattr("services.rate_limit.RateLimiter.__call__", allow)
+    counted = []
+
+    async def add(self, count):
+        counted.append(count)
+
+    async def recent(self):
+        return sum(counted)
+
+    monkeypatch.setattr("services.rate_limit.MinuteMeter.add", add)
+    monkeypatch.setattr("services.rate_limit.MinuteMeter.recent", recent)
     client = Client(app)
-    client.allowed = allowed
+    client.allowed, client.counted = allowed, counted
     return client
 
 
@@ -144,3 +154,48 @@ def test_a_shared_limit_counts_every_visitor_together(monkeypatch):
     monkeypatch.setattr(rate_limit, "_get_limiter_client", lambda: Redis())
     asyncio.run(rate_limit.RateLimiter(requests=1, window=1, endpoint="x", shared=True)(None))
     assert keys == ["rl:x:all"]
+
+
+def test_a_call_is_refused_at_capacity_before_it_costs_anything(client):
+    client.counted.append(config.REALTIME_BUSY_REPLIES)
+    response = client.post("/api/voice/realtime", json={"sdp": OFFER})
+    assert response.status_code == 503
+    assert client.allowed == []
+
+
+def test_sync_counts_replies_not_history_entries(client, saved):
+    spoke = {"role": "assistant", "content": "On it."}
+    ran = {"role": "tool", "name": "open_document", "arguments": {"id": "resume"}, "status": "opened"}
+    for turns in ([spoke, ran], [ran], [spoke, ran, spoke], [{"role": "user", "content": "hi"}]):
+        client.post("/api/voice/realtime/sync", json={"turns": turns})
+    assert client.counted == [1, 1, 2, 0]
+
+
+def test_the_meter_slides_over_the_minute(monkeypatch):
+    import asyncio
+
+    from services import rate_limit
+
+    store = {}
+
+    class Redis:
+        async def set(self, key, value, ex=None, nx=False):
+            store.setdefault(key, value)
+
+        async def incrby(self, key, count):
+            store[key] += count
+
+        async def mget(self, *keys):
+            return [store.get(key) for key in keys]
+
+    now = [600.0]
+    monkeypatch.setattr(rate_limit, "_get_limiter_client", lambda: Redis())
+    monkeypatch.setattr(rate_limit.time, "time", lambda: now[0])
+    meter = rate_limit.MinuteMeter("x")
+    asyncio.run(meter.add(8))
+    assert asyncio.run(meter.recent()) == 8
+    now[0] = 675.0  # a quarter into the next minute
+    asyncio.run(meter.add(2))
+    assert asyncio.run(meter.recent()) == 8
+    now[0] = 800.0
+    assert asyncio.run(meter.recent()) == 0

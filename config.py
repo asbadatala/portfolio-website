@@ -93,6 +93,10 @@ VOICE_MODEL = ModelConfig(model="gpt-5.6-terra", max_completion_tokens=150, reas
 # Speech-to-speech: the browser talks to this model directly over WebRTC (routes/realtime.py).
 REALTIME_MODEL = "gpt-realtime-2.1"
 REALTIME_VOICE = "cedar"
+# New calls go to the cascade once realtime calls have made this many replies in the last minute.
+# OpenAI allows the account 200,000 realtime tokens a minute and a reply counts about 14,500, so
+# about 14 fit; the rest is room for the calls already going.
+REALTIME_BUSY_REPLIES = 10
 
 # Which engine a voice call uses: "cascade" (Deepgram, VOICE_MODEL, Deepgram) or "realtime".
 VOICE_ENGINES = ("cascade", "realtime")

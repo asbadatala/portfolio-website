@@ -2,7 +2,7 @@
 // and answers in audio itself; this module runs its tool calls through the page's registry,
 // shows both sides as text, and keeps the model told about the screen.
 
-import { CallCancelled, audioContextClass, createWatchdogs, openMicrophone, userError } from './call.js';
+import { CallCancelled, audioContextClass, createWatchdogs, openMicrophone } from './call.js';
 import { MAX_TOOL_ROUNDS, toolResult } from './chat.js';
 import { SPOKEN_FALLBACK } from './voice.js';
 
@@ -498,14 +498,6 @@ export function createRealtimeVoice({ waveform, muteBtn, connect, sync, runTool,
     await connection.setLocalDescription(await connection.createOffer());
     const response = await connect(connection.localDescription?.sdp ?? '');
     assertCurrent();
-    if (response.status === 429) {
-      const wait = Number((await response.json().catch(() => null))?.detail?.retry_after) || 60;
-      throw userError(
-        wait > 60
-          ? 'Voice mode has had a lot of calls today. You can keep chatting by typing.'
-          : `Too many calls started. Please wait ${wait} seconds and try again.`,
-      );
-    }
     if (!response.ok) throw new Error(`Realtime call refused: HTTP ${response.status}`);
     const answer = await response.json();
     assertCurrent();
@@ -535,7 +527,10 @@ export function createRealtimeVoice({ waveform, muteBtn, connect, sync, runTool,
     };
   }
 
-  /** Starts a call; rejects like the cascade's, and resolves quietly if it was cancelled. */
+  /**
+   * Starts a call; resolves quietly if it was cancelled. A rejection is `userFacing` only for the
+   * microphone; after any other, the caller can still run the call on the cascade.
+   */
   async function start() {
     if (inCall) return;
     inCall = true;

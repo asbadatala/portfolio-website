@@ -15,7 +15,7 @@ from config import MAX_VOICE_MESSAGE_CHARS, OPENAI_API_KEY, REALTIME_MODEL, REAL
 from flows.chat import desk_context
 from routes.chat import read_body, read_desk
 from services.content import knowledge_base, portfolio_for_prompt
-from services.rate_limit import RateLimiter
+from services.rate_limit import MinuteMeter, RateLimiter
 from services.session import format_chat_history, get_session_history, save_session_messages
 from services.tools import OK_STATUSES, VOICE_TOOLS, describe_call, describe_event, tool_schemas, validate_call
 
@@ -29,6 +29,22 @@ MAX_SYNC_TURNS = 20
 def require_realtime():
     if config.VOICE_ENGINE != "realtime":
         raise HTTPException(status_code=404, detail="Not found")
+
+
+replies = MinuteMeter("realtime-replies")
+
+
+async def require_capacity():
+    """Refuses a call the account has no room for; the page then runs it on the cascade."""
+    if await replies.recent() >= config.REALTIME_BUSY_REPLIES:
+        logger.warning("Realtime voice is at capacity; refusing a new call")
+        raise HTTPException(status_code=503, detail={"error": "At capacity"}, headers={"Retry-After": "60"})
+
+
+def count_replies(entries: list[dict]) -> int:
+    """How many model replies these history entries came from. One reply can both speak and call a tool."""
+    roles = [entry["role"] for entry in entries]
+    return max(roles.count("assistant"), roles.count("tool"))
 
 
 def render_desk(portfolio: dict | None, ui_state: dict) -> str:
@@ -108,6 +124,8 @@ async def voice_config():
 
 @router.post("/voice/realtime", dependencies=[
     Depends(require_realtime),
+    # Before the counters, so a refused call doesn't use one up.
+    Depends(require_capacity),
     Depends(RateLimiter(requests=5, window=60, endpoint="realtime-call", fail_closed=True)),
     # Realtime audio costs far more than the cascade, so there is a ceiling on calls a day.
     Depends(RateLimiter(requests=100, window=86400, endpoint="realtime-daily", fail_closed=True, shared=True)),
@@ -147,6 +165,8 @@ async def start_realtime_call(request: Request):
         logger.error(f"OpenAI refused a realtime call ({response.status_code}): {response.text}")
         raise HTTPException(status_code=502, detail="Could not start the call")
 
+    # The first reply, counted early so calls that start together see each other.
+    await replies.add(1)
     if session_id:
         await save_session_messages(session_id, event_entries)
     return {"sdp": response.text, "desk": render_desk(portfolio, ui_state)}
@@ -170,6 +190,7 @@ async def sync_realtime_call(request: Request):
         turns = parse_turns(body.get("turns"), portfolio)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    await replies.add(count_replies(turns))
     described = [describe_event(event) for event in events]
     if session_id:
         await save_session_messages(session_id, turns + [{"role": "event", "content": text} for text in described])

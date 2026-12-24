@@ -261,12 +261,29 @@ const realtime = createRealtimeVoice({
 // The server picks the engine (VOICE_ENGINE). Until it answers, or if it can't, calls use the cascade.
 /** @type {typeof cascade | typeof realtime} */
 let voice = cascade;
+/** @type {typeof cascade | typeof realtime} */
+let preferredVoice = cascade;
 fetch('/api/voice/config')
   .then((response) => (response.ok ? response.json() : null))
   .then((config) => {
-    if (config?.engine === 'realtime' && !voice.inCall) voice = realtime;
+    if (config?.engine === 'realtime') preferredVoice = realtime;
   })
   .catch(() => {});
+
+/** Connects the call, on the cascade when realtime can't take it: at capacity, over its daily cap, or down. */
+async function connectVoice() {
+  voice = preferredVoice;
+  if (voice === cascade) return cascade.start();
+  cascade.prime();
+  try {
+    await realtime.start();
+  } catch (error) {
+    // The cascade needs the same microphone.
+    if (/** @type {{userFacing?: boolean}} */ (error).userFacing) throw error;
+    voice = cascade;
+    await cascade.start();
+  }
+}
 
 /** @returns {Promise<boolean>} whether the call started */
 async function startCall() {
@@ -277,7 +294,7 @@ async function startCall() {
   store.dispatch({ type: 'mode/set', mode: 'voice' });
   sheet.expand();
   try {
-    await voice.start();
+    await connectVoice();
     if (!voice.inCall || generation !== callGeneration) return false;
     chat.addDivider('on');
     startCallTimer();

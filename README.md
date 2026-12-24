@@ -77,7 +77,7 @@ The prompt is ordered for **prompt caching**: the rules, site content, knowledge
 
 ### Evals: A Golden Set in LangSmith
 
-`evals/golden_set.json` holds 49 questions: facts, "summarize this" on each page, tool calls (for example "Open up his LinkedIn" must call `open_link("linkedin")`) guardrails, and who the agent says it is (asked in both chat and voice, so a full run is 63 turns). `evals/run.py` sends each one through the real agent and scores it with rule-based checks (required and banned phrases, the right tool and arguments) and, for the cases a phrase can't settle, an LLM judge with a rubric. Each run is a LangSmith experiment, so two versions of a prompt or setup compare side by side. Run it before and after a change to the prompt, content or model; see [evals/README.md](evals/README.md).
+`evals/golden_set.json` holds 51 questions: facts, "summarize this" on each page, tool calls (for example "Open up his LinkedIn" must call `open_link("linkedin")`) guardrails, and who the agent says it is (asked in both chat and voice, so a full run is 68 turns). `evals/run.py` sends each one through the real agent and scores it with rule-based checks (required and banned phrases, the right tool and arguments) and, for the cases a phrase can't settle, an LLM judge with a rubric. Each run is a LangSmith experiment, so two versions of a prompt or setup compare side by side. Run it before and after a change to the prompt, content or model; see [evals/README.md](evals/README.md).
 
 ### Voice: Client-Side WebSocket Architecture
 
@@ -95,7 +95,7 @@ Since Vercel can't hold WebSocket connections, the browser owns the Deepgram con
 
 ### Voice: Speech-to-Speech (`VOICE_ENGINE=realtime`)
 
-With the flag set, a call skips Deepgram and the chat model: `gpt-realtime-2.1` hears the microphone and answers in audio over WebRTC. The browser sends its WebRTC offer to `/api/voice/realtime`, and the server sets the call up with OpenAI using the same voice prompt, knowledge base and tools, so no key reaches the browser. The model's tool calls arrive on the data channel, run through the same action registry as everything else, and their results go back the same way. Between turns the browser posts to `/api/voice/realtime/sync`, which saves what was said to the shared session and returns a description of the screen for the model. Without the flag (the default) calls use the Deepgram pipeline.
+With the flag set, a call skips Deepgram and the chat model: `gpt-realtime-2.1` hears the microphone and answers in audio over WebRTC. The browser sends its WebRTC offer to `/api/voice/realtime`, and the server sets the call up with OpenAI using the same voice prompt, knowledge base and tools, so no key reaches the browser. The model's tool calls arrive on the data channel, run through the same action registry as everything else, and their results go back the same way. Between turns the browser posts to `/api/voice/realtime/sync`, which saves what was said to the shared session and returns a description of the screen for the model. A call realtime can't take (at capacity, over the daily cap, or OpenAI down) runs on the Deepgram pipeline instead, as every call does without the flag (the default).
 
 ### Voice: Interruption and State Management
 

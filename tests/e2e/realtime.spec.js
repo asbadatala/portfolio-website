@@ -81,16 +81,37 @@ test('with the flag on, a spoken request opens the page over the realtime call',
   expect(api.stt).toBeNull();
 });
 
-test('a day with too many calls says so and leaves the chat usable', async ({ page }) => {
-  await installMocks(page);
+for (const [why, status] of /** @type {const} */ ([['at capacity', 503], ['over the daily cap', 429], ['down', 502]])) {
+  test(`when realtime is ${why}, the call runs on Deepgram instead`, async ({ page }) => {
+    const api = await installMocks(page);
+    await installRealtime(page);
+    await page.route('**/api/voice/realtime', (route) => route.fulfill({ status, json: { detail: {} } }));
+    const configured = page.waitForResponse('**/api/voice/config');
+    await openHome(page);
+    await configured;
+    await page.getByRole('button', { name: 'Use voice mode' }).click();
+    await expect(page.locator('#call-bar')).toHaveAttribute('data-connected', '');
+    await expect(page.locator('.voice-divider-label')).toHaveCount(1);
+    await expect.poll(() => api.stt !== null).toBe(true);
+    await expect(page.locator('.bubble-agent', { hasText: 'You’re on voice now' })).toBeVisible({ timeout: 5000 });
+    api.stt?.send(JSON.stringify({ type: 'TurnInfo', event: 'EndOfTurn', transcript: 'hello there' }));
+    await expect(page.locator('.bubble-agent', { hasText: 'Heard: hello there' })).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: 'End call' }).click();
+    await expect(page.locator('#talk-btn')).toBeVisible();
+  });
+}
+
+test('a blocked microphone is reported, not retried on Deepgram', async ({ page }) => {
+  const api = await installMocks(page);
   await installRealtime(page);
-  await page.route('**/api/voice/realtime', (route) =>
-    route.fulfill({ status: 429, json: { detail: { error: 'Rate limit exceeded', retry_after: 40000 } } }),
-  );
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
+  });
   const configured = page.waitForResponse('**/api/voice/config');
   await openHome(page);
   await configured;
   await page.getByRole('button', { name: 'Use voice mode' }).click();
-  await expect(page.locator('#notice')).toContainText('You can keep chatting by typing');
+  await expect(page.locator('#notice')).toContainText('Microphone permission denied');
   await expect(page.locator('#talk-btn')).toBeVisible();
+  expect(api.stt).toBeNull();
 });

@@ -1106,6 +1106,8 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
 
   return {
     start,
+    /** Unlocks sound during the visitor's click, for a call that may start after it. */
+    prime: () => void initPlaybackContext(),
     hangUp,
     deferHangup,
     say,

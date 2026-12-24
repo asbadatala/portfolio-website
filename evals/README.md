@@ -15,7 +15,7 @@ good answer must or must not do. `run.py` sends every case through the real agen
 .venv/bin/python -m evals.run --prefix my-change --description "what I changed"
 ```
 
-It needs `OPENAI_API_KEY`, plus `LANGSMITH_API_KEY` to upload. A full run is 63 turns
+It needs `OPENAI_API_KEY`, plus `LANGSMITH_API_KEY` to upload. A full run is 68 turns
 (177 with `--repetitions 3`), plus the judge's calls, and costs cents.
 
 ## Reading results in LangSmith

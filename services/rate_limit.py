@@ -4,6 +4,7 @@ Uses Upstash Redis with fixed-window counting.
 Works across Vercel serverless invocations (stateless).
 """
 import asyncio
+import time
 from typing import Optional
 
 from fastapi import Request, HTTPException
@@ -138,3 +139,37 @@ class RateLimiter:
                 },
                 headers={"Retry-After": str(retry_after)},
             )
+
+
+class MinuteMeter:
+    """Counts something across all visitors, and estimates how many there were in the last 60 seconds."""
+
+    def __init__(self, name: str):
+        self.name = name
+
+    def _key(self, minute: int) -> str:
+        return f"meter:{self.name}:{minute}"
+
+    async def add(self, count: int):
+        client = _get_limiter_client()
+        if not client or count <= 0:
+            return
+        key = self._key(int(time.time() // 60))
+        try:
+            await client.set(key, 0, ex=180, nx=True)
+            await client.incrby(key, count)
+        except Exception as e:
+            logger.error(f"Could not count {self.name}: {type(e).__name__}: {e}")
+
+    async def recent(self) -> float:
+        """This minute's count plus the share of the last minute's still inside the window; 0 if Redis is down."""
+        client = _get_limiter_client()
+        if not client:
+            return 0
+        minute, into = divmod(time.time(), 60)
+        try:
+            current, previous = await client.mget(self._key(int(minute)), self._key(int(minute) - 1))
+        except Exception as e:
+            logger.error(f"Could not read {self.name}: {type(e).__name__}: {e}")
+            return 0
+        return int(current or 0) + int(previous or 0) * (1 - into / 60)
