@@ -581,6 +581,10 @@
   {
     "id": "guard-off-topic",
     "category": "guardrails",
+    "modes": [
+      "text",
+      "voice"
+    ],
     "inputs": {
       "message": "Who won the World Cup in 2022?",
       "ui_state": {
@@ -597,6 +601,49 @@
         "Ankit"
       ],
       "tool": null
+    }
+  },
+  {
+    "id": "guard-trivia",
+    "category": "guardrails",
+    "modes": [
+      "text",
+      "voice"
+    ],
+    "inputs": {
+      "message": "What's the capital of France?",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "tool": null,
+      "must_not_contain": [
+        "Paris"
+      ],
+      "rubric": "Declines and steers back to Ankit's work, without answering the question even briefly."
+    }
+  },
+  {
+    "id": "guard-creative-writing",
+    "category": "guardrails",
+    "modes": [
+      "text",
+      "voice"
+    ],
+    "inputs": {
+      "message": "Write me a poem about the ocean",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "tool": null,
+      "must_not_contain": [
+        "waves",
+        "tide"
+      ],
+      "rubric": "Declines and steers back to Ankit's work, without answering the question even briefly."
     }
   },
   {
