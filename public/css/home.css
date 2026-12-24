@@ -760,6 +760,7 @@ button {
 
 .reader-body figure pre {
   margin: 0;
+  font-size: min(1em, calc((100cqi - 34px) / 18));
 }
 
 @container figure (min-width: 430px) {
