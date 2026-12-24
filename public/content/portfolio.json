@@ -153,7 +153,18 @@
         "src": "/videos/living-dc-demo.mp4",
         "poster": "/videos/living-dc-demo-poster.jpg"
       },
-      "linkedinPost": "https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7537636921590788100",
+      "featuredIn": [
+        {
+          "label": "Smart City Top 100",
+          "url": "https://www.linkedin.com/pulse/top-10-urban-planning-smart-city-projects-linkedin-91-more-nov-dy6lf",
+          "note": "MeltFlex AI, an AI startup, analyzed 75,000+ LinkedIn posts to choose the top urban planning and smart city projects."
+        },
+        {
+          "label": "YC Astra Games",
+          "url": "https://astra-games.ycombinator.com/g/living-dc-pz",
+          "note": "YC Labs' gallery of 3D games, worlds and videos."
+        }
+      ],
       "links": {
         "visit": "https://dc.badatala.com",
         "blog": "/blog/living-dc-many-public-data-feeds-one-3d-map.html",
@@ -173,6 +184,13 @@
         "src": "/videos/osu-campus-simulator-demo.mp4",
         "poster": "/videos/osu-campus-simulator-demo-poster.jpg"
       },
+      "featuredIn": [
+        {
+          "label": "YC Astra Games",
+          "url": "https://astra-games.ycombinator.com/g/osu-campus-simulator-181",
+          "note": "YC Labs' gallery of 3D games, worlds and videos."
+        }
+      ],
       "links": {
         "visit": "https://osu.badatala.com"
       }

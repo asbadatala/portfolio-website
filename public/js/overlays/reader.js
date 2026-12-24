@@ -79,4 +79,21 @@ export function createReader({ root, store, content, onOpen }) {
 
   store.subscribe(render);
   render(store.getState());
+
+  return {
+    /** Scrolls the open post to its "Featured In" list. @param {string} id */
+    async showFeatured(id) {
+      const href = content.projects.find((item) => item.id === id)?.links.blog;
+      if (!href) return;
+      await loadPost(href);
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const { overlay } = store.getState();
+      if (overlay.kind !== 'post' || overlay.id !== id) return;
+      const heading = [...body.querySelectorAll('h2')].find((item) => item.textContent?.trim() === 'Featured In');
+      if (!heading) return;
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'start' });
+    },
+  };
 }

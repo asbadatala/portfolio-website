@@ -37,8 +37,8 @@ test('the desk, chat, reader, videos and voice all work under the security polic
   expect(await page.evaluate(() => 'marked' in window && 'DOMPurify' in window)).toBe(true);
 
   await page.getByRole('button', { name: 'Projects', exact: true }).click();
-  await page.locator('[data-project="living-dc"] a.pill', { hasText: 'LinkedIn' }).click();
-  await expect(page.frameLocator('.video-lightbox-embed').locator('body')).toHaveText('framed');
+  await page.locator('[data-project="living-dc"] a.pill', { hasText: 'Demo' }).click();
+  await expect(page.locator('#video-lightbox')).toHaveAttribute('data-open', '');
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Use voice mode' }).click();

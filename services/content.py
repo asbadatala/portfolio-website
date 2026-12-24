@@ -22,7 +22,6 @@ TEMPLATE_TEXT = re.compile(r"^\s*\[.*\]\s*$")
 # Browsers read "//host" and "/\host" as another origin, not a path on this site.
 SITE_PATH = re.compile(r"^/(?![/\\])")
 VIDEO_PATH = re.compile(r"\.(?:mp4|webm|mov)(?:$|[?#])", re.IGNORECASE)
-LINKEDIN_EMBED = re.compile(r"^https://www\.linkedin\.com/embed/")
 
 
 def _is_video(url: str) -> bool:
@@ -156,10 +155,16 @@ def validate_portfolio(data) -> list[str]:
                     errors.append(f"{where}.demo.src must be a video path (.mp4, .webm or .mov)")
                 if not _site_path(demo.get("poster")):
                     errors.append(f"{where}.demo.poster must be a site path")
-        if "linkedinPost" in project:
-            embed = project.get("linkedinPost")
-            if not isinstance(embed, str) or not LINKEDIN_EMBED.match(embed):
-                errors.append(f"{where}.linkedinPost must be a https://www.linkedin.com/embed/ URL")
+        featured = check_list(project, "featuredIn", where) if "featuredIn" in project else []
+        for j, item in enumerate(featured):
+            spot = f"{where}.featuredIn[{j}]"
+            need_text(item, "label", spot)
+            need_text(item, "note", spot)
+            if isinstance(item, dict) and not str(item.get("url", "")).startswith("https://"):
+                errors.append(f"{spot}.url must be an https:// URL")
+        links = project.get("links")
+        if len(featured) > 1 and not (isinstance(links, dict) and _site_path(links.get("blog"))):
+            errors.append(f"{where}.featuredIn needs a blog post on this site for its full list")
 
     return errors
 
