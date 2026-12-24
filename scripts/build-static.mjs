@@ -94,6 +94,15 @@ function projectLinks(project) {
   return /** @type {[string, string][]} */ (links.filter(([, href]) => href));
 }
 
+/** @param {any} project @returns {{label: string, url: string, note: string}[]} */
+const featuredIn = (project) => project.featuredIn ?? [];
+
+/** The end of a project's post: everywhere it was featured, with the context the card leaves out. @param {any} project */
+function featuredHtml(project) {
+  const items = featuredIn(project).map(({ label, url, note }) => `<li><p>${link(url, label)}: ${escapeHtml(note)}</p></li>`);
+  return `<h2>Featured In</h2>\n<ul>\n${items.join('\n')}\n</ul>`;
+}
+
 /** @param {any} content */
 function projectsHtml(content) {
   return content.projects
@@ -101,6 +110,7 @@ function projectsHtml(content) {
       (/** @type {any} */ project) =>
         `<li><p><strong>${escapeHtml(project.title)}</strong></p>\n<p>${escapeHtml(project.description)}</p>\n<p>${projectLinks(project)
           .map(([label, href]) => link(href, `${project.title}: ${label.toLowerCase()}`))
+          .concat(featuredIn(project).map(({ label, url }) => `Featured in ${link(url, label)}`))
           .join(' · ')}</p></li>`,
     )
     .join('\n');
@@ -171,9 +181,8 @@ function textOf(html, pattern) {
     .trim();
 }
 
-/** @param {string} href */
-function readPost(href) {
-  const html = read(href);
+/** @param {string} href @param {string} [html] */
+function readPost(href, html = read(href)) {
   return {
     href,
     title: textOf(html, /<h1[^>]*>([\s\S]*?)<\/h1>/),
@@ -217,10 +226,10 @@ ${jsonLdScript({
 /**
  * The desk as served at /projects/<id>/blog: the same page, but its canonical and link
  * preview name the article, and its text is the article instead of the résumé.
- * @param {string} index @param {any} project @param {string} site
+ * @param {string} index @param {any} project @param {string} site @param {string} [article]
  */
-function deskPostPage(index, project, site) {
-  const post = readPost(project.links.blog);
+function deskPostPage(index, project, site, article) {
+  const post = readPost(project.links.blog, article);
   const url = `${site}${post.href}`;
   let html = setAttribute(index, /(<link rel="canonical" href=")[^"]*(")/, url);
   html = setAttribute(html, /(<meta property="og:url" content=")[^"]*(")/, url);
@@ -332,6 +341,7 @@ function llmsTxt(content) {
       (/** @type {any} */ project) =>
         `### ${project.title}\n\n${project.description}\n\n${projectLinks(project)
           .map(([label, href]) => `- [${label}](${absolute(href)})`)
+          .concat(featuredIn(project).map(({ label, url, note }) => `- Featured in [${label}](${url}): ${note}`))
           .join('\n')}`,
     ),
     '## Skills',
@@ -366,7 +376,11 @@ export function buildStatic() {
   }
   for (const project of projects) {
     if (project.links.blog?.startsWith('/')) {
-      files.set(`desk/${project.id}.html`, deskPostPage(index, project, profile.links.site));
+      const blog = project.links.blog.slice(1);
+      if (featuredIn(project).length) {
+        files.set(blog, fill(/** @type {string} */ (files.get(blog)), 'featured', featuredHtml(project)));
+      }
+      files.set(`desk/${project.id}.html`, deskPostPage(index, project, profile.links.site, /** @type {string} */ (files.get(blog))));
     }
   }
   files.set('resume/index.html', resumePage(content));

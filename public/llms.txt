@@ -68,12 +68,15 @@ A 3D model of DC with live planes, Metro trains, buses, weather and radar, plus 
 - [Live site](https://dc.badatala.com)
 - [Blog post](https://badatala.com/blog/living-dc-many-public-data-feeds-one-3d-map.html)
 - [Source code](https://github.com/asbadatala/living-dc)
+- Featured in [Smart City Top 100](https://www.linkedin.com/pulse/top-10-urban-planning-smart-city-projects-linkedin-91-more-nov-dy6lf): MeltFlex AI, an AI startup, analyzed 75,000+ LinkedIn posts to choose the top urban planning and smart city projects.
+- Featured in [YC Astra Games](https://astra-games.ycombinator.com/g/living-dc-pz): YC Labs' gallery of 3D games, worlds and videos.
 
 ### OSU Campus Simulator
 
 A playable 3D Ohio State campus game. Walk, jetpack, and glide across campus in live Columbus weather, tour real dorm rooms, dance inside bars, and watch OSU beat Michigan in Ohio Stadium.
 
 - [Live site](https://osu.badatala.com)
+- Featured in [YC Astra Games](https://astra-games.ycombinator.com/g/osu-campus-simulator-181): YC Labs' gallery of 3D games, worlds and videos.
 
 ### How Close
 

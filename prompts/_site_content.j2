@@ -9,11 +9,15 @@ Projects ({{ portfolio.projects | length }}):
 {%- if project.placeholder %}: {{ project.description }}. No details are public yet. When asked about it, say it's coming soon, in those words, and add nothing else about it. Never tie it to MemoryLane or any other project.
 {%- else %}: {{ project.description }}
 {%- endif %}
-  Links: {% for kind, url in project.links.items() %}{{ kind }} {{ url }}{% if not loop.last %}; {% endif %}{% else %}none yet{% endfor %}{% if project.demo %} Demo video {{ project.demo.src }}{% endif %}{% if project.linkedinPost %} LinkedIn post {{ project.linkedinPost }}{% endif %}
+  Links: {% for kind, url in project.links.items() %}{{ kind }} {{ url }}{% if not loop.last %}; {% endif %}{% else %}none yet{% endfor %}{% if project.demo %} Demo video {{ project.demo.src }}{% endif %}
+{%- for item in project.featuredIn or [] %}
+  Featured in: {{ item.label }} {{ item.url }} ({{ item.note }})
+{%- endfor %}
 {%- endfor %}
 Profiles: {% for kind, url in portfolio.profile.links.items() %}{{ kind }} {{ url }}{% if not loop.last %}; {% endif %}{% endfor %}
 {%- if portfolio.profile.email %}
 Email: {{ portfolio.profile.email }}. Give it to anyone who wants to reach, interview or hire Ankit. If asked for a phone number, say it's on the résumé page rather than giving it here.
 {%- endif %}
+The “Featured in” links are on the project's card. No tool opens them, so point the visitor to the card.
 Only these links exist. Never invent a URL or a link that isn't listed.
 {% endif %}
