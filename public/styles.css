@@ -414,6 +414,27 @@
     letter-spacing: -0.02em;
   }
 
+  /* The byline follows the date on one line. */
+  .blog-post-date:has(+ .blog-post-byline),
+  .blog-post-byline {
+    display: inline;
+  }
+
+  .blog-post-byline {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 12px;
+    color: #a08060;
+    font-weight: 500;
+  }
+
+  .blog-post-byline::before {
+    content: '· ';
+  }
+
+  .blog-post-byline + h1 {
+    margin-top: 20px;
+  }
+
   .blog-post-subtitle {
     font-family: 'EB Garamond', Georgia, serif;
     font-size: 19px;

@@ -51,6 +51,7 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
   const reader = page.locator('#reader-overlay');
   await expect(reader).toHaveAttribute('data-open', '');
   await expect(reader.locator('.reader-title')).toHaveText('Designing a Voice AI Agent: Trade-offs and Benchmarks');
+  await expect(reader.locator('.reader-meta')).toHaveText(/^December 2026 · \d+ min read · Written by Ankit Badatala and /);
   await expect(page.locator('#chat-messages .bubble-agent', { hasText: SUBTITLE })).toHaveCount(0);
   await expect(page.locator('.bubble-agent').first()).toContainText('Hi! I’m Ankit’s AI agent');
   await expect(page.locator('.bubble-agent').nth(1)).toContainText('Living DC');

@@ -25,7 +25,7 @@ export function createReader({ root, store, content, onOpen }) {
 
   /** @param {ExtractedPost} post @param {string} id */
   function fillPost(post, id) {
-    meta.textContent = [post.date, `${post.minutes} min read`].filter(Boolean).join(' · ');
+    meta.textContent = [post.date, `${post.minutes} min read`, post.byline].filter(Boolean).join(' · ');
     title.textContent = post.title;
     intro.textContent = post.subtitle;
     intro.hidden = !post.subtitle;

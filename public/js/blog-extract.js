@@ -10,6 +10,7 @@ const KEEP = new Set([
  * @typedef {object} ExtractedPost
  * @property {string} title
  * @property {string} date
+ * @property {string} byline  Empty when the post names no writers
  * @property {string} subtitle
  * @property {string} html  Sanitized `.blog-post-content`
  * @property {number} minutes  Word count at 200 wpm, at least 1
@@ -75,6 +76,7 @@ export function extractPost(html) {
   const title = h1?.textContent?.trim() ?? '';
   if (!title) return null;
   const date = doc.querySelector('.blog-post-date')?.textContent?.trim() ?? '';
+  const byline = doc.querySelector('.blog-post-byline')?.textContent?.trim() ?? '';
   const subtitle = doc.querySelector('.blog-post-subtitle')?.textContent?.trim() ?? '';
   const content = doc.querySelector('.blog-post-content');
   const holder = doc.createElement('div');
@@ -83,6 +85,7 @@ export function extractPost(html) {
   return {
     title,
     date,
+    byline,
     subtitle,
     html: holder.innerHTML,
     minutes: readingMinutes(`${title} ${subtitle} ${bodyText}`),
