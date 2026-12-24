@@ -16,7 +16,7 @@ Demo (2/6/2026):
 | Knowledge | `data_ingestion/documents/*.md`, the whole set in every prompt (no retrieval), with OpenAI prompt caching |
 | Evals | LangSmith: golden set, rule-based checks and an LLM judge (`evals/`) |
 | Sessions | Upstash Redis (shared between chat and voice) |
-| Voice STT | Deepgram Flux (WebSocket, client-side) |
+| Voice STT | Deepgram Flux v1.5 (WebSocket, client-side) |
 | Voice TTS | Deepgram Aura (WebSocket, client-side) |
 | Voice, speech-to-speech (behind `VOICE_ENGINE=realtime`) | OpenAI `gpt-realtime-2.1` (WebRTC, client-side) in place of the STT, LLM and TTS chain |
 | Frontend | Vanilla HTML/CSS/JS, Web Audio API, AnalyserNode |

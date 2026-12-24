@@ -153,7 +153,7 @@ function stopCallTimer() {
  * Filled in once the registry exists. The voice engine calls it for every finished utterance.
  * @type {(
  *   transcript: string,
- *   speaker: {push: (text: string) => void},
+ *   speaker: {push: (text: string) => void, release: () => void},
  *   signal: AbortSignal,
  * ) => Promise<{failed: boolean, acted: boolean}>}
  */
@@ -393,6 +393,8 @@ handleUtterance = async (transcript, speaker, signal) => {
       eventsSent: (count) => store.dispatch({ type: 'events/sent', count }),
       runTool: async (call) => {
         chat.endSpoken();
+        // "I'll open it" is heard as the page opens, not after the follow-up reply.
+        speaker.release();
         if (call.name === 'end_voice') cascade.deferHangup();
         const result = await runAction(call.name, call.arguments, { source: 'llm' });
         if (result.ok) acted = true;
