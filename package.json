@@ -11,6 +11,7 @@
     "typecheck": "tsc -p jsconfig.json",
     "test": "node --test \"tests/js/**/*.test.js\"",
     "test:e2e": "playwright test",
+    "build:static": "node scripts/build-static.mjs",
     "check:site": "node scripts/check-site.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run check:site"
   },

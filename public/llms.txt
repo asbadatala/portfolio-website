@@ -1,0 +1,98 @@
+# Ankit Badatala
+
+> Senior AI Engineer at Strategy (formerly MicroStrategy). This file is the plain-text version of https://badatala.com.
+
+- [Résumé](https://badatala.com/resume)
+- [Résumé PDF](https://badatala.com/resume.pdf)
+- [Blog](https://badatala.com/blogs.html)
+- [LinkedIn](https://www.linkedin.com/in/ankit-badatala/)
+- [GitHub](https://github.com/asbadatala)
+- Email: ankitbadatala2019@gmail.com
+
+## Experience
+
+### Strategy (formerly MicroStrategy) — Senior AI Engineer
+
+Core AI team, May 2025 – Present
+
+- Built an AI-powered GTM platform that replaced 6 SaaS tools (Marketo, Salesloft, Cvent), saving $5M annually.
+  - Designed trigger-based sales AI agents with 25+ live data sources and CRM integrations, driving 3× more prospect meetings and achieving the highest prospect registration quarter in company history.
+  - Built a human-in-the-loop system that learns each rep’s writing preferences from their edits, continuously improving agents without fine-tuning.
+  - Led adoption across 500+ employees, migrating sales and marketing workflows onto the new AI platform.
+- Co-engineered an enterprise AI platform that lets businesses query 200GB+ of structured data in natural language and derive insights.
+  - Architected agent orchestration using ReAct and ReWOO patterns; built 15+ agents with MCP tool calling.
+  - Optimized a production RAG pipeline, reducing hallucinations by 25% and Time to First Token by 20%.
+  - Helped drive adoption of the AI product from 0 to 25 Fortune 500 companies (e.g. Cisco, Pfizer) in 3 quarters.
+- Built production-scale Voice AI for mobile app serving 4,000 Daily Active Users.
+  - Designed low-latency streaming inference on AWS SageMaker serving a custom Text-to-Speech model achieving <500ms Time to First Audio.
+  - Optimized GPU utilization and KV cache management, reducing inference costs by 87.5%.
+- Led a global team of 15 to build a computer vision pipeline that turns hand-drawn sketches into dashboards, cutting build time from 40 minutes to 2 (20× faster).
+  - Trained an RF-DETR object detection model, developed an RBF-SVM feature classification pipeline, and implemented color extraction using MiniBatchKMeans.
+
+### JPMorgan Chase — Software Engineer
+
+Personalization and Insights team, Aug 2023 – May 2025
+
+- Engineered 20+ distributed data pipelines that process terabytes of data daily, serving 85M+ end users.
+- Built a Python application to identify and clean over 400 terabytes of noncurrent S3 object versions, saving $72,000 a year in cloud storage costs.
+
+## Patents and résumé projects
+
+### Computer Vision System
+
+U.S. Patent Application No. 19/561,107
+
+- Invented a sketch-to-dashboard system combining multimodal LLMs and object detection models.
+
+### AI-powered Portfolio Website
+
+https://badatala.com
+
+- Built an AI agent with low-latency Voice AI, prompt caching and tool calling that answers recruiter questions about my experience, grounded in a knowledge base I curated.
+- Built a LangSmith evaluation harness with rule-based checks and LLM-as-a-judge to reduce hallucinations.
+
+## Projects
+
+### AI-Powered Portfolio Website
+
+Portfolio site with AI chat and streaming voice. Open the résumé, projects, and blog from one desk.
+
+- [Live site](https://badatala.com)
+- [Blog post](https://badatala.com/content/blog/streaming-voice-ai-pipeline.html)
+- [Source code](https://github.com/asbadatala/portfolio-website)
+
+### Living DC
+
+A 3D model of DC with live planes, Metro trains, buses, weather and radar, plus 70+ live data sources layered onto it.
+
+- [Live site](https://dc.badatala.com)
+- [Blog post](https://badatala.com/blog/living-dc-many-public-data-feeds-one-3d-map.html)
+- [Source code](https://github.com/asbadatala/living-dc)
+
+### OSU Campus Simulator
+
+A playable 3D Ohio State campus game. Walk, jetpack, and glide across campus in live Columbus weather, tour real dorm rooms, dance inside bars, and watch OSU beat Michigan in Ohio Stadium.
+
+- [Live site](https://osu.badatala.com)
+
+### How Close
+
+US map: enter an address, see the nearest of 3,415 data center sites from public registry data.
+
+- [Live site](https://howclose.vercel.app)
+- [Blog post](https://badatala.com/blog/how-close-data-center-proximity.html)
+- [Source code](https://github.com/asbadatala/data-center-proximity)
+
+## Skills
+
+- Languages: Python, TypeScript, SQL, Java
+- Gen AI: LLMs, multi-agent frameworks (ReAct, ReWOO), MCP and tool calling, prompt engineering, RAG (vector search, embeddings), Evaluation Frameworks (LangSmith, LLM-as-a-judge)
+- Computer Vision: Object detection and image classification (YOLO, RF-DETR), PyTorch, scikit-learn
+- Voice AI: Speech-to-text, open-source text-to-speech models, low-latency streaming
+- ML Infra & Serving: vLLM, ONNX, AWS SageMaker, streaming inference, GPU utilization & KV cache optimization
+- Cloud & Data: AWS (Lambda, S3, EMR, SNS), Terraform, ClickHouse, Control-M
+
+## Education and certifications
+
+- Ohio State University — Bachelor of Science in Computer Science and Engineering, specialization in Machine Learning
+- AWS Certified Cloud Practitioner

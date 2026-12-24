@@ -28,7 +28,18 @@ def test_vercel_redirects_the_old_projects_page_to_the_grid():
 
 def test_a_post_url_is_the_desk_and_the_function_can_read_the_articles():
     config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
-    assert config["rewrites"][0] == {"source": "/projects/:slug/blog", "destination": "/index.html"}
+    sources = [rewrite["source"] for rewrite in config["rewrites"]]
+    fallback = sources.index("/projects/:slug/blog")
+    assert config["rewrites"][fallback]["destination"] == "/index.html"
+    # Each post has its own copy of the desk, matched before the fallback.
+    portfolio = json.loads((ROOT / "public" / "content" / "portfolio.json").read_text(encoding="utf-8"))
+    for project in portfolio["projects"]:
+        if project["links"].get("blog", "").startswith("/"):
+            slug = project["id"]
+            index = sources.index(f"/projects/{slug}/blog")
+            assert index < fallback
+            assert config["rewrites"][index]["destination"] == f"/desk/{slug}.html"
+            assert (ROOT / "public" / "desk" / f"{slug}.html").exists()
     # api_bundle/ holds public/content, public/blog and the knowledge base (api_bundle/kb).
     assert config["functions"]["api/index.py"]["includeFiles"] == "api_bundle/**"
     assert config.get("buildCommand") == "node scripts/prepare-vercel-api-bundle.mjs"
@@ -50,6 +61,20 @@ def test_local_server_serves_the_desk_at_a_post_url(monkeypatch):
     assert 'id="chat-input"' in how_close.text
     assert living_dc.status_code == 200
     assert 'id="chat-input"' in living_dc.text
+
+
+def test_local_server_serves_the_resume_page(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    from server import app
+
+    async def get():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            return await client.get("/resume")
+
+    response = asyncio.run(get())
+    assert response.status_code == 200
+    assert "JPMorgan Chase" in response.text
 
 
 def test_local_server_redirects_the_old_voice_post(monkeypatch):

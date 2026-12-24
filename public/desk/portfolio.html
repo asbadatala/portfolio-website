@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#E6DCCB" />
+  <meta name="description" content="Real-time speech recognition, LLM inference, and text-to-speech with interruption support and ultra low latency." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Ankit Badatala" />
+  <meta property="og:title" content="How I Built a Streaming Voice AI Pipeline End-to-End" />
+  <meta property="og:description" content="Real-time speech recognition, LLM inference, and text-to-speech with interruption support and ultra low latency." />
+  <meta property="og:url" content="https://badatala.com/content/blog/streaming-voice-ai-pipeline.html" />
+  <meta property="og:image" content="https://badatala.com/og-image.svg" />
+  <meta property="og:image:alt" content="Ankit Badatala, Senior AI Engineer at Strategy — portfolio with an AI chat and voice agent" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="How I Built a Streaming Voice AI Pipeline End-to-End" />
+  <meta name="twitter:description" content="Real-time speech recognition, LLM inference, and text-to-speech with interruption support and ultra low latency." />
+  <meta name="twitter:image" content="https://badatala.com/og-image.svg" />
+  <meta name="twitter:image:alt" content="Ankit Badatala portfolio — cream and brown desk theme" />
+  <link rel="canonical" href="https://badatala.com/content/blog/streaming-voice-ai-pipeline.html" />
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="Résumé and projects as plain text" />
+  <link rel="alternate" type="application/pdf" href="/resume.pdf" title="Résumé PDF" />
+  <title>Portfolio - Ankit Badatala</title>
+  <!-- The static: blocks are written by scripts/build-static.mjs for clients without JavaScript; main.js replaces the ones in the overlays. -->
+  <!-- static:jsonld -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ProfilePage",
+  "url": "https://badatala.com/",
+  "mainEntity": {
+    "@type": "Person",
+    "@id": "https://badatala.com/#person",
+    "name": "Ankit Badatala",
+    "url": "https://badatala.com/",
+    "email": "mailto:ankitbadatala2019@gmail.com",
+    "jobTitle": "Senior AI Engineer",
+    "worksFor": {
+      "@type": "Organization",
+      "name": "Strategy (formerly MicroStrategy)"
+    },
+    "alumniOf": [
+      {
+        "@type": "CollegeOrUniversity",
+        "name": "Ohio State University"
+      }
+    ],
+    "knowsAbout": [
+      "Python",
+      "TypeScript",
+      "SQL",
+      "Java",
+      "LLMs",
+      "multi-agent frameworks (ReAct, ReWOO)",
+      "MCP and tool calling",
+      "prompt engineering",
+      "RAG (vector search, embeddings)",
+      "Evaluation Frameworks (LangSmith, LLM-as-a-judge)",
+      "Object detection and image classification (YOLO, RF-DETR)",
+      "PyTorch",
+      "scikit-learn",
+      "Speech-to-text",
+      "open-source text-to-speech models",
+      "low-latency streaming",
+      "vLLM",
+      "ONNX",
+      "AWS SageMaker",
+      "streaming inference",
+      "GPU utilization & KV cache optimization",
+      "AWS (Lambda, S3, EMR, SNS)",
+      "Terraform",
+      "ClickHouse",
+      "Control-M"
+    ],
+    "sameAs": [
+      "https://www.linkedin.com/in/ankit-badatala/",
+      "https://github.com/asbadatala"
+    ]
+  }
+}
+</script>
+<!-- /static:jsonld -->
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="/css/home.css" />
+  <link rel="preload" as="image" imagesrcset="/objects/desk/desk-2156.webp 2156w, /objects/desk/desk-4312.webp 4312w" imagesizes="135vw" media="(min-width: 1024px)" fetchpriority="high" />
+  <link rel="preload" as="image" href="/objects/desk/desk-mobile.webp" media="(max-width: 1023.98px)" fetchpriority="high" />
+  <link rel="modulepreload" href="/js/main.js" />
+  <link rel="preload" href="/content/portfolio.json" as="fetch" crossorigin />
+</head>
+<body>
+  <h1 class="sr-only">Ankit Badatala, senior AI engineer</h1>
+
+  <main class="desk" id="desk" aria-label="Ankit's desk" data-overlay="none">
+    <div class="desk-scene">
+      <picture>
+        <source srcset="/objects/desk/desk-mobile.webp" media="(max-width: 1023.98px)" />
+        <img src="/objects/desk/desk-2156.webp" srcset="/objects/desk/desk-2156.webp 2156w, /objects/desk/desk-4312.webp 4312w" sizes="135vw" alt="" decoding="async" fetchpriority="high" />
+      </picture>
+      <video class="desk-loop" id="desk-loop" data-src="/objects/desk/typing.mp4" data-src-mobile="/objects/desk/typing-mobile.mp4" muted loop playsinline disablepictureinpicture preload="auto" tabindex="-1" aria-hidden="true"></video>
+    </div>
+    <p class="desk-name" aria-hidden="true">Ankit</p>
+    <p class="desk-role">Senior AI Engineer</p>
+    <div class="desk-veil" aria-hidden="true"></div>
+
+    <nav class="desk-nav" id="desk-nav" aria-label="Quick links">
+      <button class="desk-nav-icon desk-nav-home" type="button" data-nav-action="close_overlay" aria-label="Ankit: home" title="Back to the desk">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9" />
+        </svg>
+        <span class="desk-nav-label">Ankit</span>
+      </button>
+      <span class="desk-nav-rule" aria-hidden="true"></span>
+      <button class="desk-nav-text" type="button" data-nav-action="open_document" data-nav-arg="resume">Résumé</button>
+      <button class="desk-nav-text" type="button" data-nav-action="show_projects" data-nav-arg="grid">Projects</button>
+      <span class="desk-nav-rule" aria-hidden="true"></span>
+      <a class="desk-nav-icon" href="https://github.com/asbadatala" target="_blank" rel="noopener" data-target="github" aria-label="GitHub ↗ (opens in a new tab)" title="GitHub">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4" />
+          <path d="M9 18c-4.51 2-5-2-7-2" />
+        </svg>
+        <span class="desk-nav-label">GitHub</span>
+      </a>
+      <a class="desk-nav-icon" href="https://www.linkedin.com/in/ankit-badatala/" target="_blank" rel="noopener" data-target="linkedin" aria-label="LinkedIn ↗ (opens in a new tab)" title="LinkedIn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+          <path d="M2 9h4v12H2z" />
+          <circle cx="4" cy="4" r="2" />
+        </svg>
+        <span class="desk-nav-label">LinkedIn</span>
+      </a>
+      <a class="desk-nav-icon" href="https://open.spotify.com/playlist/37i9dQZF1EId7X707AWDvX" target="_blank" rel="noopener" data-target="spotify" aria-label="Spotify ↗ (opens in a new tab)" title="Spotify">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M7.5 9.5c3-.9 6.3-.6 9 .9M8 12.6c2.5-.7 5.1-.4 7.3.8M8.6 15.5c1.9-.5 3.8-.3 5.4.6" />
+        </svg>
+        <span class="desk-nav-label">Spotify</span>
+      </a>
+    </nav>
+
+    <div class="overlay resume-overlay" id="resume-overlay" role="dialog" aria-labelledby="resume-name" inert>
+      <article class="resume-sheet" tabindex="-1">
+        <header class="resume-head">
+          <div class="resume-head-top">
+            <h2 class="resume-name" id="resume-name">Ankit Badatala</h2>
+            <button class="sheet-btn resume-download" type="button" data-action="download">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+              </svg>
+              Download PDF
+            </button>
+          </div>
+          <p class="resume-title">Senior AI Engineer · Strategy</p>
+          <p class="resume-links"><!-- static:contact -->
+<a href="mailto:ankitbadatala2019@gmail.com">ankitbadatala2019@gmail.com</a> · <a href="https://www.linkedin.com/in/ankit-badatala/">linkedin.com/in/ankit-badatala</a> · <a href="https://github.com/asbadatala">github.com/asbadatala</a> · <a href="/resume.pdf">Résumé PDF</a> · <a href="/resume">Résumé page</a> · <a href="/blogs.html">Blog</a>
+<!-- /static:contact --></p>
+        </header>
+        <div class="resume-body"><!-- static:resume -->
+<p><a href="/resume">Résumé page</a></p>
+<!-- /static:resume --></div>
+      </article>
+    </div>
+
+    <div class="overlay projects-overlay" id="projects-overlay" role="dialog" aria-labelledby="projects-title" inert>
+      <section class="projects-board" tabindex="-1">
+        <h2 class="sr-only" id="projects-title">Projects</h2>
+        <ul class="projects-grid"></ul>
+      </section>
+    </div>
+
+    <div class="overlay reader-overlay" id="reader-overlay" inert>
+      <div class="reader-frame">
+        <article class="reader-sheet">
+          <div class="reader-scroll">
+            <p class="reader-meta"></p>
+            <h1 class="reader-title" tabindex="-1"></h1>
+            <p class="reader-intro"></p>
+            <div class="reader-body"><!-- static:post -->
+<h2>How I Built a Streaming Voice AI Pipeline End-to-End</h2>
+<p>Real-time speech recognition, LLM inference, and text-to-speech with interruption support and ultra low latency.</p>
+<h2>What I Was Building</h2>
+      <p>I wanted to add a voice interface to my portfolio site as a useful way for recruiters or collaborators to ask questions about my work without reading walls of text.</p>
+      
+      <p>The user experience goals were specific:</p>
+      <ul>
+        <li><strong>Natural conversation flow</strong>—no "press to talk" buttons, no awkward silences while waiting for responses</li>
+        <li><strong>Interruption support</strong>—the user should be able to ask a new question mid-response</li>
+        <li><strong>Low perceived latency</strong>—audio should start playing within ~1 second of the user finishing their question</li>
+      </ul>
+
+      <p>The constraint that shaped everything: <strong>my site runs on Vercel serverless functions</strong>, which don't support WebSockets. This ruled out the obvious architecture of routing all audio through my server.</p>
+
+      <h2>Architecture Overview</h2>
+      <p>Here's what I ended up with:</p>
+
+      <pre><code>┌──────────────────────────────────────────────────────────────┐
+│                          BROWSER                             │
+│                                                              │
+│  ┌─────────────┐   ┌─────────────┐   ┌─────────────┐         │
+│  │ Mic Capture │──▶│ STT WS      │──▶│ Transcript  │         │
+│  │             │   │ (Deepgram)  │   │             │         │
+│  └─────────────┘   └─────────────┘   └──────┬──────┘         │
+│                                             │                │
+│                                             ▼                │
+│  ┌─────────────┐   ┌─────────────┐   ┌─────────────┐         │
+│  │ Speaker     │◀──│ TTS WS      │◀──│ LLM Call    │◀────────│
+│  │ Playback    │   │ (Deepgram)  │   │ (Vercel)    │         │
+│  └─────────────┘   └─────────────┘   └─────────────┘         │
+└──────────────────────────────────────────────────────────────┘</code></pre>
+
+      <p>The key insight: <strong>the browser is the orchestrator</strong>. It connects directly to Deepgram's WebSocket APIs for both speech-to-text (Flux) and text-to-speech (Aura). Vercel only handles two short-lived HTTP requests:</p>
+      <ol>
+        <li><strong>Token endpoint</strong>—mints a short-lived Deepgram API key (60s TTL) so the real key never touches the browser</li>
+        <li><strong>LLM endpoint</strong>—receives the transcript, streams back response text grounded in my knowledge base (originally retrieved from a vector database; see the December update below)</li>
+      </ol>
+
+      <p>This sidesteps the "Vercel can't do WebSockets" problem entirely. The client maintains the real-time connections; the server just does quick request-response work. It also means my infrastructure costs stay near zero. Vercel handles the scaling, and I'm only paying for API calls.</p>
+
+      <h2>Streaming Design Choices</h2>
+
+      <h3>WebSockets vs SSE</h3>
+      <p>For the audio streams (STT and TTS), WebSockets were the only real option. You need bidirectional, binary-capable connections for real-time audio. SSE is text-only and unidirectional—fine for streaming LLM tokens, not for 16kHz PCM audio frames.</p>
+
+      <p>For the LLM call, I use a standard HTTP POST that returns a streaming response. The browser reads it chunk by chunk and pipes each text fragment to the TTS WebSocket. This works fine because text tokens are small and infrequent compared to audio frames.</p>
+
+      <h3>Audio Format and Frame Cadence</h3>
+      <p>I settled on <strong>linear16 PCM at 16kHz</strong> for both STT input and TTS output. It's the format Deepgram works with natively, and it avoids transcoding overhead.</p>
+
+      <p>On the capture side, the browser's <code>MediaRecorder</code> API doesn't give you raw PCM, so I use a <code>ScriptProcessorNode</code>. I pull 4096-sample buffers (~256ms at 16kHz), convert float32 to int16, and send them over the WebSocket.</p>
+
+      <p>Frame size is a latency-vs-overhead tradeoff. Smaller frames get audio to the STT engine faster but generate more WebSocket messages. Larger frames are more efficient but add buffering delay. I landed on 4096 samples (~256ms at 16kHz). This is small enough that the user doesn't notice capture lag, large enough that the WebSocket isn't drowning in tiny packets.</p>
+
+      <h3>Backpressure and Buffering</h3>
+      <p>The TTS stream is where buffering gets interesting. Deepgram generates audio faster than real-time playback, so chunks pile up on the client. The naive approach—playing each chunk as it arrives—produces audible gaps between segments. <code>setTimeout</code> and <code>setInterval</code> are too jittery for audio timing.</p>
+
+      <p>The solution was to lean on the Web Audio API's built-in scheduling. Each <code>AudioBufferSourceNode</code> accepts a precise <code>start(when)</code> timestamp on the audio clock. I track a running <code>nextPlayTime</code> and schedule each incoming chunk to begin exactly where the previous one ends. The browser's audio subsystem handles the rest—no gaps, no overlaps, and no reliance on JavaScript's event loop timing.</p>
+
+      <p>This also gave me an easy interruption hook: since every scheduled source is tracked, cancelling playback is just a loop of <code>.stop()</code> calls on the active sources.</p>
+
+      <h2>Latency Budget</h2>
+      <p>Here's roughly where the time goes for a typical exchange:</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Stage</th>
+            <th style="text-align: right;">Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>User finishes speaking → Deepgram detects end-of-turn</td>
+            <td style="text-align: right;">200-400ms</td>
+          </tr>
+          <tr>
+            <td>Final transcript arrives at browser</td>
+            <td style="text-align: right;">50-100ms</td>
+          </tr>
+          <tr>
+            <td>HTTP request to Vercel LLM endpoint</td>
+            <td style="text-align: right;">100-200ms</td>
+          </tr>
+          <tr>
+            <td>LLM generates first tokens</td>
+            <td style="text-align: right;">300-500ms</td>
+          </tr>
+          <tr>
+            <td>TTS WebSocket connection + first audio chunk</td>
+            <td style="text-align: right;">200-300ms</td>
+          </tr>
+          <tr>
+            <td><strong>Total: user stops talking → audio starts</strong></td>
+            <td style="text-align: right;"><strong>~1-1.5s</strong></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>This is perceptibly fast enough to feel like a conversation rather than a query-response system. The streaming helps a lot because you hear the first word before the LLM has finished generating the full response.</p>
+
+      <h2>Interruptions and Barge-In</h2>
+      <p>This was the trickiest part to get right. The goal: if the user starts talking while the AI is still speaking, immediately stop the AI and listen to the user.</p>
+
+      <h3>Detection</h3>
+      <p>Deepgram Flux sends a <code>StartOfTurn</code> event when it detects the user has begun speaking. I listen for this event even while TTS audio is playing.</p>
+
+      <h3>Cancellation Semantics</h3>
+      <p>When an interruption is detected, I cancel everything in flight:</p>
+      <ol>
+        <li><strong>Stop all scheduled audio</strong>—call <code>.stop()</code> on every queued <code>AudioBufferSourceNode</code></li>
+        <li><strong>Close the TTS WebSocket</strong>—no point receiving more audio we won't play</li>
+        <li><strong>Abort the LLM fetch</strong>—use an <code>AbortController</code> to cancel the in-flight HTTP request</li>
+        <li><strong>Clear the audio queue</strong>—discard any buffered chunks</li>
+        <li><strong>Update UI state</strong>—switch waveform from "speaking" to "listening"</li>
+      </ol>
+
+      <p>All of this happens synchronously in the <code>StartOfTurn</code> handler. The latency from "user starts talking" to "AI shuts up" is typically under 100ms.</p>
+
+      <h3>Avoiding "Talking Over the User"</h3>
+      <p>The other failure mode is the AI starting to respond while the user is still mid-sentence. Deepgram Flux handles this with turn detection. It doesn't fire <code>EndOfTurn</code> until there's a natural pause.</p>
+
+      <p>I also added a flag (<code>isProcessingResponse</code>) that prevents new LLM calls from starting if one is already in flight. This avoids race conditions where a partial transcript triggers a response that gets interrupted by the final transcript.</p>
+
+      <h2>Token Security and Lifecycle</h2>
+      <p>Letting the browser connect directly to Deepgram means the browser needs an API key. Shipping the real key to the client is obviously a non-starter.</p>
+
+      <p>The solution: <strong>server-minted ephemeral keys</strong>. When the user starts a call, the client hits a token endpoint on my server, which calls Deepgram's key creation API and returns a temporary key scoped to <code>usage:write</code> with a 60-second TTL. The real key never leaves the server. If someone intercepts the ephemeral key, it's useless in under a minute and it can't read data or manage the account.</p>
+
+      <p>The problem I didn't anticipate: <strong>60 seconds is shorter than a conversation</strong>. The STT WebSocket stays alive because it was authenticated on connect, but TTS connections are opened per response. If the user asks a second question after the token expires, the new TTS connection silently fails. Deepgram just rejects the handshake with no useful error message. From the user's perspective, the AI just stops talking.</p>
+
+      <p>I solved this with <strong>client-side token rotation</strong>. A timer fires at the 50-second mark, about 10 seconds before expiry, and fetches a fresh token in the background. The new token is swapped into the variable that TTS connections read from. Existing connections are unaffected (they already authenticated), and the next TTS connection picks up the fresh key automatically. The rotation repeats for the lifetime of the call.</p>
+
+      <p>The tradeoff that shaped the TTL choice: shorter tokens are more secure but require more frequent rotation, which burns through the rate limit on the token endpoint (5 mints/minute). At 60 seconds with a 50-second refresh, I'm at ~1.2 requests/minute—well under the limit with headroom for retries.</p>
+
+      <h2>What Broke Under Load</h2>
+      <h3>Deepgram Rate Limits (429 Errors)</h3>
+      <p>The biggest issue. Deepgram has concurrency limits on TTS WebSocket connections. Even with a single user, rapid-fire questions could exhaust the quota if previous connections weren't properly closed.</p>
+
+      <p><strong>Fix:</strong> Explicit connection lifecycle management. I track active connections, enforce a minimum interval between new connections (2 seconds), and always call <code>close(1000)</code> with a clean status code before opening a new one. I also added retry logic with exponential backoff (1s, 2s, 4s, 8s) for transient failures.</p>
+
+      <h3>Audio Artifacts on Interruption</h3>
+      <p>Early versions would sometimes play a fraction of a syllable after interruption. The issue was that <code>AudioBufferSourceNode.stop()</code> doesn't take effect until the next audio processing quantum (~3ms).</p>
+
+      <p><strong>Fix:</strong> Call <code>stop()</code> with an explicit time slightly in the future (<code>audioContext.currentTime + 0.01</code>), which ensures the stop is processed cleanly.</p>
+
+      <h3>Memory Leaks in Long Sessions</h3>
+      <p>The audio queue could grow unbounded if chunks arrived faster than they were played. Not a problem for short interactions, but noticeable in 10+ minute sessions.</p>
+
+      <p><strong>Fix:</strong> Prune the queue when chunks complete playback. Each <code>AudioBufferSourceNode</code> has an <code>onended</code> callback which is used to remove the chunk from tracking.</p>
+
+      <h2>Update (December 2026): Dropping Retrieval, Adding Evals</h2>
+      <p>The LLM endpoint originally used RAG: embed the question, pull the four closest chunks from Upstash Vector, and put them in the prompt. It worked, but two things kept biting me. Retrieval sometimes missed the section that had the answer, and every edit to my knowledge base meant re-indexing, which left old chunks behind.</p>
+
+      <p>The fix started with measuring. I wrote an <strong>eval set</strong>: 23 golden questions with the facts each answer must contain or must not contain, the tool call it should make ("Open up his LinkedIn" must call <code>open_link("linkedin")</code>), and a rubric for the open-ended ones. A small runner sends each question through the real agent and scores it with string checks plus an <strong>LLM judge</strong>, and records every run as an experiment in <strong>LangSmith</strong> so I can compare versions side by side.</p>
+
+      <p>The baseline showed the problem plainly: asked where I interned, the RAG version said it didn't know, in every run, because the internship section never ranked in the top four.</p>
+
+      <p>My whole knowledge base is about 9,300 tokens. That is small enough to just send all of it, every time. So the endpoint no longer retrieves anything: the prompt carries every document, the site content, and whatever the visitor has open (the full résumé or blog post).</p>
+
+      <p>Sending 11,000 tokens per message sounds expensive, which is where <strong>prompt caching</strong> comes in. OpenAI reuses the work for any prefix it has seen recently, so I reordered the prompt: rules, site content, knowledge base and tool rules first, identical for every visitor; what's on screen and the chat history last. The second request reported 11,353 of its tokens read from the cache. Anything that changes per request has to stay below that line, or the cache stops matching.</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Golden set, 3 runs per question</th>
+            <th style="text-align: right;">RAG</th>
+            <th style="text-align: right;">Whole knowledge base</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Runs passing every check</td>
+            <td style="text-align: right;">65 / 69</td>
+            <td style="text-align: right;">69 / 69</td>
+          </tr>
+          <tr>
+            <td>Median time to first token (text)</td>
+            <td style="text-align: right;">1,234ms</td>
+            <td style="text-align: right;">833ms</td>
+          </tr>
+          <tr>
+            <td>Median time to first token (voice)</td>
+            <td style="text-align: right;">1,125ms</td>
+            <td style="text-align: right;">781ms</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>It was faster too: the embedding call and vector query that ran before every answer took a median of about 520ms on their own, and now they're gone. RAG is still the right tool once a knowledge base outgrows the prompt. Mine hasn't, and the evals made that a measured decision rather than a guess.</p>
+
+      <h2>What I'd Improve Next</h2>
+      <p>The current implementation works, but there's room to grow:</p>
+
+      <ul>
+        <li><strong>AudioWorklet migration</strong>—<code>ScriptProcessorNode</code> runs on the main thread and can cause audio glitches during heavy JS execution. AudioWorklet runs in a separate thread.</li>
+        <li><strong>Opus encoding</strong>—sending raw PCM over WebSocket is bandwidth-inefficient. Opus would cut bandwidth by ~10x with minimal latency cost.</li>
+        <li><strong>Voice activity detection on the client</strong>—right now I send all audio to Deepgram, even silence. Client-side VAD could reduce costs and server load.</li>
+        <li><strong>Speculative TTS</strong>—start generating audio for the first few tokens before the full LLM response is ready. This could shave another 200-300ms off perceived latency.</li>
+        <li><strong>Graceful degradation</strong>—if Deepgram goes down mid-call, the system should fall back to text chat rather than failing silently</li>
+      </ul>
+<!-- /static:post --></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <aside class="panel" id="panel" aria-label="Chat with Ankit's AI agent" data-sheet="collapsed" data-mode="text">
+    <button class="sheet-grip" id="sheet-grip" type="button" aria-controls="panel" aria-expanded="false" aria-label="Expand chat"></button>
+
+    <div class="messages" id="chat-messages">
+      <div class="bubble bubble-agent">
+        Hi! I’m Ankit’s AI agent. Ankit is a Senior AI Engineer, and he built me to answer questions about his portfolio or résumé.
+      </div>
+      <div class="bubble bubble-agent">
+        I can control the site too. Try saying “Show his résumé and summarize it” or “Open Living DC’s GitHub repo.”
+      </div>
+      <div class="bubble bubble-agent">
+        Want to talk instead? Press the green button.
+      </div>
+    </div>
+
+    <section class="try-asking" id="try-asking" aria-labelledby="try-asking-label">
+      <h2 class="sr-only" id="try-asking-label">Try asking</h2>
+      <ul class="suggestions" id="suggestions"></ul>
+    </section>
+
+    <div class="sr-only" id="chat-live" aria-live="polite"></div>
+
+    <div class="composer" id="composer">
+      <div class="slash-menu" id="slash-menu" hidden>
+        <div class="slash-list" id="slash-list" role="listbox" aria-label="Commands"></div>
+        <p class="slash-empty" id="slash-empty" role="status" hidden>No command matches. Enter sends it as a message.</p>
+        <p class="slash-hint" id="slash-hint">
+          <span aria-hidden="true">↑↓ move</span>
+          <span aria-hidden="true">↵ open</span>
+          <span aria-hidden="true">esc close</span>
+          <span class="sr-only">Up and down arrows move, Enter runs the command, Escape closes the list.</span>
+        </p>
+      </div>
+
+      <div class="notice" id="notice" role="status" hidden>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 8v4M12 16h.01" />
+        </svg>
+        <span class="notice-text"></span>
+      </div>
+
+      <form class="chat-form" id="chat-form">
+        <label class="sr-only" for="chat-input">Message Ankit's AI agent</label>
+        <input class="chat-input" id="chat-input" type="text" placeholder="Ask anything, or type / for commands" maxlength="1000" autocomplete="off" required />
+        <button class="send-btn" id="chat-send-btn" type="submit" aria-label="Send">
+          <svg class="send-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+          </svg>
+          <svg class="stop-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="display: none" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+          </svg>
+        </button>
+        <!-- An empty box offers voice; typing swaps this for Send (home.css). -->
+        <button class="voice-btn has-tip" id="talk-btn" type="button" aria-label="Use voice mode">
+          <svg width="20" height="18" viewBox="0 0 20 18" fill="currentColor" aria-hidden="true"><rect x="0" y="6" width="2.6" height="6" rx="1.3" /><rect x="5.8" y="1" width="2.6" height="16" rx="1.3" /><rect x="11.6" y="3.5" width="2.6" height="11" rx="1.3" /><rect x="17.4" y="6.5" width="2.6" height="5" rx="1.3" /></svg>
+          <span class="tip" aria-hidden="true">Use voice mode</span>
+          <span class="rate-limit-badge" id="rate-limit-badge" hidden>!</span>
+        </button>
+      </form>
+
+      <div class="say-block" id="say-block">
+        <div class="say-head">
+          <h2 class="say-label" id="say-label">Try saying</h2>
+          <button class="all-commands" id="all-commands" type="button" aria-expanded="false" aria-controls="slash-list">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M9 6h11M9 12h11M9 18h11" />
+              <circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none" />
+              <circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none" />
+              <circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none" />
+            </svg>
+            All commands
+          </button>
+        </div>
+        <ul class="say-chips" id="say-chips" aria-labelledby="say-label"></ul>
+      </div>
+
+      <div class="call-bar" id="call-bar">
+        <div class="voice-waveform waveform-bars" id="voice-waveform" aria-hidden="true">
+          <span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span>
+        </div>
+        <p class="call-label"><span id="call-label">Connecting</span> <span class="call-time" id="voice-status"></span></p>
+        <button class="mute-btn has-tip" id="mute-btn" type="button" aria-label="Mute microphone" aria-pressed="false">
+          <svg class="mic-on-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2.5" width="6" height="12" rx="3" />
+            <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+          </svg>
+          <svg class="mic-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display: none" aria-hidden="true">
+            <path d="M3 3l18 18M9 9v2.5a3 3 0 0 0 5.1 2.1M15 9.3V5.5a3 3 0 0 0-5.9-.8" />
+            <path d="M17 16.9A6.5 6.5 0 0 1 5.5 11m13 0c0 .8-.1 1.5-.4 2.2M12 17.5V21" />
+          </svg>
+          <span class="tip mute-label" aria-hidden="true"></span>
+        </button>
+        <button class="end-call-btn" id="end-call-btn" type="button" aria-label="Cancel call">Cancel</button>
+      </div>
+
+      <p class="panel-footer">
+        <span class="footer-text">AI can make mistakes. Check the résumé for details.</span>
+      </p>
+    </div>
+  </aside>
+
+  <div class="video-lightbox" id="video-lightbox" role="dialog" aria-modal="true" inert>
+    <div class="video-lightbox-panel">
+      <div class="video-lightbox-row">
+        <div class="video-lightbox-frame">
+          <video class="video-lightbox-video" controls playsinline muted preload="none"></video>
+          <iframe class="video-lightbox-embed" title="Embedded post" allowfullscreen hidden></iframe>
+        </div>
+        <button class="video-lightbox-close" type="button" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Markdown rendering for agent replies; DOMPurify sanitizes it before it reaches innerHTML -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js" integrity="sha384-NNQgBjjuhtXzPmmy4gurS5X7P4uTt1DThyevz4Ua0IVK5+kazYQI1W27JHjbbxQz" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous"></script>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
