@@ -221,18 +221,15 @@
           <tr><td>Runs passing every check</td><td>65 of 69</td><td><strong>69 of 69</strong></td></tr>
           <tr><td>Median time to first token, text</td><td>1,234ms</td><td><strong>833ms</strong></td></tr>
           <tr><td>Median time to first token, voice</td><td>1,125ms</td><td><strong>781ms</strong></td></tr>
-          <tr><td>Knowledge tokens per answer</td><td>about 950 (4 chunks)</td><td>about 11,500 (all of it)</td></tr>
-          <tr><td>Price per 1M input tokens</td><td>$2.00</td><td>$0.20 cached<a href="#prompt-caching">*</a></td></tr>
-          <tr><td>Knowledge cost per answer (estimate)</td><td>about $0.002</td><td>about $0.002</td></tr>
+          <tr><td>Knowledge cost per answer</td><td>≈ $0.002</td><td>≈ $0.002</td></tr>
         </tbody>
       </table>
-      <p><a href="#prompt-caching">* With prompt caching.</a> At full price it would be about $0.023.</p>
 
       <p>I chose the full prompt because it's <strong>more accurate, faster, and has fewer parts to break</strong>: no index to rebuild, and no stale chunks after an edit.</p>
 
       <p><strong>When I'd go back:</strong> the cost of a full prompt grows with the knowledge base, and the cost of four chunks doesn't. At five times the size I'd be paying about $0.01 per answer instead of $0.002, plus a larger charge whenever the cache is cold. I'd run the comparison again well before that.</p>
 
-      <h3 id="prompt-caching">The caching bug that cost six times too much</h3>
+      <h3>The caching bug that cost six times too much</h3>
       <p>That math depends on the cache working, and for a while it didn't. I had put the shared text first and the per-visitor text last, seen one cache hit in a test, and moved on. But the model I use only reuses a prompt up to a boundary at the <em>end of a message</em>, and I was sending both parts as one message. In a test of 12 different questions, not one reply after the first hit the cache.</p>
 
       <p>Nothing failed. Answers were correct and just as fast. I only found it when I priced a whole call for the comparison below. Splitting the prompt into two messages, and marking the end of the first, took the cost of a reply from <strong>$0.040 to about $0.007</strong>. Every reply now logs its cached tokens, because a cost bug doesn't show up as an error.</p>
