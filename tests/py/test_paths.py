@@ -35,7 +35,6 @@ def test_bundle_layout_matches_shipped_content(tmp_path, monkeypatch):
     src = ROOT / "public"
     dest_root = tmp_path / "api_bundle" / "public"
     shutil.copytree(src / "content", dest_root / "content")
-    shutil.copytree(src / "blog", dest_root / "blog")
 
     services.content.get_portfolio.cache_clear()
     monkeypatch.setattr(services.paths, "ROOT", tmp_path)

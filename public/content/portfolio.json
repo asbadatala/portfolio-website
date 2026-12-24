@@ -136,7 +136,7 @@
       },
       "links": {
         "visit": "https://badatala.com",
-        "blog": "/content/blog/streaming-voice-ai-pipeline.html",
+        "blog": "/content/posts/portfolio.html",
         "code": "https://github.com/asbadatala/portfolio-website"
       }
     },
@@ -167,7 +167,7 @@
       ],
       "links": {
         "visit": "https://dc.badatala.com",
-        "blog": "/blog/living-dc-many-public-data-feeds-one-3d-map.html",
+        "blog": "/content/posts/living-dc.html",
         "code": "https://github.com/asbadatala/living-dc"
       }
     },
@@ -206,7 +206,7 @@
       },
       "links": {
         "visit": "https://howclose.vercel.app",
-        "blog": "/blog/how-close-data-center-proximity.html",
+        "blog": "/content/posts/how-close.html",
         "code": "https://github.com/asbadatala/data-center-proximity"
       }
     }

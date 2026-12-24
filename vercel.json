@@ -21,8 +21,15 @@
   "redirects": [
     { "source": "/objects/Ankit_Badatala_Resume_Dec_7.pdf", "destination": "/resume.pdf", "permanent": true },
     { "source": "/projects.html", "destination": "/?view=projects", "permanent": true },
+    { "source": "/blogs.html", "destination": "/?view=projects", "permanent": true },
+    { "source": "/resume", "destination": "/?view=resume", "permanent": true },
+    { "source": "/resume/", "destination": "/?view=resume", "permanent": true },
+    { "source": "/content/blog/streaming-voice-ai-pipeline.html", "destination": "/projects/portfolio/blog", "permanent": true },
     { "source": "/blog/streaming-voice-ai-pipeline", "destination": "/projects/portfolio/blog", "permanent": true },
-    { "source": "/blog/streaming-voice-ai-pipeline.html", "destination": "/projects/portfolio/blog", "permanent": true }
+    { "source": "/blog/streaming-voice-ai-pipeline.html", "destination": "/projects/portfolio/blog", "permanent": true },
+    { "source": "/blog/living-dc-many-public-data-feeds-one-3d-map.html", "destination": "/projects/living-dc/blog", "permanent": true },
+    { "source": "/blog/how-close-data-center-proximity.html", "destination": "/projects/how-close/blog", "permanent": true },
+    { "source": "/blog/productivity-tools-2026.html", "destination": "/?view=projects", "permanent": true }
   ],
   "rewrites": [
     { "source": "/projects/portfolio/blog", "destination": "/desk/portfolio.html" },

@@ -10,7 +10,7 @@ test('HTML and CSS relative paths are files; JS prose is not', () => {
     assert.equal(isLocal('img/a.png', ext), true, ext);
     assert.equal(isLocal('../x.html', ext), true, ext);
     assert.equal(isLocal('./a.css', ext), true, ext);
-    assert.equal(isLocal('/styles.css', ext), true, ext);
+    assert.equal(isLocal('/css/home.css', ext), true, ext);
     assert.equal(isLocal('https://example.com/a.png', ext), false, ext);
     assert.equal(isLocal('//cdn.example/a.png', ext), false, ext);
     assert.equal(isLocal('#top', ext), false, ext);

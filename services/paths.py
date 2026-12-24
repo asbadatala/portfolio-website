@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def public_root() -> Path:
     """
-    Where the API reads public/content and public/blog.
+    Where the API reads public/content.
 
     Vercel serves public/ from the CDN but does not ship it inside the Python
     function unless copied elsewhere. prepare-vercel-api-bundle.mjs writes

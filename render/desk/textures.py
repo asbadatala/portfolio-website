@@ -153,7 +153,7 @@ def soften(img):
 
 def marble():
     """The site's own marble floor, with softened veins, and the sparkle near its bottom-right corner filled from the plain stone around it."""
-    img = Image.open(ROOT / 'public' / 'objects' / 'marble-floor.png').convert('RGB')
+    img = Image.open(ROOT / 'render' / 'desk' / 'marble-floor.png').convert('RGB')
     x0, y0, x1, y1 = box = (4176, 3024, 4736, 3584)
     patch = np.asarray(img.crop(box)).astype(float)
     yy, xx = np.mgrid[0:y1 - y0, 0:x1 - x0]

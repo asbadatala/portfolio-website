@@ -34,7 +34,7 @@ Card copy: US map: enter an address, see the nearest of 3,415 data center sites 
 
 **Notable decisions:** No database—the git-backed JSON is the dataset; registry changes monthly, addresses change every request; withheld commercial coordinates are guarded in tests; MapLibre on community tiles avoids map API billing.
 
-**Links:** Live https://howclose.vercel.app · Code https://github.com/asbadatala/data-center-proximity · Portfolio blog `/blog/how-close-data-center-proximity.html`
+**Links:** Live https://howclose.vercel.app · Code https://github.com/asbadatala/data-center-proximity · Portfolio blog `/projects/how-close/blog`
 
 ## Living DC (dc.badatala.com)
 

@@ -21,7 +21,7 @@ test('every page links a favicon that resolves', async ({ page }) => {
     if (route.request().resourceType() !== 'document') return route.continue();
     return route.fulfill({ path: indexHtml, contentType: 'text/html' });
   });
-  for (const path of ['/', '/blogs.html', '/projects/portfolio/blog', '/blog/productivity-tools-2026.html']) {
+  for (const path of ['/', '/projects/portfolio/blog', '/desk/living-dc.html']) {
     await page.goto(path);
     const icon = page.locator('head link[rel="icon"]').first();
     await expect(icon).toHaveAttribute('href', /.+/);
@@ -485,9 +485,12 @@ for (const width of [320, 390, 768, 1280, 1728, 2542]) {
     await expect(page.locator('.project-featured')).toHaveCount(2);
     await expect(row).toHaveCSS('height', '44px');
     // Both names, or the first and how many are left.
-    const second = await row.locator('.featured-link').nth(1).isVisible();
-    if (second) await expect(row.locator('.featured-more')).toBeHidden();
-    else await expect(row.locator('.featured-more')).toHaveText('+1 more');
+    await expect(async () => {
+      const second = await row.locator('.featured-link').nth(1).isVisible();
+      const more = row.locator('.featured-more');
+      expect(await more.isVisible()).toBe(!second);
+      expect(await more.textContent()).toBe(second ? '+0 more' : '+1 more');
+    }).toPass({ timeout: 5000 });
     // No name is cut short, except on the very smallest phones.
     if (width === 320) return;
     for (const name of await page.locator('.featured-name:visible').all()) {

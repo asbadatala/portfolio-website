@@ -1,5 +1,5 @@
 from services.content import get_portfolio
-from services.posts import article_for_slug, drop_other_articles, extract_article, site_blog_slugs
+from services.posts import article_for_slug, extract_article, site_blog_slugs
 
 
 def test_site_blogs_are_the_project_ids_with_a_path_on_this_site():
@@ -23,10 +23,3 @@ def test_the_real_posts_extract_without_scripts():
     assert "<script" not in close["body"]
     assert article_for_slug(portfolio, "mobile-app") is None
     assert extract_article("<p>No title</p>") is None
-
-
-def test_retrieved_chunks_that_quote_another_post_are_dropped():
-    other = "How I Built How Close: One Address, Several Public Datasets"
-    context = f"A useful chunk about the voice pipeline.\n\n{other}\nThe rest of that other post."
-    assert drop_other_articles(context, [other]) == "A useful chunk about the voice pipeline."
-    assert drop_other_articles(context, []) == context

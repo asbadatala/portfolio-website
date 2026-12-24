@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 import { buildStatic, escapeHtml, isoMonth, splitSkills } from '../../scripts/build-static.mjs';
 
@@ -15,9 +15,9 @@ test('the committed static pages match portfolio.json (npm run build:static)', (
   }
 });
 
-test('the homepage, /resume and llms.txt carry the résumé and projects without JavaScript', () => {
+test('the homepage and llms.txt carry the résumé and projects without JavaScript', () => {
   const { resume } = portfolio.documents;
-  for (const path of ['index.html', 'resume/index.html', 'llms.txt']) {
+  for (const path of ['index.html', 'llms.txt']) {
     const text = read(path);
     const has = (/** @type {string} */ s) =>
       assert.ok(text.includes(path.endsWith('.html') ? escapeHtml(s) : s), `${path}: ${s}`);
@@ -33,37 +33,27 @@ test('the homepage, /resume and llms.txt carry the résumé and projects without
 });
 
 test('the structured data parses and names the current job', () => {
-  for (const path of ['index.html', 'resume/index.html']) {
-    const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(read(path))?.[1];
-    const person = JSON.parse(json ?? '').mainEntity;
-    assert.equal(person.name, portfolio.profile.name);
-    assert.equal(person.jobTitle, portfolio.documents.resume.experience[0].role);
-  }
+  const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(read('index.html'))?.[1];
+  const person = JSON.parse(json ?? '').mainEntity;
+  assert.equal(person.name, portfolio.profile.name);
+  assert.equal(person.jobTitle, portfolio.documents.resume.experience[0].role);
 });
 
-test('a desk post page names its article as canonical, and the sitemap lists the article', () => {
+test('a post page names itself as canonical, has its own metadata, and is in the sitemap', () => {
   const sitemap = read('sitemap.xml');
   for (const project of portfolio.projects) {
-    const blog = project.links.blog;
-    if (!blog?.startsWith('/')) continue;
-    assert.ok(read(`desk/${project.id}.html`).includes(`<link rel="canonical" href="${site}${blog}" />`), project.id);
-    assert.ok(sitemap.includes(`<loc>${site}${blog}</loc>`), blog);
+    if (!project.links.blog?.startsWith('/')) continue;
+    const url = `${site}/projects/${project.id}/blog`;
+    const html = read(`desk/${project.id}.html`);
+    assert.ok(html.includes(`<link rel="canonical" href="${url}" />`), url);
+    const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
+    const post = JSON.parse(json ?? '');
+    assert.equal(post['@type'], 'BlogPosting');
+    assert.equal(post.url, url);
+    assert.ok(html.includes(`<title>${escapeHtml(post.headline)} - `), url);
+    assert.ok(sitemap.includes(`<loc>${url}</loc>`), url);
   }
-  for (const path of ['/resume', '/resume.pdf']) assert.ok(sitemap.includes(`<loc>${site}${path}</loc>`), path);
-});
-
-test('every post names itself as canonical, has its metadata, and is in the sitemap', () => {
-  const sitemap = read('sitemap.xml');
-  for (const dir of ['blog/', 'content/blog/']) {
-    for (const name of readdirSync(new URL(dir, PUBLIC)).filter((file) => file.endsWith('.html'))) {
-      const url = `${site}/${dir}${name}`;
-      const html = read(dir + name);
-      assert.ok(html.includes(`<link rel="canonical" href="${url}" />`), url);
-      const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)?.[1];
-      assert.equal(JSON.parse(json ?? '').url, url);
-      assert.ok(sitemap.includes(`<loc>${url}</loc>`), url);
-    }
-  }
+  assert.ok(sitemap.includes(`<loc>${site}/resume.pdf</loc>`));
   assert.equal(isoMonth('December 2026'), '2026-12');
 });
 

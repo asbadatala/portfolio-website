@@ -1,9 +1,8 @@
 // Writes the text a client without JavaScript needs, from public/content/portfolio.json:
-// the static résumé, projects and JSON-LD inside index.html, each blog post's metadata, a desk
-// page per project post,
-// /resume, /resume.pdf and /llms.txt. The output is committed; tests/js/build-static.test.js
+// the static résumé, projects and JSON-LD inside index.html, a page per project post,
+// /resume.pdf and /llms.txt. The output is committed; tests/js/build-static.test.js
 // fails when it is stale. Run it with `npm run build:static`.
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -88,7 +87,7 @@ function projectLinks(project) {
   /** @type {[string, string | undefined][]} */
   const links = [
     ['Live site', project.links.visit],
-    ['Blog post', project.links.blog],
+    ['Blog post', project.links.blog?.startsWith('/') ? postPath(project) : project.links.blog],
     ['Source code', project.links.code],
   ];
   return /** @type {[string, string][]} */ (links.filter(([, href]) => href));
@@ -181,8 +180,8 @@ function textOf(html, pattern) {
     .trim();
 }
 
-/** @param {string} href @param {string} [html] */
-function readPost(href, html = read(href)) {
+/** @param {string} href @param {string} html */
+function readPost(href, html) {
   return {
     href,
     title: textOf(html, /<h1[^>]*>([\s\S]*?)<\/h1>/),
@@ -199,40 +198,22 @@ export function isoMonth(text) {
   return date.toISOString().slice(0, 7);
 }
 
-/** A post's canonical, link preview and structured data. @param {string} href @param {any} profile */
-function postMeta(href, profile) {
-  const post = readPost(href);
-  const site = profile.links.site;
-  const url = escapeHtml(`${site}${href}`);
-  const description = escapeHtml(post.subtitle);
-  return `<meta name="description" content="${description}" />
-<meta name="author" content="${escapeHtml(profile.name)}" />
-<meta property="og:type" content="article" />
-<meta property="og:title" content="${escapeHtml(post.title)}" />
-<meta property="og:description" content="${description}" />
-<meta property="og:url" content="${url}" />
-<link rel="canonical" href="${url}" />
-${jsonLdScript({
-  '@context': 'https://schema.org',
-  '@type': 'BlogPosting',
-  headline: post.title,
-  description: post.subtitle,
-  datePublished: isoMonth(post.date),
-  url: `${site}${href}`,
-  author: { '@type': 'Person', '@id': `${site}/#person`, name: profile.name, url: `${site}/` },
-})}`;
-}
+/** The address a project's post is read at. @param {any} project */
+const postPath = (project) => `/projects/${project.id}/blog`;
 
 /**
- * The desk as served at /projects/<id>/blog: the same page, but its canonical and link
- * preview name the article, and its text is the article instead of the résumé.
- * @param {string} index @param {any} project @param {string} site @param {string} [article]
+ * The site as served at /projects/<id>/blog: the same page, but its title, canonical, link
+ * preview and structured data are the post's, and its text is the post instead of the résumé.
+ * @param {string} index @param {any} project @param {any} profile @param {string} article
  */
-function deskPostPage(index, project, site, article) {
+function deskPostPage(index, project, profile, article) {
   const post = readPost(project.links.blog, article);
-  const url = `${site}${post.href}`;
+  const site = profile.links.site;
+  const url = `${site}${postPath(project)}`;
   let html = setAttribute(index, /(<link rel="canonical" href=")[^"]*(")/, url);
   html = setAttribute(html, /(<meta property="og:url" content=")[^"]*(")/, url);
+  html = setAttribute(html, /(<meta property="og:type" content=")[^"]*(")/, 'article');
+  html = setAttribute(html, /(<title>)[^<]*(<\/title>)/, `${post.title} - ${profile.name}`);
   for (const name of ['name="description"', 'property="og:description"', 'name="twitter:description"']) {
     html = setAttribute(html, new RegExp(`(<meta ${name} content=")[^"]*(")`), post.subtitle);
   }
@@ -240,60 +221,17 @@ function deskPostPage(index, project, site, article) {
     html = setAttribute(html, new RegExp(`(<meta ${name} content=")[^"]*(")`), post.title);
   }
   if (!post.body) throw new Error(`${post.href} has no .blog-post-content`);
-  html = fill(html, 'resume', `<p>${link('/resume', 'Résumé page')}</p>`);
+  html = fill(html, 'jsonld', jsonLdScript({
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.subtitle,
+    datePublished: isoMonth(post.date),
+    url,
+    author: { '@type': 'Person', '@id': `${site}/#person`, name: profile.name, url: `${site}/` },
+  }));
+  html = fill(html, 'resume', `<p>${link('/?view=resume', 'Résumé')}</p>`);
   return fill(html, 'post', `<h2>${escapeHtml(post.title)}</h2>\n<p>${escapeHtml(post.subtitle)}</p>\n${post.body}`);
-}
-
-/** @param {any} content */
-function resumePage(content) {
-  const { profile } = content;
-  const [job] = content.documents.resume.experience;
-  const url = `${profile.links.site}/resume`;
-  const title = `${profile.name} — Résumé`;
-  const description = `Résumé of ${profile.name}, ${job.role} at ${job.org}: experience, projects, skills and education.`;
-  return `<!doctype html>
-<!-- Generated by scripts/build-static.mjs from content/portfolio.json. Don't edit by hand. -->
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="${escapeHtml(description)}" />
-  <meta property="og:type" content="profile" />
-  <meta property="og:title" content="${escapeHtml(title)}" />
-  <meta property="og:description" content="${escapeHtml(description)}" />
-  <meta property="og:url" content="${escapeHtml(url)}" />
-  <link rel="canonical" href="${escapeHtml(url)}" />
-  <title>${escapeHtml(title)}</title>
-  <link rel="stylesheet" href="/styles.css" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  ${jsonLdScript(structuredData(content))}
-</head>
-<body class="blog-page">
-  <div class="social-links" id="social-links"></div>
-  <script src="/components/social-links.js"></script>
-  <a class="home-button" id="home-button" href="/" aria-label="Home"></a>
-  <script src="/components/back-button.js"></script>
-
-  <article class="blog-post-container">
-    <header class="blog-post-header">
-      <h1>${escapeHtml(profile.name)}</h1>
-      <p class="blog-post-subtitle">${escapeHtml(profile.title)}</p>
-    </header>
-    <div class="blog-post-content">
-<p>${contactLinks(profile)}</p>
-${resumeHtml(content, 'h2')}
-<h2>More projects</h2>
-<ul>
-${projectsHtml(content)}
-</ul>
-<p>${link('/blogs.html', 'All blog posts')}</p>
-    </div>
-  </article>
-</body>
-</html>
-`;
 }
 
 /** @param {(string | {text: string, details?: string[]})[]} items @param {string} [indent] @returns {string} */
@@ -319,9 +257,8 @@ function llmsTxt(content) {
     `# ${profile.name}`,
     `> ${job.role} at ${job.org}. This file is the plain-text version of ${site}.`,
     [
-      `- [Résumé](${site}/resume)`,
+      `- [Résumé](${site}/?view=resume)`,
       `- [Résumé PDF](${site}${RESUME_PDF})`,
-      `- [Blog](${site}/blogs.html)`,
       `- [LinkedIn](${profile.links.linkedin})`,
       `- [GitHub](${profile.links.github})`,
       `- Email: ${profile.email}`,
@@ -361,29 +298,23 @@ export function buildStatic() {
 
   let index = read('index.html');
   index = fill(index, 'jsonld', jsonLdScript(structuredData(content)));
-  index = fill(index, 'contact', `${contactLinks(profile)} · ${link('/resume', 'Résumé page')} · ${link('/blogs.html', 'Blog')}`);
+  index = fill(index, 'contact', `${contactLinks(profile)}`);
   // One block for both: article extractors keep a page's main block and drop its siblings.
   index = fill(index, 'resume', `${resumeHtml(content, 'h3')}\n<h3>More projects</h3>\n<ul>\n${projectsHtml(content)}\n</ul>`);
 
   /** @type {Map<string, string | Buffer>} */
   const files = new Map();
   files.set('index.html', index);
-  for (const dir of ['blog', 'content/blog']) {
-    for (const name of readdirSync(join(PUBLIC, dir)).filter((file) => file.endsWith('.html')).sort()) {
-      const path = `${dir}/${name}`;
-      files.set(path, fill(read(path), 'meta', postMeta(`/${path}`, profile)));
-    }
-  }
   for (const project of projects) {
-    if (project.links.blog?.startsWith('/')) {
-      const blog = project.links.blog.slice(1);
-      if (featuredIn(project).length) {
-        files.set(blog, fill(/** @type {string} */ (files.get(blog)), 'featured', featuredHtml(project)));
-      }
-      files.set(`desk/${project.id}.html`, deskPostPage(index, project, profile.links.site, /** @type {string} */ (files.get(blog))));
+    if (!project.links.blog?.startsWith('/')) continue;
+    const source = project.links.blog.slice(1);
+    let article = read(source);
+    if (featuredIn(project).length) {
+      article = fill(article, 'featured', featuredHtml(project));
+      files.set(source, article);
     }
+    files.set(`desk/${project.id}.html`, deskPostPage(index, project, profile, article));
   }
-  files.set('resume/index.html', resumePage(content));
   files.set('resume.pdf', readFileSync(join(PUBLIC, documents.resume.pdf)));
   files.set('llms.txt', llmsTxt(content));
   return files;
