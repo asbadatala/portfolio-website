@@ -530,6 +530,51 @@
     margin: 24px 0;
   }
 
+  .blog-post-content figure ol {
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  .blog-post-content figure li {
+    position: relative;
+    margin: 0;
+    padding: 2px 0 22px 46px;
+    counter-increment: step;
+  }
+
+  .blog-post-content figure li::before {
+    content: counter(step);
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 30px;
+    height: 30px;
+    border: 2px solid #8b7355;
+    border-radius: 50%;
+    color: #8b7355;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .blog-post-content figure li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 34px;
+    bottom: 4px;
+    left: 14px;
+    width: 2px;
+    background: rgba(139, 115, 85, 0.35);
+  }
+
+  .blog-post-content figure li:last-child::before {
+    background: #8b7355;
+    color: #fff;
+  }
+
   .blog-post-content pre code {
     background: none;
     padding: 0;

@@ -74,22 +74,25 @@
       <h2>Decision 1: Retrieval or the Whole Knowledge Base</h2>
       <p>I started where most people do, with retrieval-augmented generation (RAG). It took three versions to get to something simpler.</p>
 
+      <figure>
+        <ol>
+          <li><strong>Version 1: two models and a search</strong><br>
+            Question → a model rewrites it → vector search → a second model answers from the top 4 or 5 chunks.<br>
+            <em>Why I moved on: two model calls in a row made it too slow.</em></li>
+          <li><strong>Version 2: one model and a search</strong><br>
+            Question → vector search → a model answers from the top chunks.<br>
+            <em>Why I moved on: it was faster, but accuracy dropped, because the search missed sections that held the answer.</em></li>
+          <li><strong>Version 3: one model, no search (current)</strong><br>
+            Question → a model answers with the whole knowledge base in its prompt.<br>
+            <em>What changed: nothing can be missed by a search, because there isn't one.</em></li>
+        </ol>
+      </figure>
+
+      <p>I made the move to version 2 without an eval set. Before version 3 I built one, and it showed what version 2 was missing: asked where I interned, it said it didn't know, <strong>every single time</strong>. The internship section never ranked in the top four results.</p>
+
       <table>
         <thead>
-          <tr><th>Version</th><th>Path to an answer</th><th>Why it changed</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>1. January</td><td>Model rewrites the question, vector search, second model answers</td><td>Two model calls in a row before the first word</td></tr>
-          <tr><td>2. Late January</td><td>Vector search, one model answers</td><td>Search missed sections that held the answer</td></tr>
-          <tr><td>3. December</td><td>Everything in the prompt, one model answers</td><td>Current</td></tr>
-        </tbody>
-      </table>
-
-      <p>I went from 1 to 2 by reasoning alone. For 2 to 3 I built an eval set first, and it showed something I hadn't noticed: asked where I interned, the RAG version said it didn't know, <strong>every single time</strong>. The internship section never ranked in the top four results.</p>
-
-      <table>
-        <thead>
-          <tr><th>December 7, 23 questions, 3 runs each</th><th>RAG</th><th>Whole knowledge base</th></tr>
+          <tr><th>23 questions, 3 runs each</th><th>Version 2</th><th>Version 3</th></tr>
         </thead>
         <tbody>
           <tr><td>Runs passing every check</td><td>65 of 69</td><td><strong>69 of 69</strong></td></tr>

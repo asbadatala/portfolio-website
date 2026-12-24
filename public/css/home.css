@@ -769,6 +769,60 @@ button {
   }
 }
 
+/* A numbered timeline: one step under the next, joined by a line. The last is where things stand. */
+.reader-body figure:has(> ol) {
+  display: block;
+}
+
+.reader-body figure ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.reader-body figure li {
+  position: relative;
+  margin: 0;
+  padding: 2px 0 22px 46px;
+  counter-increment: step;
+}
+
+.reader-body figure li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--green);
+  border-radius: 50%;
+  color: var(--green);
+  font-weight: 700;
+}
+
+.reader-body figure li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 34px;
+  bottom: 4px;
+  left: 14px;
+  width: 2px;
+  background: color-mix(in srgb, var(--green) 35%, transparent);
+}
+
+.reader-body figure li:last-child {
+  padding-bottom: 0;
+}
+
+.reader-body figure li:last-child::before {
+  background: var(--green);
+  color: var(--paper);
+}
+
 /* Tight lines, so the boxes in a diagram join up. */
 .reader-body pre {
   line-height: 1.3;
