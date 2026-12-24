@@ -569,7 +569,9 @@ export function createChat({
       spokenBubble = createBubble(false);
       spokenBubble.classList.add('bubble-spoken');
     }
-    spokenBubble.textContent += text;
+    // A reply can come in two parts, with no space where they meet: "what they show.He's built".
+    const joined = /[a-z0-9)][.!?]$/.test(spokenBubble.textContent ?? '') && /^(?:[A-Z][a-z]|I\b|A\b)/.test(text);
+    spokenBubble.textContent += joined ? ` ${text}` : text;
     scrollToEnd();
   }
 

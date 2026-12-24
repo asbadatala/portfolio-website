@@ -67,7 +67,7 @@ test('the call timer reads minutes and seconds', () => {
 test('the greeting is the brief’s first line, and a failure is a short spoken sentence', () => {
   assert.equal(
     VOICE_HELLO,
-    'You’re on voice now. Ask me anything — I can still open things on the desk while we talk.',
+    'You’re on voice now. Ask me anything — I can still open things on the website screen while we talk.',
   );
   assert.equal(SPOKEN_FALLBACK.includes('['), false);
   assert.ok(SPOKEN_FALLBACK.split(/\s+/).length <= 15);

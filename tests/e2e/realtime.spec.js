@@ -76,6 +76,14 @@ test('with the flag on, a spoken request opens the page over the realtime call',
     .poll(() => page.evaluate(() => /** @type {any} */ (window).sent.map((/** @type {any} */ e) => e.item?.type ?? e.type)))
     .toEqual(expect.arrayContaining(['function_call_output', 'response.create']));
 
+  // One reply in two parts: the second starts without a space.
+  await fromModel(page, [
+    { type: 'response.output_audio_transcript.delta', response_id: 'r2', delta: 'Let’s look at what they show.' },
+    { type: 'response.output_audio_transcript.delta', response_id: 'r2', delta: 'He' },
+    { type: 'response.output_audio_transcript.delta', response_id: 'r2', delta: '’s built a mix.' },
+  ]);
+  await expect(page.locator('.bubble-spoken').last()).toHaveText('Let’s look at what they show. He’s built a mix.');
+
   await page.getByRole('button', { name: 'End call' }).click();
   await expect(page.locator('#talk-btn')).toBeVisible();
   expect(await page.evaluate(() => /** @type {any} */ (window).peerClosed)).toBe(true);

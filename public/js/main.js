@@ -70,6 +70,10 @@ function focusInput() {
 
 const videoLightbox = createVideoLightbox({ root: byId('video-lightbox') });
 
+// Everything takes its starting place without a transition; from here on, changes animate.
+void getComputedStyle(resumeRoot).opacity;
+document.documentElement.toggleAttribute('data-ready', true);
+
 const historyDesk = createDeskHistory({
   apply(landed) {
     if (landed.desk === 'document') {
@@ -452,7 +456,7 @@ const slash = createSlashMenu({
       chat.addMessage(
         posts.length
           ? `Blog posts: ${posts.map((project) => `${project.title} (/blog ${project.id})`).join(', ')}.`
-          : 'No blog posts on the desk just now.',
+          : 'No blog posts on the website just now.',
         false,
       );
       return;

@@ -2,13 +2,13 @@
 
 ## AI-Powered Portfolio Website (badatala.com)
 
-Card copy: Portfolio site with AI chat and streaming voice. Open the résumé, projects, and blog from one desk.
+Card copy: Portfolio site with AI chat and streaming voice. Open the résumé, projects, and blog from one page.
 
-**What it is:** Ankit's public portfolio desk with text chat and real-time voice so visitors can ask career, project, and behavioral questions grounded in his materials.
+**What it is:** Ankit's public portfolio website with text chat and real-time voice so visitors can ask career, project, and behavioral questions grounded in his materials.
 
 **Problem:** Résumés and project lists are hard to explore interactively; he wanted recruiters and collaborators to get accurate answers without reading every page.
 
-**How it works:** The seven files under `data_ingestion/documents/` are loaded whole into every chat and voice system prompt via `knowledge_base()` (no vector retrieval on the live chat path). OpenAI GPT-5.6 Terra answers; voice adds Deepgram Flux (STT) and Aura (TTS) with browser-owned WebSockets and 60-second server-minted Deepgram keys so the stack stays Vercel-serverless-friendly. Upstash Redis stores per-session chat history. Eight browser-side tools (`open_document`, `show_projects`, `focus_project`, `open_post`, `close_post`, `open_link`, `download`, `close_overlay`) operate the desk and are validated against `public/content/portfolio.json`.
+**How it works:** The seven files under `data_ingestion/documents/` are loaded whole into every chat and voice system prompt via `knowledge_base()` (no vector retrieval on the live chat path). OpenAI GPT-5.6 Terra answers; voice adds Deepgram Flux (STT) and Aura (TTS) with browser-owned WebSockets and 60-second server-minted Deepgram keys so the stack stays Vercel-serverless-friendly. Upstash Redis stores per-session chat history. Eight browser-side tools (`open_document`, `show_projects`, `focus_project`, `open_post`, `close_post`, `open_link`, `download`, `close_overlay`) operate the website and are validated against `public/content/portfolio.json`.
 
 **Stack:** Python (FastAPI on Vercel), static front end, OpenAI, Deepgram, Upstash Redis; content in JSON and HTML blog posts.
 

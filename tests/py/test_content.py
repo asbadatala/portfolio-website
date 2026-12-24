@@ -187,7 +187,7 @@ def test_voice_prompt_gets_the_desk_and_voice_tool_rules():
     assert "- Open: the projects grid\n- Outlined project card: how-close" in prompt
     assert "PAGE TOOLS" in prompt
     assert "you may say one short future-tense phrase" in prompt
-    assert "Only after \"ok\": true may you say it’s on the desk" in prompt
+    assert "Only after \"ok\": true may you say it’s open on the website screen" in prompt
     assert "end_voice hangs up" in prompt
     assert "PAGE TOOLS" not in jinja_env.get_template("voice_prompt.j2").render(portfolio=None, tools=False)
 

@@ -25,17 +25,17 @@ VOICE_TOOLS = TEXT_TOOLS + ("end_voice",)
 ALL_ACTIONS = TEXT_TOOLS + ("start_voice", "end_voice")
 
 TOOL_DESCRIPTIONS = {
-    "open_document": "Open a document on the desk, e.g. the résumé as a sheet of paper.",
-    "show_projects": "Open the projects grid over the desk.",
+    "open_document": "Open a document on the website screen, e.g. the résumé.",
+    "show_projects": "Open the projects grid on the website screen.",
     "focus_project": "Outline one project card in the projects grid, opening the grid if needed.",
-    "open_post": "Open a project's blog post in the desk reader. slug is the project id.",
+    "open_post": "Open a project's blog post in the website's reader. slug is the project id.",
     "close_post": "Close the blog reader and return to the projects grid.",
     "open_link": (
         "Open a profile or project link in a new tab: github, linkedin, spotify, "
         "or <projectId>.<visit|demo|code>. Blog posts open with open_post, not here."
     ),
     "download": "Download a document, e.g. the résumé PDF.",
-    "close_overlay": "Close whatever is open and return to the bare desk.",
+    "close_overlay": "Close whatever is open and return to the home page.",
     "end_voice": "Hang up the voice call and go back to text chat in the same thread.",
 }
 

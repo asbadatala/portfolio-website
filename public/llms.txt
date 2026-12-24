@@ -55,7 +55,7 @@ https://badatala.com
 
 ### AI-Powered Portfolio Website
 
-Portfolio site with AI chat and streaming voice. Open the résumé, projects, and blog from one desk.
+Portfolio site with AI chat and streaming voice. Open the résumé, projects, and blog from one page.
 
 - [Live site](https://badatala.com)
 - [Blog post](https://badatala.com/content/blog/streaming-voice-ai-pipeline.html)

@@ -356,7 +356,7 @@ OPENED = {"id": "call_1", "name": "open_document", "arguments": {"id": "resume"}
 @respx.mock
 def test_continuation_sends_the_call_and_browser_result_back_to_the_model(client, saved):
     saved["s1"] = [{"role": "user", "content": "open your résumé"}]
-    route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("It's on the desk.")))
+    route = respx.post(OPENAI_URL).mock(return_value=httpx.Response(200, text=openai_stream("It's on the website screen.")))
 
     response = client.post("/api/chat", json={
         "message": "open your résumé",
@@ -365,7 +365,7 @@ def test_continuation_sends_the_call_and_browser_result_back_to_the_model(client
         "tool_results": [OPENED],
     })
 
-    assert sse_events(response.text) == [{"content": "It's on the desk."}, "[DONE]"]
+    assert sse_events(response.text) == [{"content": "It's on the website screen."}, "[DONE]"]
     messages = sent(route)["messages"]
     assert messages[1:] == [
         {"role": "user", "content": "open your résumé"},
@@ -385,7 +385,7 @@ def test_continuation_sends_the_call_and_browser_result_back_to_the_model(client
     assert saved["s1"] == [
         {"role": "user", "content": "open your résumé"},
         {"role": "tool", "content": 'open_document("resume") → opened'},
-        {"role": "assistant", "content": "It's on the desk."},
+        {"role": "assistant", "content": "It's on the website screen."},
     ], "the continuation doesn't re-save the visitor's message"
 
 
@@ -458,7 +458,7 @@ def test_voice_route_streams_sse_with_the_voice_model_and_prompt(client, saved):
     assert request["max_completion_tokens"] == VOICE_MODEL.max_completion_tokens
     system = request["messages"][0]["content"]
     assert system.startswith("You are Ankit's AI agent")
-    assert "PAGE TOOLS" in system and "- Open: nothing (the bare desk)" in system
+    assert "PAGE TOOLS" in system and "- Open: nothing (the home page)" in system
     assert saved["v1"] == [
         {"role": "user", "content": "what does he do?"},
         {"role": "assistant", "content": "Sure. He builds agents."},
@@ -495,7 +495,7 @@ def test_voice_route_streams_a_tool_call_and_takes_the_continuation(client, save
     ]
     assert saved["v1"] == [{"role": "user", "content": "open the résumé"}]
 
-    route.mock(return_value=httpx.Response(200, text=openai_stream("It's on the desk.")))
+    route.mock(return_value=httpx.Response(200, text=openai_stream("It's on the website screen.")))
     second = client.post("/api/voice/chat", json={
         "message": "open the résumé",
         "session_id": "v1",
@@ -503,11 +503,11 @@ def test_voice_route_streams_a_tool_call_and_takes_the_continuation(client, save
         "tool_results": [OPENED],
     })
 
-    assert sse_events(second.text) == [{"content": "It's on the desk."}, "[DONE]"]
+    assert sse_events(second.text) == [{"content": "It's on the website screen."}, "[DONE]"]
     assert sent(route)["messages"][-1] == {"role": "tool", "tool_call_id": "call_1", "content": '{"ok": true, "status": "opened"}'}
     assert saved["v1"][1:] == [
         {"role": "tool", "content": 'open_document("resume") → opened'},
-        {"role": "assistant", "content": "It's on the desk."},
+        {"role": "assistant", "content": "It's on the website screen."},
     ]
 
 
@@ -646,7 +646,7 @@ def test_every_turn_carries_the_whole_knowledge_base_before_the_desk(client, pat
         assert f"=== {doc.name} ===" in system
     # The per-request blocks come after every fixed block, so the fixed part caches as one prefix.
     last_fixed = max(system.index("KNOWLEDGE BASE ("), system.index("SITE CONTENT ("))
-    assert last_fixed < system.index("DESK RIGHT NOW") < system.index("RÉSUMÉ ON SCREEN (")
+    assert last_fixed < system.index("SCREEN RIGHT NOW") < system.index("RÉSUMÉ ON SCREEN (")
 
 
 @respx.mock
@@ -656,7 +656,7 @@ def test_the_fixed_prefix_is_identical_across_visitors_and_screens(client):
     for state in ({"overlay": "none"}, {"overlay": "projects"}, {"overlay": "resume"}):
         client.post("/api/chat", json={"message": "hi", "ui_state": {"focused_project": None, "mode": "text", **state}})
         prompts.append(sent(route)["messages"][0]["content"])
-    prefix = prompts[0][: prompts[0].index("DESK RIGHT NOW")]
+    prefix = prompts[0][: prompts[0].index("SCREEN RIGHT NOW")]
     assert len(prefix) > 20_000
     assert all(prompt.startswith(prefix) for prompt in prompts)
 
