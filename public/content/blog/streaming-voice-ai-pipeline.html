@@ -70,40 +70,9 @@
         <li><strong>Cheap when idle:</strong> traffic is low and uneven, so I want to pay per use</li>
       </ol>
 
-      <p>The main constraint is hosting. The backend is a set of Vercel serverless functions: short requests, no long-lived process. That suits the fourth requirement and works against the second, because a voice call is one long connection.</p>
+      <p>The main constraint is hosting. The backend is a set of Vercel serverless functions: short requests, no long-lived process. That suits the fourth requirement and works against the second, because a voice call is one long connection. So the browser holds the live audio connection itself, and my server only answers short requests.</p>
 
-      <h2>Decision 1: Where the Audio Flows</h2>
-      <p>The usual design sends microphone audio through your own server. It gives you full control of the call, but it needs a server that stays up for the whole conversation, and it adds a network hop to every piece of audio.</p>
-
-      <p>I made the <strong>browser the orchestrator</strong> instead. It holds the live connections to the speech provider, and my server only handles short requests: hand out access, build the prompt, stream an answer.</p>
-
-      <pre><code>MY SERVER (Vercel)
-┌──────────────────────────────┐
-│ access and limits            │
-│ prompt and model call        │
-└──────────────────────────────┘
-      ▲
-      │ short requests
-      ▼
-BROWSER
-┌──────────────────────────────┐
-│ microphone and speaker       │
-│ live audio connection        │
-│ page actions                 │
-└──────────────────────────────┘
-      ▲
-      │ live audio, both ways
-      ▼
-DEEPGRAM or OPENAI
-┌──────────────────────────────┐
-│ speech in, speech out        │
-└──────────────────────────────┘</code></pre>
-
-      <p><strong>The cost of that choice is trust.</strong> The browser belongs to the visitor, so it can't hold a real API key. With Deepgram, my server mints a key that lasts 60 seconds, and the page renews it every 50. With speech-to-speech, my server sets up the call, and the browser never sees a key at all.</p>
-
-      <p><strong>Why not a long-running server?</strong> I already run one on Fly.io for <a href="https://dc.badatala.com">Living DC</a>, so I could have used it here. Sending the audio through it would give me full control of a call, but every sound would make an extra stop, and any problem with that server would end the conversation. What I would put there is a small service that watches a call without carrying its audio. OpenAI lets a server attach to a live speech-to-speech call, so it could catch a promised action that never happened, or end a call whose instructions were changed. I'd add it if speech-to-speech stays the main engine.</p>
-
-      <h2>Decision 2: Retrieval or the Whole Knowledge Base</h2>
+      <h2>Decision 1: Retrieval or the Whole Knowledge Base</h2>
       <p>I started where most people do, with retrieval-augmented generation (RAG). It took three versions to get to something simpler.</p>
 
       <table>
@@ -141,7 +110,7 @@ DEEPGRAM or OPENAI
 
       <p>Nothing failed. Answers were correct and just as fast. I only found it when I priced a whole call for the comparison below. Splitting the prompt into two messages, and marking the end of the first, took the cost of a reply from <strong>$0.040 to about $0.007</strong>. Every reply now logs its cached tokens, because a cost bug doesn't show up as an error.</p>
 
-      <h2>Decision 3: Which Model</h2>
+      <h2>Decision 2: Which Model</h2>
       <p>I compared candidates on my own prompt and tools, because the site needs a model that takes the right action on a page, and public benchmarks don't test that. These are the voice candidates:</p>
 
       <table>
@@ -158,8 +127,34 @@ DEEPGRAM or OPENAI
 
       <p>What mattered was how each one failed. The cheapest model opened the wrong page when asked for a demo that doesn't exist, and in a harder set it opened GitHub right after being told "don't open anything". I paid more, and waited about 60ms longer, for a model that made neither mistake. With caching, that costs me less than $7 more per thousand replies.</p>
 
-      <h2>Decision 4: Pipeline or Speech-to-Speech</h2>
-      <p>This was the hardest call, because neither option wins everywhere. The original design chains three models: Deepgram turns speech into text, a language model answers, and Deepgram turns the answer back into speech. The newer option, <code>gpt-realtime-2.1</code>, hears audio and answers in audio.</p>
+      <h2>Decision 3: Pipeline or Speech-to-Speech</h2>
+      <p>This was the hardest call, because neither option wins everywhere. The original design chains three models: Deepgram turns speech into text, a language model answers, and Deepgram turns the answer back into speech.</p>
+
+      <pre><code>  Visitor speaks
+      │ audio
+      ▼
+┌──────────────────────────────┐
+│ 1. SPEECH TO TEXT            │
+│ Deepgram Flux                │
+└──────────────────────────────┘
+      │ transcript
+      ▼
+┌──────────────────────────────┐
+│ 2. TEXT TO TEXT              │
+│ gpt-5.6-terra                │
+│ + knowledge base, page tools │
+└──────────────────────────────┘
+      │ reply, as it is written
+      ▼
+┌──────────────────────────────┐
+│ 3. TEXT TO SPEECH            │
+│ Deepgram Aura                │
+└──────────────────────────────┘
+      │ audio
+      ▼
+  Visitor hears the answer</code></pre>
+
+      <p>The newer option, <code>gpt-realtime-2.1</code>, replaces all three steps with one model that hears audio and answers in audio.</p>
 
       <h3>What made me look</h3>
       <p>I asked the live site, "Can you open Ankit's résumé?" Deepgram heard "open <em>on kids'</em> resume". The agent said, "I think you mean Ankit's résumé. Let me open it." Then it did nothing.</p>

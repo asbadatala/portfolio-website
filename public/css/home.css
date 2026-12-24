@@ -702,10 +702,18 @@ button {
 .reader-body h2,
 .reader-body h3,
 .reader-body h4 {
-  margin: 28px 0 8px;
+  margin: 24px 0 6px;
   color: var(--ink);
-  font: 700 22px/1.3 var(--font-display);
-  letter-spacing: -0.02em;
+  font: 700 18px/1.35 var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+/* Sections stand well apart from the subheadings inside them. */
+.reader-body h2 {
+  margin: 44px 0 10px;
+  font-size: 28px;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
 }
 
 .reader-body p,
@@ -736,6 +744,11 @@ button {
 .reader-body pre code {
   padding: 0;
   background: none;
+}
+
+/* Tight lines, so the boxes in a diagram join up. */
+.reader-body pre {
+  line-height: 1.3;
 }
 
 .reader-body table {
