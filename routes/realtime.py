@@ -16,6 +16,7 @@ from flows.chat import desk_context
 from routes.chat import read_body, read_desk
 from services.content import knowledge_base, portfolio_for_prompt
 from services.rate_limit import MinuteMeter, RateLimiter
+from services.realtime_calls import end_overdue_calls, hang_up, record_call
 from services.session import format_chat_history, get_session_history, save_session_messages
 from services.tools import OK_STATUSES, VOICE_TOOLS, describe_call, describe_event, tool_schemas, validate_call
 
@@ -118,7 +119,9 @@ def parse_turns(raw, portfolio: dict | None) -> list[dict]:
 
 @router.get("/voice/config")
 async def voice_config():
-    """Which engine the page should use for a call."""
+    """Which engine the page should use for a call. Every page load asks, so it also ends calls that overran."""
+    if config.VOICE_ENGINE == "realtime":
+        await end_overdue_calls()
     return {"engine": config.VOICE_ENGINE}
 
 
@@ -127,6 +130,7 @@ async def voice_config():
     # Before the counters, so a refused call doesn't use one up.
     Depends(require_capacity),
     Depends(RateLimiter(requests=5, window=60, endpoint="realtime-call", fail_closed=True)),
+    Depends(RateLimiter(requests=20, window=86400, endpoint="realtime-call-daily", fail_closed=True)),
     # Realtime audio costs far more than the cascade, so there is a ceiling on calls a day.
     Depends(RateLimiter(requests=100, window=86400, endpoint="realtime-daily", fail_closed=True, shared=True)),
 ])
@@ -137,6 +141,7 @@ async def start_realtime_call(request: Request):
     Body: {sdp, session_id, ui_state, events}. Returns {sdp, desk}, where `desk` is the
     screen description the prompt already holds, so the browser only sends it again on a change.
     """
+    await end_overdue_calls()
     body, session_id = await read_body(request)
     offer = body.get("sdp")
     if not isinstance(offer, str) or not offer.startswith("v=0") or len(offer) > MAX_SDP_CHARS:
@@ -165,6 +170,13 @@ async def start_realtime_call(request: Request):
         logger.error(f"OpenAI refused a realtime call ({response.status_code}): {response.text}")
         raise HTTPException(status_code=502, detail="Could not start the call")
 
+    call_id = response.headers.get("location", "").rstrip("/").rsplit("/", 1)[-1]
+    if not await record_call(call_id):
+        logger.error("Dropping a realtime call that could not be recorded")
+        if call_id:
+            await hang_up(call_id)
+        raise HTTPException(status_code=502, detail="Could not start the call")
+
     # The first reply, counted early so calls that start together see each other.
     await replies.add(1)
     if session_id:
@@ -191,6 +203,7 @@ async def sync_realtime_call(request: Request):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     await replies.add(count_replies(turns))
+    await end_overdue_calls()
     described = [describe_event(event) for event in events]
     if session_id:
         await save_session_messages(session_id, turns + [{"role": "event", "content": text} for text in described])

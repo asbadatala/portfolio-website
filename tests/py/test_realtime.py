@@ -6,6 +6,7 @@ import respx
 
 import config
 from routes import realtime
+from services import realtime_calls
 from services.content import get_portfolio
 from tests.py.test_chat_stream import Client
 
@@ -34,8 +35,19 @@ def client(monkeypatch):
 
     monkeypatch.setattr("services.rate_limit.MinuteMeter.add", add)
     monkeypatch.setattr("services.rate_limit.MinuteMeter.recent", recent)
+    recorded = []
+
+    async def record(call_id):
+        recorded.append(call_id)
+        return bool(call_id)
+
+    async def sweep():
+        pass
+
+    monkeypatch.setattr(realtime, "record_call", record)
+    monkeypatch.setattr(realtime, "end_overdue_calls", sweep)
     client = Client(app)
-    client.allowed, client.counted = allowed, counted
+    client.allowed, client.counted, client.recorded = allowed, counted, recorded
     return client
 
 
@@ -64,7 +76,9 @@ def test_realtime_is_off_unless_the_flag_is_set(client, monkeypatch):
 
 @respx.mock
 def test_a_call_is_set_up_server_side_with_the_voice_prompt_and_tools(client, saved):
-    route = respx.post(realtime.OPENAI_CALLS_URL).mock(return_value=httpx.Response(201, text="v=0 answer"))
+    route = respx.post(realtime.OPENAI_CALLS_URL).mock(return_value=httpx.Response(
+        201, text="v=0 answer", headers={"Location": "/v1/realtime/calls/rtc_1"},
+    ))
     response = client.post("/api/voice/realtime", json={"sdp": OFFER, "session_id": "s1", "ui_state": RESUME})
     assert response.status_code == 200
     assert response.json()["sdp"] == "v=0 answer"
@@ -82,7 +96,8 @@ def test_a_call_is_set_up_server_side_with_the_voice_prompt_and_tools(client, sa
     names = [tool["name"] for tool in session["tools"]]
     assert "open_document" in names and "end_voice" in names
     assert not any("strict" in tool or "function" in tool for tool in session["tools"])
-    assert client.allowed == ["realtime-call", "realtime-daily"]
+    assert client.allowed == ["realtime-call", "realtime-call-daily", "realtime-daily"]
+    assert client.recorded == ["rtc_1"]
 
 
 @respx.mock
@@ -151,7 +166,7 @@ def test_a_shared_limit_counts_every_visitor_together(monkeypatch):
         async def incr(self, key):
             return 1
 
-    monkeypatch.setattr(rate_limit, "_get_limiter_client", lambda: Redis())
+    monkeypatch.setattr(rate_limit, "get_limiter_client", lambda: Redis())
     asyncio.run(rate_limit.RateLimiter(requests=1, window=1, endpoint="x", shared=True)(None))
     assert keys == ["rl:x:all"]
 
@@ -189,7 +204,7 @@ def test_the_meter_slides_over_the_minute(monkeypatch):
             return [store.get(key) for key in keys]
 
     now = [600.0]
-    monkeypatch.setattr(rate_limit, "_get_limiter_client", lambda: Redis())
+    monkeypatch.setattr(rate_limit, "get_limiter_client", lambda: Redis())
     monkeypatch.setattr(rate_limit.time, "time", lambda: now[0])
     meter = rate_limit.MinuteMeter("x")
     asyncio.run(meter.add(8))
@@ -199,3 +214,44 @@ def test_the_meter_slides_over_the_minute(monkeypatch):
     assert asyncio.run(meter.recent()) == 8
     now[0] = 800.0
     assert asyncio.run(meter.recent()) == 0
+
+
+@respx.mock
+def test_a_call_that_cannot_be_recorded_is_hung_up(client, saved, monkeypatch):
+    async def fail(call_id):
+        return False
+
+    monkeypatch.setattr(realtime, "record_call", fail)
+    respx.post(realtime.OPENAI_CALLS_URL).mock(return_value=httpx.Response(
+        201, text="v=0 answer", headers={"Location": "/v1/realtime/calls/rtc_1"},
+    ))
+    hangup = respx.post(realtime_calls.HANGUP_URL.format(call_id="rtc_1")).mock(return_value=httpx.Response(200))
+    assert client.post("/api/voice/realtime", json={"sdp": OFFER}).status_code == 502
+    assert hangup.called
+
+
+@respx.mock
+def test_overdue_calls_are_hung_up_and_the_rest_left_alone(monkeypatch):
+    import asyncio
+    import time
+
+    now = time.time()
+    calls = {"late": now - 17 * 60, "gone": now - 17 * 60, "stuck": now - 17 * 60, "new": now - 60}
+
+    class Redis:
+        async def zrangebyscore(self, key, low, high, offset=None, count=None):
+            return [call for call, at in calls.items() if low <= at <= high]
+
+        async def zrem(self, key, *members):
+            for member in members:
+                del calls[member]
+
+        async def zremrangebyscore(self, key, low, high):
+            pass
+
+    monkeypatch.setattr(realtime_calls, "get_limiter_client", lambda: Redis())
+    for call_id, status in (("late", 200), ("gone", 404), ("stuck", 500)):
+        respx.post(realtime_calls.HANGUP_URL.format(call_id=call_id)).mock(return_value=httpx.Response(status))
+    asyncio.run(realtime_calls.end_overdue_calls())
+    # One OpenAI wouldn't end is tried again next time.
+    assert set(calls) == {"stuck", "new"}

@@ -112,7 +112,7 @@ All endpoints are rate-limited per IP via Upstash Redis.
 | `/api/deepgram-token` | GET | Mint a short-lived Deepgram key (60s TTL) | 20/min |
 | `/api/voice/chat` | POST | Stream a voice turn (SSE: `content`, `tool_call`, `error`, `[DONE]`), including `end_voice` | 40/min, 1,000/day |
 | `/api/voice/config` | GET | Which voice engine calls use | none |
-| `/api/voice/realtime` | POST | Start a speech-to-speech call: WebRTC offer in, answer out | 5/min, and 100/day across all visitors |
+| `/api/voice/realtime` | POST | Start a speech-to-speech call: WebRTC offer in, answer out | 5/min and 20/day, and 100/day across all visitors |
 | `/api/voice/realtime/sync` | POST | Save a realtime call's turns; describe the screen for the model | 60/min |
 | `/api/health` | GET | Health check | -- |
 

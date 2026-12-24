@@ -51,6 +51,3 @@ async def health():
         },
     }
 
-@app.get("/api/debug")
-async def debug():
-    return {"routes": [r.path for r in app.routes]}

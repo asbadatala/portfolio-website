@@ -97,6 +97,8 @@ REALTIME_VOICE = "cedar"
 # OpenAI allows the account 200,000 realtime tokens a minute and a reply counts about 14,500, so
 # about 14 fit; the rest is room for the calls already going.
 REALTIME_BUSY_REPLIES = 10
+# The page hangs up at 15 minutes (MAX_CALL_MS in call.js); past this the server does it.
+MAX_REALTIME_CALL_SECONDS = 16 * 60
 
 # Which engine a voice call uses: "cascade" (Deepgram, VOICE_MODEL, Deepgram) or "realtime".
 VOICE_ENGINES = ("cascade", "realtime")

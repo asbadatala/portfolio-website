@@ -132,15 +132,14 @@ class ChatFlow:
             args = None
         error = validate_call(call.name, args, self.portfolio, self.mode.tools) if self.portfolio else "no site content"
         if error or not call.id:
-            logger.warning(f"Dropped invalid tool call {call.name}({call.arguments}): {error}")
+            logger.warning(f"Dropped invalid tool call {call.name}: {error}")
             return None
         return {"id": call.id, "name": call.name, "arguments": args}
 
     async def process_turn(self, message: str):
         """Yields SSE: `content` chunks, at most one `tool_call`, `error`, then `[DONE]`."""
-        logger.info(
-            f"ChatFlow (session: {self.session_id}, round {len(self.tool_results) + 1}): {message[:100]}..."
-        )
+        # The words stay out of the logs: visitors paste job descriptions and contact details.
+        logger.info(f"ChatFlow (session: {self.session_id}, round {len(self.tool_results) + 1}, {len(message)} characters)")
         history_task = asyncio.create_task(self._history(message))
 
         event_entries = [{"role": "event", "content": describe_event(e)} for e in self.events]
