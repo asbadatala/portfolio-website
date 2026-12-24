@@ -101,6 +101,8 @@ DEEPGRAM or OPENAI
 
       <p><strong>The cost of that choice is trust.</strong> The browser belongs to the visitor, so it can't hold a real API key. With Deepgram, my server mints a key that lasts 60 seconds, and the page renews it every 50. With speech-to-speech, my server sets up the call, and the browser never sees a key at all.</p>
 
+      <p><strong>Why not a long-running server?</strong> I already run one on Fly.io for <a href="https://dc.badatala.com">Living DC</a>, so I could have used it here. Sending the audio through it would give me full control of a call, but every sound would make an extra stop, and any problem with that server would end the conversation. What I would put there is a small service that watches a call without carrying its audio. OpenAI lets a server attach to a live speech-to-speech call, so it could catch a promised action that never happened, or end a call whose instructions were changed. I'd add it if speech-to-speech stays the main engine.</p>
+
       <h2>Decision 2: Retrieval or the Whole Knowledge Base</h2>
       <p>I started where most people do, with retrieval-augmented generation (RAG). It took three versions to get to something simpler.</p>
 
