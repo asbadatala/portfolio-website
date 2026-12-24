@@ -20,6 +20,14 @@ export function createReader({ root, store, content, onOpen }) {
   const body = /** @type {HTMLElement} */ (root.querySelector('.reader-body'));
   const desk = root.closest('.desk');
 
+  // A link within the post scrolls the sheet and leaves the address alone.
+  body.addEventListener('click', (e) => {
+    const link = /** @type {Element} */ (e.target).closest('a[href^="#"]');
+    if (!link) return;
+    e.preventDefault();
+    body.querySelector(`[id="${link.getAttribute('href')?.slice(1)}"]`)?.scrollIntoView({ block: 'start' });
+  });
+
   /** Post id last announced, so a re-render doesn't speak it twice. */
   let announced = '';
 

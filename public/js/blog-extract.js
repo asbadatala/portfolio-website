@@ -43,6 +43,8 @@ function sanitize(node, doc) {
       continue;
     }
     const copy = doc.createElement(el.tagName.toLowerCase());
+    // A heading keeps its id, so a footnote in the post can point at it.
+    if (/^H[234]$/.test(el.tagName) && el.id) copy.id = el.id;
     if (el.tagName === 'A') {
       const href = el.getAttribute('href');
       if (href) {

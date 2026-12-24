@@ -246,3 +246,16 @@ test('the two voice diagrams sit side by side, except on a phone', async ({ page
     expect(cut, `${width}px window`).toBe(false);
   }
 });
+
+test('a footnote in a post scrolls to its section without changing the address', async ({ page }) => {
+  await installMocks(page);
+  await page.goto('/?view=projects');
+  await page.locator('#projects-overlay a[href="/projects/portfolio/blog"]').first().click();
+  const heading = page.locator('.reader-body #prompt-caching');
+  await expect(heading).not.toBeInViewport();
+  await expect(page).toHaveURL(/\/projects\/portfolio\/blog$/);
+  const address = page.url();
+  await page.locator('.reader-body').getByRole('link', { name: '* With prompt caching.' }).click();
+  await expect(heading).toBeInViewport();
+  expect(page.url()).toBe(address);
+});

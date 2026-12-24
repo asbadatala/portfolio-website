@@ -72,23 +72,23 @@
       <p>The main constraint is hosting. The backend is a set of Vercel serverless functions: short requests, no long-lived process. That suits the fourth requirement and works against the second, because a voice call is one long connection. So the browser holds the live audio connection itself, and my server only answers short requests.</p>
 
       <h2>Decision 1: Retrieval or the Whole Knowledge Base</h2>
-      <p>I started where most people do, with retrieval-augmented generation (RAG). It took three versions to get to something simpler.</p>
+      <p>I started where most people do, with retrieval-augmented generation (RAG). It took three versions to get to something that was more accurate, faster, and at the same cost.</p>
 
       <figure>
         <ol>
-          <li><strong>Version 1: two models and a search</strong><br>
-            Question → a model rewrites it → vector search → a second model answers from the top 4 or 5 chunks.<br>
-            <em>Why I moved on: two model calls in a row made it too slow.</em></li>
-          <li><strong>Version 2: one model and a search</strong><br>
-            Question → vector search → a model answers from the top chunks.<br>
+          <li><strong>Version 1: two LLMs and a search</strong><br>
+            User question → an LLM interprets and rewrites it → vector search → a second LLM answers from the top chunks.<br>
+            <em>Why I moved on: two LLM calls in a row made it too slow.</em></li>
+          <li><strong>Version 2: one LLM and a search</strong><br>
+            User question → vector search → an LLM answers from the top chunks.<br>
             <em>Why I moved on: it was faster, but accuracy dropped, because the search missed sections that held the answer.</em></li>
-          <li><strong>Version 3: one model, no search (current)</strong><br>
-            Question → a model answers with the whole knowledge base in its prompt.<br>
+          <li><strong>Version 3: one LLM, no search (current)</strong><br>
+            User question → an LLM answers with the whole knowledge base in its prompt.<br>
             <em>What changed: nothing can be missed by a search, because there isn't one.</em></li>
         </ol>
       </figure>
 
-      <p>I made the move to version 2 without an eval set. Before version 3 I built one, and it showed what version 2 was missing: asked where I interned, it said it didn't know, <strong>every single time</strong>. The internship section never ranked in the top four results.</p>
+      <p>I created an eval set. Here are the results for Version 2 and Version 3:</p>
 
       <table>
         <thead>
@@ -98,8 +98,10 @@
           <tr><td>Runs passing every check</td><td>65 of 69</td><td><strong>69 of 69</strong></td></tr>
           <tr><td>Median time to first token, text</td><td>1,234ms</td><td><strong>833ms</strong></td></tr>
           <tr><td>Median time to first token, voice</td><td>1,125ms</td><td><strong>781ms</strong></td></tr>
+          <tr><td>Knowledge cost per answer (estimate)</td><td>about $0.002</td><td>about $0.002<a href="#prompt-caching">*</a></td></tr>
         </tbody>
       </table>
+      <p><a href="#prompt-caching">* With prompt caching.</a> At full price it would be about $0.023.</p>
 
       <p>I expected the bigger prompt to be the expensive option. With prompt caching, it's about even. Four retrieved chunks are roughly 950 tokens at full price, or about $0.002 per answer. All 11,500 tokens of my knowledge base, read from the cache at a tenth of the price, also cost about $0.002.</p>
 
@@ -107,7 +109,7 @@
 
       <p><strong>When I'd go back:</strong> the cost of a full prompt grows with the knowledge base, and the cost of four chunks doesn't. At five times the size I'd be paying about $0.01 per answer instead of $0.002, plus a larger charge whenever the cache is cold. I'd run the comparison again well before that.</p>
 
-      <h3>The caching bug that cost six times too much</h3>
+      <h3 id="prompt-caching">The caching bug that cost six times too much</h3>
       <p>That math depends on the cache working, and for a while it didn't. I had put the shared text first and the per-visitor text last, seen one cache hit in a test, and moved on. But the model I use only reuses a prompt up to a boundary at the <em>end of a message</em>, and I was sending both parts as one message. In a test of 12 different questions, not one reply after the first hit the cache.</p>
 
       <p>Nothing failed. Answers were correct and just as fast. I only found it when I priced a whole call for the comparison below. Splitting the prompt into two messages, and marking the end of the first, took the cost of a reply from <strong>$0.040 to about $0.007</strong>. Every reply now logs its cached tokens, because a cost bug doesn't show up as an error.</p>
