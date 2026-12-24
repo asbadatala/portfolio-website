@@ -253,9 +253,9 @@
       <p>What mattered was how each one failed. The cheapest model opened the wrong page when asked for a demo that doesn't exist, and in a harder set it opened GitHub right after being told "don't open anything". I paid more, and waited about 60ms longer, for a model that made neither mistake. With caching, that costs me less than $7 more per thousand replies.</p>
 
       <h2>Decision 3: Pipeline or Speech-to-Speech</h2>
-      <p>This was the hardest call, because neither option wins everywhere. The original design chains three models: Deepgram turns speech into text, a language model answers, and Deepgram turns the answer back into speech.</p>
+      <p>This was the hardest call, because neither option wins everywhere. The pipeline chains three models: Deepgram turns speech into text, a language model answers, and Deepgram turns the answer back into speech.</p>
 
-      <p>The newer option, <code>gpt-realtime-2.1</code>, replaces all three steps with one model that hears audio and answers in audio.</p>
+      <p>Speech-to-speech, using <code>gpt-realtime-2.1</code>, replaces all three with one model that hears audio and answers in audio.</p>
 
       <figure>
         <pre><code>PIPELINE: three models
@@ -265,7 +265,7 @@
       ▼
 ┌──────────────────────────────┐
 │ 1. SPEECH TO TEXT            │
-│ Deepgram Flux                │
+│ Deepgram Flux v1.5           │
 └──────────────────────────────┘
       │ transcript
       ▼
@@ -310,55 +310,58 @@
   Visitor hears the answer</code></pre>
       </figure>
 
-      <h3>What made me look</h3>
-      <p>I asked the live site, "Can you open Ankit's résumé?" Deepgram heard "open <em>on kids'</em> resume". The agent said, "I think you mean Ankit's résumé. Let me open it." Then it did nothing.</p>
-
-      <p>That's two bugs. The transcript lost my name, and the model promised an action without calling the tool.</p>
-
-      <p>It's also a weakness of the design. In a chain, every stage inherits the mistakes of the one before it, and the language model never hears the audio that would have cleared things up.</p>
-
       <h3>The benchmark</h3>
-      <p>I ran the same six-question call, a little over two minutes long, three times through each engine. A real browser played computer-spoken questions into a fake microphone, and I timed from the last sound of the question to the first sound of the answer.</p>
+      <p>I ran the same six-question call, a little over two minutes long, three times through each engine, side by side on the live server. A real browser played computer-spoken questions into a fake microphone, and I timed from the last sound of the question to the first sound of the answer.</p>
+
+      <p>To test hearing, I played 48 requests in eight computer voices to each engine, first in quiet and then over loud background chatter.</p>
 
       <table>
         <thead>
           <tr><th></th><th>Deepgram pipeline</th><th>Speech-to-speech</th></tr>
         </thead>
         <tbody>
-          <tr><td>Cost per call</td><td><strong>$0.09</strong></td><td>$0.26</td></tr>
-          <tr><td>Answering a question, median</td><td><strong>1.7s</strong></td><td>1.9s</td></tr>
-          <tr><td>"Can you open his resume?", median</td><td>2.8s</td><td><strong>1.5s</strong></td></tr>
-          <tr><td>Evals passed, as graded</td><td>152 of 165 (92%)</td><td>51 of 55 (93%)</td></tr>
+          <tr><td>Cost per call</td><td><strong>$0.09</strong></td><td>$0.25</td></tr>
+          <tr><td>Answering a question, median</td><td>2.0s</td><td><strong>1.6s</strong></td></tr>
+          <tr><td>"Can you open his resume?", median</td><td>1.8s</td><td><strong>1.4s</strong></td></tr>
+          <tr><td>Right response, quiet</td><td>48 of 48</td><td>48 of 48</td></tr>
+          <tr><td>Right response, loud chatter</td><td>35 of 48</td><td><strong>39 of 48</strong></td></tr>
+          <tr><td>Typed evals passed, as graded</td><td>152 of 165 (92%)</td><td>51 of 55 (93%)</td></tr>
           <tr><td>Replies a minute, all visitors</td><td><strong>About 70</strong></td><td>About 14</td></tr>
-          <tr><td>Browser code</td><td>1,163 lines</td><td><strong>613 lines</strong></td></tr>
+          <tr><td>Browser code</td><td>1,172 lines</td><td><strong>613 lines</strong></td></tr>
         </tbody>
       </table>
 
-      <p><strong>Speed.</strong> The totals are close, but the time goes to different places:</p>
+      <p><strong>Speed.</strong> Speech-to-speech is about 0.4 seconds faster, and the time goes to different places:</p>
 
       <table>
         <thead>
           <tr><th>Median across all questions</th><th>Deepgram pipeline</th><th>Speech-to-speech</th></tr>
         </thead>
         <tbody>
-          <tr><td>Noticing the visitor has stopped</td><td>0.3s</td><td>1.0s</td></tr>
-          <tr><td>From there to the first sound</td><td>1.4s</td><td>0.7s</td></tr>
+          <tr><td>Noticing the visitor has stopped</td><td><strong>0.2s</strong></td><td>0.8s</td></tr>
+          <tr><td>From there to the first sound</td><td>1.5s</td><td><strong>0.7s</strong></td></tr>
         </tbody>
       </table>
 
-      <p>Speech-to-speech answers in half the time, then gives the advantage back by waiting longer to be sure you've finished. If I wanted a faster agent, that wait is where I'd look first.</p>
+      <p>Speech-to-speech waits longer to be sure you've finished, then more than makes it up, because one model does the work of three. If I wanted it faster still, that wait is where I'd look first.</p>
 
-      <p><strong>Cost.</strong> The two bills have different shapes. The pipeline's is spread across listening ($0.02), thinking ($0.04) and speaking ($0.04). The first call after a quiet half hour adds about $0.03 to refill the cache. In speech-to-speech, about half goes on the agent's own voice, and every new call pays full price for the prompt once. The gap is about $0.17 a call. At 100 calls a month that's $17, which I'd pay for a better conversation. At 100,000 calls it's $17,000, and I'd choose the pipeline.</p>
+      <p><strong>Hearing.</strong> In quiet, both gave the right response every time. In loud chatter speech-to-speech did slightly better, but four requests out of 48 is too small a gap to decide on. These were computer voices, so real accents and microphones could change it.</p>
+
+      <p><strong>Cost.</strong> The two bills have different shapes. The pipeline's is spread across listening ($0.02), thinking ($0.04) and speaking ($0.04). The first call after a quiet half hour adds about $0.03 to refill the cache. In speech-to-speech, about half goes on the agent's own voice, and every new call pays full price for the prompt once. The gap is about $0.16 a call. At 100 calls a month that's $16, which I'd pay for a faster conversation. At 100,000 calls it's $16,000, and I'd choose the pipeline.</p>
 
       <p><strong>Control.</strong> The pipeline has text at every step, so my server can check a reply before it's too late. If the agent says "let me open it" without a tool call, the server asks again and requires one. With speech-to-speech the audio goes straight to the browser, and I have no such check. A visitor can also rewrite the agent's instructions on their own call. That only affects them, but it means I limit calls and end long ones from the server instead of trusting the page.</p>
 
       <h3>What I chose</h3>
-      <p>Speech-to-speech takes the calls, and the Deepgram pipeline is the fallback. In tests, computer-spoken audio of "on kids' resume" opened the résumé every time, because the model hears the name instead of reading a bad transcript of it. When the visitor asks for something on the page, it responds nearly twice as fast.</p>
+      <p><mark>Speech-to-speech takes the calls, and the Deepgram pipeline is the fallback.</mark> It was close. They tie on accuracy in a quiet room, and each wins on different things after that. What decided it is how this site is used: calls are few and short, so a visitor notices a faster answer, and I barely notice $0.16.</p>
+
+      <p>What I give up is control, so that is the part I watch. For a product with thousands of calls a month, or one where every action has to be checked, I'd choose the pipeline.</p>
 
       <p>The fallback is there because of capacity. OpenAI counts the whole prompt against my per-minute limit, cached or not, so I get about 14 replies a minute across every visitor. My server counts recent replies and sends new calls to Deepgram before that limit is reached. The visitor just sees a call start.</p>
 
       <h2>How I Measure Accuracy</h2>
-      <p>The eval set started at 23 questions and is now 55. It covers facts, summaries of what's on screen, page actions, off-topic requests, and identity (it's my agent, and it shouldn't pretend to be me). Exact checks handle facts and tool calls, and a small model grades the open-ended answers. When the live site gets something wrong, that question joins the set. The "on kids' resume" bug is in there now.</p>
+      <p>The eval set started at 23 questions and is now 55. It covers facts, summaries of what's on screen, page actions, off-topic requests, and identity (it's my agent, and it shouldn't pretend to be me). Exact checks handle facts and tool calls, and a small model grades the open-ended answers. When the live site gets something wrong, that question joins the set.</p>
+
+      <p>These questions are typed, so they test what the agent says and does, not how well it hears. That's why the voice engines also got the spoken test above.</p>
 
       <p><strong>I don't take the score at face value.</strong> The pipeline scored 152 of 165. I ran the failing questions again, read the answers, and found that most of the failures were the grader's:</p>
       <ul>

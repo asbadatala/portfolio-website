@@ -16,9 +16,9 @@ Demo (2/6/2026):
 | Knowledge | `data_ingestion/documents/*.md`, the whole set in every prompt (no retrieval), with OpenAI prompt caching |
 | Evals | LangSmith: golden set, rule-based checks and an LLM judge (`evals/`) |
 | Sessions | Upstash Redis (shared between chat and voice) |
-| Voice STT | Deepgram Flux v1.5 (WebSocket, client-side) |
-| Voice TTS | Deepgram Aura (WebSocket, client-side) |
-| Voice, speech-to-speech (behind `VOICE_ENGINE=realtime`) | OpenAI `gpt-realtime-2.1` (WebRTC, client-side) in place of the STT, LLM and TTS chain |
+| Voice (default) | Speech-to-speech: OpenAI `gpt-realtime-2.1` (WebRTC, client-side) |
+| Voice (fallback) STT | Deepgram Flux v1.5 (WebSocket, client-side) |
+| Voice (fallback) TTS | Deepgram Aura (WebSocket, client-side) |
 | Frontend | Vanilla HTML/CSS/JS, Web Audio API, AnalyserNode |
 
 ## Architecture
@@ -79,7 +79,7 @@ The prompt is ordered for **prompt caching**: the rules, site content, knowledge
 
 `evals/golden_set.json` holds 55 questions: facts, "summarize this" on each page, tool calls (for example "Open up his LinkedIn" must call `open_link("linkedin")`) guardrails, and who the agent says it is (asked in both chat and voice, so a full run is 75 turns). `evals/run.py` sends each one through the real agent and scores it with rule-based checks (required and banned phrases, the right tool and arguments) and, for the cases a phrase can't settle, an LLM judge with a rubric. Each run is a LangSmith experiment, so two versions of a prompt or setup compare side by side. Run it before and after a change to the prompt, content or model; see [evals/README.md](evals/README.md).
 
-### Voice: Client-Side WebSocket Architecture
+### Voice Fallback: Client-Side WebSocket Architecture
 
 Since Vercel can't hold WebSocket connections, the browser owns the Deepgram connections directly. The server mints 60-second ephemeral Deepgram keys, and the client refreshes them every ~50 seconds during an active call so new TTS connections never hit an expired token. This keeps the architecture serverless-compatible while maintaining low-latency audio streaming.
 
@@ -93,9 +93,9 @@ Since Vercel can't hold WebSocket connections, the browser owns the Deepgram con
 | Vercel proxy | IP extraction reads `x-real-ip` so rate limits apply to the real client, not Vercel's internal proxy |
 | Redis outage | Chat and voice turns are counted in memory instead; routes that hand out paid access refuse |
 
-### Voice: Speech-to-Speech (`VOICE_ENGINE=realtime`)
+### Voice Default: Speech-to-Speech
 
-With the flag set, a call skips Deepgram and the chat model: `gpt-realtime-2.1` hears the microphone and answers in audio over WebRTC. The browser sends its WebRTC offer to `/api/voice/realtime`, and the server sets the call up with OpenAI using the same voice prompt, knowledge base and tools, so no key reaches the browser. The model's tool calls arrive on the data channel, run through the same action registry as everything else, and their results go back the same way. Between turns the browser posts to `/api/voice/realtime/sync`, which saves what was said to the shared session and returns a description of the screen for the model. A call realtime can't take (at capacity, over the daily cap, or OpenAI down) runs on the Deepgram pipeline instead, as every call does without the flag (the default).
+A call skips Deepgram and the chat model: `gpt-realtime-2.1` hears the microphone and answers in audio over WebRTC. The browser sends its WebRTC offer to `/api/voice/realtime`, and the server sets the call up with OpenAI using the same voice prompt, knowledge base and tools, so no key reaches the browser. The model's tool calls arrive on the data channel, run through the same action registry as everything else, and their results go back the same way. Between turns the browser posts to `/api/voice/realtime/sync`, which saves what was said to the shared session and returns a description of the screen for the model. A call realtime can't take (at capacity, over the daily cap, or OpenAI down) runs on the Deepgram pipeline instead. `VOICE_ENGINE=cascade` sends every call there.
 
 ### Voice: Interruption and State Management
 
@@ -195,7 +195,7 @@ python server.py       # http://localhost:3001, reads .env
 npm ci
 ```
 
-`.env` needs `OPENAI_API_KEY`, `DEEPGRAM_API_KEY`, `DEEPGRAM_PROJECT_ID`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Set `ALLOWED_ORIGINS=http://localhost:3001` for local CORS. `LANGSMITH_API_KEY` is only needed to upload eval runs. `VOICE_ENGINE=realtime` switches calls to speech-to-speech; leave it out for the Deepgram pipeline. `UPSTASH_VECTOR_REST_URL` and `UPSTASH_VECTOR_REST_TOKEN` are still read at startup and by the keep-alive cron until the vector index is removed.
+`.env` needs `OPENAI_API_KEY`, `DEEPGRAM_API_KEY`, `DEEPGRAM_PROJECT_ID`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Set `ALLOWED_ORIGINS=http://localhost:3001` for local CORS. `LANGSMITH_API_KEY` is only needed to upload eval runs. Calls use speech-to-speech; `VOICE_ENGINE=cascade` switches them to the Deepgram pipeline. `UPSTASH_VECTOR_REST_URL` and `UPSTASH_VECTOR_REST_TOKEN` are still read at startup and by the keep-alive cron until the vector index is removed.
 
 ### Checks
 
