@@ -9,7 +9,6 @@ const TEMPLATE_TEXT = /^\s*\[.*\]\s*$/;
 // Browsers read "//host" and "/\host" as another origin, not a path on this site.
 const SITE_PATH = /^\/(?![/\\])/;
 const VIDEO_PATH = /\.(?:mp4|webm|mov)(?:$|[?#])/i;
-const LINKEDIN_EMBED = /^https:\/\/www\.linkedin\.com\/embed\//;
 
 /** @param {unknown} value @returns {value is string} */
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
@@ -144,10 +143,18 @@ export function validatePortfolio(data) {
         if (!isSitePath(demo.poster)) errors.push(`${where}.demo.poster must be a site path`);
       }
     }
-    if ('linkedinPost' in project) {
-      const embed = project.linkedinPost;
-      if (!isText(embed) || !LINKEDIN_EMBED.test(embed)) {
-        errors.push(`${where}.linkedinPost must be a https://www.linkedin.com/embed/ URL`);
+    if ('featuredIn' in project) {
+      const featured = Array.isArray(project.featuredIn) ? project.featuredIn : [];
+      if (!Array.isArray(project.featuredIn)) errors.push(`${where}.featuredIn must be a list`);
+      featured.forEach((/** @type {any} */ item, /** @type {number} */ j) => {
+        const spot = `${where}.featuredIn[${j}]`;
+        needText(item, 'label', spot);
+        needText(item, 'note', spot);
+        if (!String(item?.url ?? '').startsWith('https://')) errors.push(`${spot}.url must be an https:// URL`);
+      });
+      // The card shows two at most; the post holds the rest.
+      if (featured.length > 1 && !isSitePath(project.links?.blog)) {
+        errors.push(`${where}.featuredIn needs a blog post on this site for its full list`);
       }
     }
   });

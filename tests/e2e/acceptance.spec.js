@@ -223,7 +223,7 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   expect(await pills.count()).toBeGreaterThan(0);
   for (const pill of await pills.all()) {
     await expect(pill).toHaveAttribute('href', /^(?:https:\/\/|\/)/);
-    await expect(pill).toHaveText(/Visit|Demo|LinkedIn|Blog|Code/);
+    await expect(pill).toHaveText(/Visit|Demo|Blog|Code/);
   }
   await expect(overlay.locator('.project-demo-chip')).toHaveCount(0);
   const portfolio = overlay.locator('[data-project="portfolio"]');
@@ -232,12 +232,9 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
   await expect(overlay.locator('[data-project="living-dc"] ul.project-pills a.pill')).toHaveText([
     'Visit ↗',
     'Demo',
-    'LinkedIn',
     'Blog',
     'Code ↗',
   ]);
-  await expect(overlay.locator('[data-project="portfolio"] a.pill', { hasText: 'LinkedIn' })).toHaveCount(0);
-  await expect(overlay.locator('[data-project="how-close"] a.pill', { hasText: 'LinkedIn' })).toHaveCount(0);
   await expect(overlay.locator('[data-project="mobile-app"]')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Ankit: home' }).click();
@@ -303,8 +300,8 @@ for (const { width, height, chat } of demoLightboxViewports) {
       });
       if (pillGroup === null) throw new Error('pill group missing');
       expect(pillGroup.listCount).toBe(1);
-      expect(pillGroup.pillCount).toBe(5);
-      expect(pillGroup.labels).toEqual(['Visit ↗', 'Demo', 'LinkedIn', 'Blog', 'Code ↗']);
+      expect(pillGroup.pillCount).toBe(4);
+      expect(pillGroup.labels).toEqual(['Visit ↗', 'Demo', 'Blog', 'Code ↗']);
       expect(pillGroup.allInList).toBe(true);
       expect(pillGroup.overflow).toBe(false);
       if (pillGroup.rowGaps.length > 0) {
@@ -355,9 +352,6 @@ for (const { width, height, chat } of demoLightboxViewports) {
   }
 }
 
-const LIVING_DC_LINKEDIN_EMBED =
-  'https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:7537636921590788100';
-
 const lightboxLayoutViewports = [
   { width: 1440, height: 900 },
   { width: 1280, height: 800 },
@@ -365,183 +359,153 @@ const lightboxLayoutViewports = [
 ];
 
 for (const { width, height } of lightboxLayoutViewports) {
-  for (const mode of /** @type {const} */ (['demo', 'post'])) {
-    test(`lightbox close clears ${mode} media at ${width}×${height}`, async ({ page }) => {
-      await installMocks(page);
-      await page.setViewportSize({ width, height });
-      await openHome(page);
-      await page.locator('#chat-input').click();
-      await page.keyboard.type('/work');
-      await page.keyboard.press('Enter');
-      await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
+  test(`lightbox close clears demo media at ${width}×${height}`, async ({ page }) => {
+    await installMocks(page);
+    await page.setViewportSize({ width, height });
+    await openHome(page);
+    await page.locator('#chat-input').click();
+    await page.keyboard.type('/work');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
 
-      const pillLabel = mode === 'demo' ? 'Demo' : 'LinkedIn';
-      await page.locator('[data-project="living-dc"] a.pill', { hasText: pillLabel }).click();
-      await expect(page.locator('#video-lightbox')).toHaveAttribute('data-open', '');
+    await page.locator('[data-project="living-dc"] a.pill', { hasText: 'Demo' }).click();
+    await expect(page.locator('#video-lightbox')).toHaveAttribute('data-open', '');
 
-      const layout = await page.evaluate((kind) => {
-        const close = document.querySelector('.video-lightbox-close');
-        const frame = document.querySelector('.video-lightbox-frame');
-        const media = document.querySelector(kind === 'post' ? '.video-lightbox-embed' : '.video-lightbox-video');
-        if (
-          !(close instanceof HTMLElement && frame instanceof HTMLElement && media instanceof HTMLElement)
-        ) {
-          return null;
-        }
-        const root = document.getElementById('video-lightbox');
-        const closeBox = close.getBoundingClientRect();
-        const frameBox = frame.getBoundingClientRect();
-        const mediaBox = media.getBoundingClientRect();
-        const intersects = !(
-          closeBox.right <= mediaBox.left
-          || closeBox.left >= mediaBox.right
-          || closeBox.bottom <= mediaBox.top
-          || closeBox.top >= mediaBox.bottom
-        );
-        const closeInViewport =
-          closeBox.left >= 0
-          && closeBox.top >= 0
-          && closeBox.right <= window.innerWidth
-          && closeBox.bottom <= window.innerHeight;
-        let containerWidth = window.innerWidth;
-        if (root instanceof HTMLElement) {
-          const pad = getComputedStyle(root);
-          const padX = parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight);
-          containerWidth = root.getBoundingClientRect().width - padX;
-        }
-        const gapPx = closeBox.left - mediaBox.right;
-        const topDelta = Math.abs(closeBox.top - mediaBox.top);
-        const expectedEmbedHeight = Math.min(842, window.innerHeight * 0.88);
-        const video = media instanceof HTMLVideoElement ? media : null;
-        return {
-          containerWidth,
-          closeBesideMedia: closeBox.left >= mediaBox.right + 7,
-          closeStackedAbove:
-            closeBox.bottom <= mediaBox.top + 2
-            && Math.abs(closeBox.right - mediaBox.right) <= 2,
-          topAligned: topDelta <= 2,
-          gapPx: Math.round(gapPx),
-          topDelta: Math.round(topDelta),
-          close: {
-            left: Math.round(closeBox.left),
-            top: Math.round(closeBox.top),
-            right: Math.round(closeBox.right),
-            bottom: Math.round(closeBox.bottom),
-            width: Math.round(closeBox.width),
-            height: Math.round(closeBox.height),
-          },
-          frame: {
-            left: Math.round(frameBox.left),
-            top: Math.round(frameBox.top),
-            right: Math.round(frameBox.right),
-            bottom: Math.round(frameBox.bottom),
-            width: Math.round(frameBox.width),
-            height: Math.round(frameBox.height),
-          },
-          media: {
-            left: Math.round(mediaBox.left),
-            top: Math.round(mediaBox.top),
-            right: Math.round(mediaBox.right),
-            bottom: Math.round(mediaBox.bottom),
-            width: Math.round(mediaBox.width),
-            height: Math.round(mediaBox.height),
-          },
-          closeIntersectsMedia: intersects,
-          closeInViewport,
-          innerWidth: Math.round(window.innerWidth),
-          scrollWidth: document.documentElement.scrollWidth,
-          expectedEmbedHeight: Math.round(expectedEmbedHeight),
-          mediaHasSrc:
-            kind === 'post'
-              ? media instanceof HTMLIFrameElement && Boolean(media.src)
-              : video instanceof HTMLVideoElement && Boolean(video.currentSrc || video.src),
-          videoPlaying: video ? !video.paused && video.readyState >= 2 : null,
-        };
-      }, mode);
-      if (layout === null) throw new Error('lightbox layout missing');
-
-      expect(layout.closeIntersectsMedia).toBe(false);
-      expect(layout.closeInViewport).toBe(true);
-      if (layout.containerWidth >= 560) {
-        expect(layout.closeBesideMedia).toBe(true);
-        expect(layout.topAligned).toBe(true);
-        expect(layout.gapPx).toBeGreaterThanOrEqual(8);
-        expect(layout.gapPx).toBeLessThanOrEqual(14);
-      } else {
-        expect(layout.closeStackedAbove).toBe(true);
+    const layout = await page.evaluate(() => {
+      const close = document.querySelector('.video-lightbox-close');
+      const frame = document.querySelector('.video-lightbox-frame');
+      const media = document.querySelector('.video-lightbox-video');
+      if (
+        !(close instanceof HTMLElement && frame instanceof HTMLElement && media instanceof HTMLElement)
+      ) {
+        return null;
       }
-      expect(layout.close.width).toBeGreaterThanOrEqual(44);
-      expect(layout.close.height).toBeGreaterThanOrEqual(44);
-      expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth + 1);
-      expect(layout.mediaHasSrc).toBe(true);
-
-      if (mode === 'post') {
-        expect(layout.media.height).toBeGreaterThanOrEqual(layout.expectedEmbedHeight - 2);
-        expect(layout.media.height).toBeLessThanOrEqual(layout.expectedEmbedHeight + 2);
-        const maxFrame =
-          layout.containerWidth >= 560
-            ? Math.min(layout.containerWidth * 0.92, 504)
-            : Math.min(layout.innerWidth * 0.92, 504);
-        expect(layout.frame.width).toBeGreaterThanOrEqual(Math.round(maxFrame) - 2);
-        expect(layout.frame.width).toBeLessThanOrEqual(Math.round(maxFrame) + 2);
-        if (width === 390) {
-          expect(layout.media.width).toBeGreaterThanOrEqual(356);
-        }
-      } else {
-        await expect.poll(async () => page.evaluate(() => {
-          const video = document.querySelector('.video-lightbox-video');
-          return video instanceof HTMLVideoElement
-            && Boolean(video.currentSrc || video.src)
-            && video.readyState >= 2
-            && !video.paused;
-        })).toBe(true);
+      const root = document.getElementById('video-lightbox');
+      const closeBox = close.getBoundingClientRect();
+      const frameBox = frame.getBoundingClientRect();
+      const mediaBox = media.getBoundingClientRect();
+      const intersects = !(
+        closeBox.right <= mediaBox.left
+        || closeBox.left >= mediaBox.right
+        || closeBox.bottom <= mediaBox.top
+        || closeBox.top >= mediaBox.bottom
+      );
+      const closeInViewport =
+        closeBox.left >= 0
+        && closeBox.top >= 0
+        && closeBox.right <= window.innerWidth
+        && closeBox.bottom <= window.innerHeight;
+      let containerWidth = window.innerWidth;
+      if (root instanceof HTMLElement) {
+        const pad = getComputedStyle(root);
+        const padX = parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight);
+        containerWidth = root.getBoundingClientRect().width - padX;
       }
-
-      await page.keyboard.press('Escape');
+      const gapPx = closeBox.left - mediaBox.right;
+      const topDelta = Math.abs(closeBox.top - mediaBox.top);
+      const video = media instanceof HTMLVideoElement ? media : null;
+      return {
+        containerWidth,
+        closeBesideMedia: closeBox.left >= mediaBox.right + 7,
+        closeStackedAbove:
+          closeBox.bottom <= mediaBox.top + 2
+          && Math.abs(closeBox.right - mediaBox.right) <= 2,
+        topAligned: topDelta <= 2,
+        gapPx: Math.round(gapPx),
+        topDelta: Math.round(topDelta),
+        close: {
+          left: Math.round(closeBox.left),
+          top: Math.round(closeBox.top),
+          right: Math.round(closeBox.right),
+          bottom: Math.round(closeBox.bottom),
+          width: Math.round(closeBox.width),
+          height: Math.round(closeBox.height),
+        },
+        frame: {
+          left: Math.round(frameBox.left),
+          top: Math.round(frameBox.top),
+          right: Math.round(frameBox.right),
+          bottom: Math.round(frameBox.bottom),
+          width: Math.round(frameBox.width),
+          height: Math.round(frameBox.height),
+        },
+        media: {
+          left: Math.round(mediaBox.left),
+          top: Math.round(mediaBox.top),
+          right: Math.round(mediaBox.right),
+          bottom: Math.round(mediaBox.bottom),
+          width: Math.round(mediaBox.width),
+          height: Math.round(mediaBox.height),
+        },
+        closeIntersectsMedia: intersects,
+        closeInViewport,
+        innerWidth: Math.round(window.innerWidth),
+        scrollWidth: document.documentElement.scrollWidth,
+        mediaHasSrc:
+          video instanceof HTMLVideoElement && Boolean(video.currentSrc || video.src),
+        videoPlaying: video ? !video.paused && video.readyState >= 2 : null,
+      };
     });
-  }
+    if (layout === null) throw new Error('lightbox layout missing');
+
+    expect(layout.closeIntersectsMedia).toBe(false);
+    expect(layout.closeInViewport).toBe(true);
+    if (layout.containerWidth >= 560) {
+      expect(layout.closeBesideMedia).toBe(true);
+      expect(layout.topAligned).toBe(true);
+      expect(layout.gapPx).toBeGreaterThanOrEqual(8);
+      expect(layout.gapPx).toBeLessThanOrEqual(14);
+    } else {
+      expect(layout.closeStackedAbove).toBe(true);
+    }
+    expect(layout.close.width).toBeGreaterThanOrEqual(44);
+    expect(layout.close.height).toBeGreaterThanOrEqual(44);
+    expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth + 1);
+    expect(layout.mediaHasSrc).toBe(true);
+
+    await expect.poll(async () => page.evaluate(() => {
+      const video = document.querySelector('.video-lightbox-video');
+      return video instanceof HTMLVideoElement
+        && Boolean(video.currentSrc || video.src)
+        && video.readyState >= 2
+        && !video.paused;
+    })).toBe(true);
+
+    await page.keyboard.press('Escape');
+  });
 }
 
-test('Living DC Post opens the shared lightbox with a lazy-loaded iframe', async ({ page }) => {
+for (const width of [320, 390, 768, 1280, 1728, 2542]) {
+  test(`"Featured in" stays on one line inside its card at ${width}`, async ({ page }) => {
+    await installMocks(page);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/?view=projects');
+    const row = page.locator('[data-project="living-dc"] .project-featured');
+    await expect(row.locator('.featured-link').first()).toHaveText('Smart City Top 100 ↗');
+    await expect(page.locator('.project-featured')).toHaveCount(2);
+    await expect(row).toHaveCSS('height', '44px');
+    // Both names, or the first and how many are left.
+    const second = await row.locator('.featured-link').nth(1).isVisible();
+    if (second) await expect(row.locator('.featured-more')).toBeHidden();
+    else await expect(row.locator('.featured-more')).toHaveText('+1 more');
+    // No name is cut short, except on the very smallest phones.
+    if (width === 320) return;
+    for (const name of await page.locator('.featured-name:visible').all()) {
+      expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    }
+  });
+}
+
+test('"+1 more" opens the blog post at the full list', async ({ page }) => {
   await installMocks(page);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openHome(page);
-  await page.locator('#chat-input').click();
-  await page.keyboard.type('/work');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#projects-overlay')).toHaveAttribute('data-open', '');
-
-  const postPill = page.locator('[data-project="living-dc"] a.pill', { hasText: 'LinkedIn' });
-  const homeUrl = page.url();
-
-  await expect(page.locator('.video-lightbox-embed')).not.toHaveAttribute('src');
-  await postPill.click();
-  await expect(page.locator('#video-lightbox')).toHaveAttribute('data-open', '');
-  await expect(page.locator('#reader-overlay')).not.toHaveAttribute('data-open', '');
-  expect(page.url()).toBe(homeUrl);
-
-  const embed = page.locator('.video-lightbox-embed');
-  await expect(embed).toHaveAttribute('src', LIVING_DC_LINKEDIN_EMBED);
-  await expect(embed).toHaveAttribute('title', 'Embedded post');
-  await expect(embed).toHaveAttribute('allowfullscreen', '');
-
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#video-lightbox')).not.toHaveAttribute('data-open', '');
-  await expect(embed).not.toHaveAttribute('src');
-  await expect(postPill).toBeFocused();
-
-  await postPill.click();
-  await expect(embed).toHaveAttribute('src', LIVING_DC_LINKEDIN_EMBED);
-  await page.locator('.video-lightbox-close').click();
-  await expect(page.locator('#video-lightbox')).not.toHaveAttribute('data-open', '');
-  await expect(embed).not.toHaveAttribute('src');
-
-  await postPill.click();
-  await expect(embed).toHaveAttribute('src', LIVING_DC_LINKEDIN_EMBED);
-  await page.locator('#video-lightbox').click({ position: { x: 8, y: 8 } });
-  await expect(page.locator('#video-lightbox')).not.toHaveAttribute('data-open', '');
-  await expect(embed).not.toHaveAttribute('src');
-  await expect(postPill).toBeFocused();
+  await page.setViewportSize({ width: 1728, height: 1000 });
+  await page.goto('/?view=projects');
+  await page.locator('[data-project="living-dc"] .featured-more').click();
+  const heading = page.locator('#reader-overlay h2', { hasText: 'Featured In' });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(page.locator('#reader-overlay a', { hasText: 'Smart City Top 100' })).toHaveAttribute('target', '_blank');
+  await expect(page.locator('#reader-overlay a', { hasText: 'YC Astra Games' })).toBeInViewport();
 });
 
 test('cards look alike until the pointer is on one, and the grid and résumé use a wide window', async ({ page }) => {

@@ -947,25 +947,6 @@ html.video-lightbox-locked {
   }
 }
 
-.video-lightbox-panel[data-mode='embed'] .video-lightbox-frame {
-  aspect-ratio: auto;
-  max-height: none;
-  background: #fdfbf7;
-  width: min(92cqw, 504px);
-}
-
-@container video-lightbox (min-width: 560px) {
-  .video-lightbox-panel[data-mode='embed'] .video-lightbox-frame {
-    width: min(504px, 92cqw, calc(100cqw - 44px - var(--lightbox-close-gap)));
-  }
-}
-
-@container video-lightbox (max-width: 559px) {
-  .video-lightbox-panel[data-mode='embed'] .video-lightbox-frame {
-    width: min(92vw, 504px);
-  }
-}
-
 .video-lightbox-close {
   flex: 0 0 auto;
 }
@@ -980,18 +961,6 @@ html.video-lightbox-locked {
 }
 
 .video-lightbox-video[hidden] {
-  display: none;
-}
-
-.video-lightbox-embed {
-  display: block;
-  width: 100%;
-  height: min(842px, 88vh);
-  border: 0;
-  background: #fdfbf7;
-}
-
-.video-lightbox-embed[hidden] {
   display: none;
 }
 
@@ -1199,13 +1168,101 @@ html.video-lightbox-locked {
   }
 }
 
+.project-foot {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+/* Always one line: projects.js drops the second name when it doesn't fit, and a long only name is cut short. */
+.project-featured {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  margin: 6px 0 0;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.project-featured > span {
+  margin-right: 6px;
+}
+
+.project-featured a {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: pre;
+}
+
+.project-featured a[hidden] {
+  display: none;
+}
+
+.featured-link {
+  min-width: 0;
+}
+
+.featured-more {
+  flex: none;
+}
+
+.featured-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-featured a + a::before {
+  content: '·';
+  margin: 0 6px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.project-featured a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.project-card:has(:focus-visible) .project-featured {
+  border-color: var(--green-line);
+  color: var(--green-soft);
+}
+
+.project-card:has(:focus-visible) .project-featured a {
+  color: var(--panel);
+}
+
+.project-card:has(:focus-visible) .project-featured a + a::before {
+  color: var(--green-soft);
+}
+
+@media (hover: hover) {
+  .project-card:hover .project-featured {
+    border-color: var(--green-line);
+    color: var(--green-soft);
+  }
+
+  .project-card:hover .project-featured a {
+    color: var(--panel);
+  }
+
+  .project-card:hover .project-featured a + a::before {
+    color: var(--green-soft);
+  }
+}
+
 .project-pills {
   display: flex;
   flex-wrap: wrap;
   column-gap: 16px;
-  align-content: flex-end;
-  margin: auto 0 0;
-  padding: 8px 0 0;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
