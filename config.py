@@ -100,12 +100,13 @@ REALTIME_BUSY_REPLIES = 10
 # The page hangs up at 15 minutes (MAX_CALL_MS in call.js); past this the server does it.
 MAX_REALTIME_CALL_SECONDS = 16 * 60
 
-# Which engine a voice call uses: "cascade" (Deepgram, VOICE_MODEL, Deepgram) or "realtime".
+# Which engine a voice call uses: "realtime", or "cascade" (Deepgram, VOICE_MODEL, Deepgram).
+# Under "realtime", a call it can't take still falls back to the cascade.
 VOICE_ENGINES = ("cascade", "realtime")
-VOICE_ENGINE = os.getenv("VOICE_ENGINE", "").strip().lower() or "cascade"
+VOICE_ENGINE = os.getenv("VOICE_ENGINE", "").strip().lower() or "realtime"
 if VOICE_ENGINE not in VOICE_ENGINES:
-    logger.warning(f"Unknown VOICE_ENGINE {VOICE_ENGINE!r}; using cascade")
-    VOICE_ENGINE = "cascade"
+    logger.warning(f"Unknown VOICE_ENGINE {VOICE_ENGINE!r}; using realtime")
+    VOICE_ENGINE = "realtime"
 
 # Input limits (characters)
 # Room for a pasted job description

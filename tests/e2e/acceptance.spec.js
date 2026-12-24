@@ -1140,5 +1140,6 @@ test('loading the site plays no closing slide, and opening a page still slides',
 
   await page.locator('[data-nav-action="open_document"]').first().click();
   await expect(page.locator('#resume-overlay')).toHaveAttribute('data-open', '');
-  expect(await seen()).toContain('resume-overlay transform');
+  // The browser reports the slide a frame after the page opens.
+  await expect.poll(seen).toContain('resume-overlay transform');
 });

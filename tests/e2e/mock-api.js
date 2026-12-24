@@ -13,6 +13,7 @@ import { expect } from '@playwright/test';
  * @property {ChatBody[]} chats
  * @property {ChatBody[]} voice
  * @property {import('@playwright/test').WebSocketRoute | null} stt
+ * @property {string[]} spoken  Every message sent to text-to-speech
  */
 
 /** @param {object[]} payloads */
@@ -56,7 +57,7 @@ function chatEvents(body) {
  */
 export async function installMocks(page) {
   /** @type {ApiMock} */
-  const api = { chats: [], voice: [], stt: null };
+  const api = { chats: [], voice: [], stt: null, spoken: [] };
 
   await page.route('**/api/deepgram-token', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ key: 'test-key' }) }),
@@ -90,6 +91,7 @@ export async function installMocks(page) {
     }
     socket.onMessage((message) => {
       const text = typeof message === 'string' ? message : '';
+      api.spoken.push(text);
       if (text.includes('"Flush"')) socket.send(JSON.stringify({ type: 'Flushed' }));
     });
   });

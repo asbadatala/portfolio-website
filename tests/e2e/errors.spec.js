@@ -65,13 +65,44 @@ test('a microphone message stays until dismissed, clear of the tooltip', async (
   await expect(page.locator('#chat-input')).toBeFocused();
 });
 
+test('a promise to open a page is spoken before the follow-up reply arrives', async ({ page }) => {
+  const api = await installMocks(page);
+  /** @type {() => void} */
+  let sendFollowUp = () => {};
+  const followUp = new Promise((resolve) => (sendFollowUp = () => resolve(undefined)));
+  await page.route('**/api/voice/chat', async (route) => {
+    const second = Boolean(route.request().postDataJSON().tool_results?.length);
+    if (second) await followUp;
+    const events = second
+      ? [{ content: 'It’s open.' }]
+      : [
+          { content: 'I’ll open the résumé.' },
+          { tool_call: { id: 'call_resume', name: 'open_document', arguments: { id: 'resume' } } },
+        ];
+    const body = `${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join('')}data: [DONE]\n\n`;
+    await route.fulfill({ status: 200, contentType: 'text/event-stream', body });
+  });
+  await openHome(page);
+  await call(page);
+  await expect.poll(() => api.stt !== null).toBe(true);
+  api.stt?.send(JSON.stringify({ type: 'TurnInfo', event: 'EndOfTurn', transcript: 'open his resume' }));
+
+  await expect.poll(() => api.spoken.some((text) => text.includes('I’ll open the résumé.')), { timeout: 10_000 }).toBe(true);
+  expect(api.spoken.at(-1)).toContain('"Flush"');
+  expect(api.spoken.some((text) => text.includes('It’s open.'))).toBe(false);
+  sendFollowUp();
+  await expect.poll(() => api.spoken.some((text) => text.includes('It’s open.'))).toBe(true);
+});
+
 test('dropped speech recognition reconnects, and a second drop ends the call and says so', async ({ page }) => {
   const api = await installMocks(page);
   await openHome(page);
   await call(page);
   await expect.poll(() => api.stt !== null).toBe(true);
   const first = api.stt;
-  expect(new URL(first?.url() ?? '').searchParams.getAll('keyterm')).toContain('Ankit');
+  const listen = new URL(first?.url() ?? '').searchParams;
+  expect(listen.getAll('keyterm')).toContain('Ankit');
+  expect(listen.get('model')).toBe('flux-general-en-v1.5');
   await first?.close({ code: 1011 });
   await expect.poll(() => api.stt !== first).toBe(true);
   await expect(page.locator('#call-label')).toHaveText(/Listening|Speaking/);

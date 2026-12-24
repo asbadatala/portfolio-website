@@ -99,6 +99,8 @@ button {
   position: fixed;
   inset: 0;
   overflow: hidden;
+  /* Closed pages wait off to the side. Focusing one can scroll a hidden overflow, never a clipped one. */
+  overflow: clip;
   container: page / size;
   background: var(--floor) url('/objects/desk/marble.webp') center / cover no-repeat;
 }
@@ -639,7 +641,8 @@ button {
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: 8px 24px 24px 48px;
+  /* The same side margins as the résumé, so both pages are one width. */
+  padding: 8px 40px 24px;
   container: desk / inline-size;
 }
 
@@ -647,7 +650,7 @@ button {
   display: flex;
   flex: 1;
   flex-direction: column;
-  width: min(780px, 100%);
+  width: min(980px, 100%);
   min-height: 0;
   margin: 0 auto;
   padding: 40px 0 0;
@@ -701,10 +704,18 @@ button {
 .reader-body h2,
 .reader-body h3,
 .reader-body h4 {
-  margin: 28px 0 8px;
+  margin: 24px 0 6px;
   color: var(--ink);
-  font: 700 22px/1.3 var(--font-display);
-  letter-spacing: -0.02em;
+  font: 700 18px/1.35 var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+/* Sections stand well apart from the subheadings inside them. */
+.reader-body h2 {
+  margin: 44px 0 10px;
+  font-size: 28px;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
 }
 
 .reader-body p,
@@ -737,15 +748,120 @@ button {
   background: none;
 }
 
+/* Diagrams to compare: side by side everywhere but a phone. Each is 32 characters wide, and
+   the text shrinks to fit half the figure. */
+.reader-body figure {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+  container: figure / inline-size;
+}
+
+.reader-body figure pre {
+  margin: 0;
+  font-size: min(1em, calc((100cqi - 34px) / 18));
+  /* Linux otherwise rounds each letter to a whole pixel, which adds up over a line. */
+  text-rendering: geometricPrecision;
+}
+
+@container figure (min-width: 430px) {
+  .reader-body figure pre {
+    padding: 14px 12px;
+    font-size: min(1em, calc((50cqi - 31px) / 18));
+  }
+}
+
+/* A numbered timeline: one step under the next, joined by a line. The last is where things stand. */
+.reader-body figure:has(> ol) {
+  display: block;
+}
+
+.reader-body figure ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.reader-body figure li {
+  position: relative;
+  margin: 0;
+  padding: 2px 0 22px 46px;
+  counter-increment: step;
+}
+
+.reader-body figure li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--green);
+  border-radius: 50%;
+  color: var(--green);
+  font-weight: 700;
+}
+
+.reader-body figure li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 34px;
+  bottom: 4px;
+  left: 14px;
+  width: 2px;
+  background: color-mix(in srgb, var(--green) 35%, transparent);
+}
+
+.reader-body figure li:last-child {
+  padding-bottom: 0;
+}
+
+.reader-body figure li:last-child::before {
+  background: var(--green);
+  color: var(--paper);
+}
+
+/* Tight lines, so the boxes in a diagram join up. */
+.reader-body pre {
+  line-height: 1.3;
+}
+
 .reader-body table {
   width: 100%;
   margin: 0 0 16px;
   border-collapse: collapse;
 }
 
+.reader-body th,
+.reader-body td {
+  padding: 8px 14px 8px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--taupe) 30%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
+
 .reader-intro[hidden],
 .reader-body[hidden] {
   display: none;
+}
+
+/* The wider sheet makes longer lines, so the text grows with it. */
+@container desk (min-width: 900px) {
+  .reader-body {
+    font-size: 17px;
+  }
+}
+
+/* The résumé grows at a 1500px desk; this container is that less its 80px of margins. */
+@container desk (min-width: 1420px) {
+  .reader-sheet {
+    width: min(1120px, 100%);
+  }
 }
 
 /* ---------- Project demo video: compact centered lightbox ---------- */
@@ -2182,7 +2298,7 @@ html.video-lightbox-locked {
 
   .reader-frame {
     width: 100%;
-    padding: calc(72px + env(safe-area-inset-top)) 16px 0;
+    padding: calc(72px + env(safe-area-inset-top)) 40px 0;
     box-sizing: border-box;
   }
 
@@ -2245,6 +2361,12 @@ html.video-lightbox-locked {
   .resume-sheet {
     --sheet-top: calc(74px + env(safe-area-inset-top));
     margin-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 559px) {
+  .reader-frame {
+    padding-inline: 12px;
   }
 }
 

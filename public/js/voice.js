@@ -148,6 +148,7 @@ export function downsample(samples, sourceSampleRate, targetSampleRate) {
 /**
  * @typedef {object} VoiceSpeaker
  * @property {(text: string) => void} push  Speaks complete sentences as text arrives
+ * @property {() => void} release  Speaks whatever is held now, because no more text is coming for a while
  * @property {() => Promise<void>} end  Speaks the tail and waits for it to finish
  */
 
@@ -427,7 +428,8 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
 
     return new Promise((resolve, reject) => {
       const params = new URLSearchParams({
-        model: 'flux-general-en',
+        // Named in full: the plain 'flux-general-en' still serves v1.0.
+        model: 'flux-general-en-v1.5',
         encoding: 'linear16',
         sample_rate: '16000',
         eot_threshold: '0.7',
@@ -744,6 +746,13 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
         const parsed = takeSentences(buffer + text);
         buffer = parsed.rest;
         parsed.sentences.forEach(speak);
+      },
+      release() {
+        if (!buffer.trim() || ttsSocket?.readyState !== WebSocket.OPEN) return;
+        speak(buffer);
+        buffer = '';
+        ttsPendingFlushes++;
+        ttsSocket.send(JSON.stringify({ type: 'Flush' }));
       },
       async end() {
         if (buffer.trim()) speak(buffer);

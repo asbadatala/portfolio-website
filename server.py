@@ -74,7 +74,16 @@ async def project_blog(slug: str):
     return FileResponse("public/index.html") if slug else FileResponse("public/index.html")
 
 # Serve static files from public folder
-app.mount("/", StaticFiles(directory="public"), name="static")
+class FreshStaticFiles(StaticFiles):
+    """Browsers recheck every file, as they do on Vercel, so an edit shows on a plain refresh."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
+        return response
+
+
+app.mount("/", FreshStaticFiles(directory="public"), name="static")
 
 # --------------------------
 # Main Entry Point
