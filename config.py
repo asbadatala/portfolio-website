@@ -106,8 +106,16 @@ if VOICE_ENGINE not in VOICE_ENGINES:
     VOICE_ENGINE = "cascade"
 
 # Input limits (characters)
-MAX_CHAT_MESSAGE_CHARS = 1000
+# Room for a pasted job description
+MAX_CHAT_MESSAGE_CHARS = 8000
 MAX_VOICE_MESSAGE_CHARS = 2000
+
+# Requests per IP. A turn is one request, or up to three when it opens something, and an
+# office can share one IP, so these sit far above what people do and only stop scripts.
+CHAT_REQUESTS_PER_MINUTE = 40
+CHAT_REQUESTS_PER_DAY = 1000
+# A call takes one Deepgram key to start and one every 50 seconds after that.
+DEEPGRAM_KEYS_PER_MINUTE = 20
 
 # Session constants
 SESSION_HISTORY_KEY_PREFIX = "chat_session:"

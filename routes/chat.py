@@ -6,7 +6,7 @@ import uuid
 from fastapi import APIRouter, Request, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
-from config import logger, MAX_CHAT_MESSAGE_CHARS
+from config import CHAT_REQUESTS_PER_DAY, CHAT_REQUESTS_PER_MINUTE, MAX_CHAT_MESSAGE_CHARS, logger
 from flows.chat import ChatFlow
 from services.content import portfolio_for_prompt
 from services.rate_limit import RateLimiter
@@ -82,12 +82,13 @@ async def create_session():
 @router.post("/chat")
 async def chat(
     request: Request,
-    _rate_limit=Depends(RateLimiter(requests=20, window=60, endpoint="chat")),
+    _rate_limit=Depends(RateLimiter(requests=CHAT_REQUESTS_PER_MINUTE, window=60, endpoint="chat")),
+    _daily_limit=Depends(RateLimiter(requests=CHAT_REQUESTS_PER_DAY, window=86400, endpoint="chat-daily")),
 ):
     """
     Process a chat message and stream the response as SSE (see read_turn for the body).
 
-    Rate limited to 20 requests/minute per IP. Messages are capped at
+    Rate limited per IP, by the minute and the day. Messages are capped at
     MAX_CHAT_MESSAGE_CHARS characters.
     """
     flow, message = await read_turn(request, MAX_CHAT_MESSAGE_CHARS, "text")

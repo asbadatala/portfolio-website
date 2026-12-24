@@ -88,7 +88,7 @@ Since Vercel can't hold WebSocket connections, the browser owns the Deepgram con
 | Protection | Implementation |
 |---|---|
 | API key exposure | Server mints 60s TTL Deepgram keys and the client refreshes them during active calls; the real key never reaches the browser |
-| Abuse prevention | Redis-backed per-IP rate limiting (token: 5/min, chat: 20/min, voice: 20/min) |
+| Abuse prevention | Redis-backed per-IP rate limiting (token: 20/min; chat and voice: 40/min and 1,000/day each) |
 | Cross-origin | CORS locked to production domain (`badatala.com`) |
 | Vercel proxy | IP extraction reads `x-real-ip` so rate limits apply to the real client, not Vercel's internal proxy |
 | Fail-open | If Redis is unavailable, rate limiter degrades gracefully (allows requests) |
@@ -108,9 +108,9 @@ All endpoints are rate-limited per IP via Upstash Redis.
 | Endpoint | Method | Description | Rate Limit |
 |---|---|---|---|
 | `/api/session` | POST | Create a new chat session | -- |
-| `/api/chat` | POST | Stream an LLM response grounded in the knowledge base (SSE: `content`, `tool_call`, `error`, `[DONE]`); continuations carry `tool_results` | 20/min |
-| `/api/deepgram-token` | GET | Mint a short-lived Deepgram key (60s TTL) | 5/min |
-| `/api/voice/chat` | POST | Stream a voice turn (SSE: `content`, `tool_call`, `error`, `[DONE]`), including `end_voice` | 20/min |
+| `/api/chat` | POST | Stream an LLM response grounded in the knowledge base (SSE: `content`, `tool_call`, `error`, `[DONE]`); continuations carry `tool_results` | 40/min, 1,000/day |
+| `/api/deepgram-token` | GET | Mint a short-lived Deepgram key (60s TTL) | 20/min |
+| `/api/voice/chat` | POST | Stream a voice turn (SSE: `content`, `tool_call`, `error`, `[DONE]`), including `end_voice` | 40/min, 1,000/day |
 | `/api/voice/config` | GET | Which voice engine calls use | none |
 | `/api/voice/realtime` | POST | Start a speech-to-speech call: WebRTC offer in, answer out | 5/min, and 100/day across all visitors |
 | `/api/voice/realtime/sync` | POST | Save a realtime call's turns; describe the screen for the model | 60/min |

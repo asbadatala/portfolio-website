@@ -4,8 +4,8 @@
 export class CallCancelled extends Error {}
 
 /** Every open call costs money by the minute, so calls must end on their own. */
-const MAX_CALL_MS = 5 * 60 * 1000;
-const IDLE_HANGUP_MS = 60 * 1000;
+const MAX_CALL_MS = 15 * 60 * 1000;
+const IDLE_HANGUP_MS = 2 * 60 * 1000;
 const HIDDEN_HANGUP_MS = 30 * 1000;
 
 /** @typedef {Error & {userFacing?: boolean}} VoiceError */
@@ -91,7 +91,7 @@ export async function openMicrophone(assertCurrent) {
 }
 
 /**
- * Ends a call after five minutes, a minute of silence, or half a minute in a background tab.
+ * Ends a call after fifteen minutes, two minutes of silence, or half a minute in a background tab.
  * @param {{isBusy: () => boolean, onEnd: (reason: string) => void}} options
  */
 export function createWatchdogs({ isBusy, onEnd }) {
@@ -131,10 +131,10 @@ export function createWatchdogs({ isBusy, onEnd }) {
       stop();
       running = true;
       touch();
-      limitTimer = setTimeout(() => onEnd('Call ended: calls are limited to 5 minutes.'), MAX_CALL_MS);
+      limitTimer = setTimeout(() => onEnd('Call ended: calls are limited to 15 minutes.'), MAX_CALL_MS);
       idleTimer = setInterval(() => {
         if (isBusy()) touch();
-        else if (Date.now() - lastActivityAt > IDLE_HANGUP_MS) onEnd('Call ended after a minute of silence.');
+        else if (Date.now() - lastActivityAt > IDLE_HANGUP_MS) onEnd('Call ended after two minutes of silence.');
       }, 5000);
       onVisibilityChange();
     },

@@ -342,7 +342,7 @@ def test_chat_route_rejects_state_events_and_results_outside_the_enums(client, e
 
 @pytest.mark.parametrize(
     ("body", "status"),
-    [({}, 400), ({"message": "   "}, 400), ({"message": "x" * 1001}, 413)],
+    [({}, 400), ({"message": "   "}, 400), ({"message": "x" * 8001}, 413)],
 )
 def test_chat_route_rejects_bad_messages(client, body, status):
     assert client.post("/api/chat", json=body).status_code == status
