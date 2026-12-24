@@ -761,12 +761,14 @@ button {
 .reader-body figure pre {
   margin: 0;
   font-size: min(1em, calc((100cqi - 34px) / 18));
+  /* Linux otherwise rounds each letter to a whole pixel, which adds up over a line. */
+  text-rendering: geometricPrecision;
 }
 
 @container figure (min-width: 430px) {
   .reader-body figure pre {
     padding: 14px 12px;
-    font-size: min(1em, calc((50cqi - 31px) / 17.5));
+    font-size: min(1em, calc((50cqi - 31px) / 18));
   }
 }
 
