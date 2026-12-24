@@ -229,3 +229,19 @@ test('a post is as wide as the résumé, at every window size', async ({ page })
     expect([post?.x, post?.width], `${width}px window`).toEqual([resume?.x, resume?.width]);
   }
 });
+
+test('the two voice diagrams sit side by side, except on a phone', async ({ page }) => {
+  await installMocks(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [390, 768, 1024, 1280, 1728]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/?view=projects');
+    await page.locator('#projects-overlay a[href="/projects/portfolio/blog"]').first().click();
+    const diagrams = page.locator('.reader-body figure pre');
+    await expect(diagrams).toHaveCount(2);
+    const [left, right] = await diagrams.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top));
+    expect(left === right, `${width}px window`).toBe(width > 390);
+    const cut = await diagrams.evaluateAll((all) => all.some((el) => el.scrollWidth > el.clientWidth));
+    expect(cut, `${width}px window`).toBe(false);
+  }
+});

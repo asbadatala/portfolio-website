@@ -748,16 +748,25 @@ button {
   background: none;
 }
 
-/* Diagrams to compare: side by side when both fit, stacked when they don't. */
+/* Diagrams to compare: side by side everywhere but a phone. Each is 32 characters wide, and
+   the text shrinks to fit half the figure. */
 .reader-body figure {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 328px), 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
   margin: 0 0 16px;
+  container: figure / inline-size;
 }
 
 .reader-body figure pre {
   margin: 0;
+}
+
+@container figure (min-width: 430px) {
+  .reader-body figure pre {
+    padding: 14px 12px;
+    font-size: min(1em, calc((50cqi - 31px) / 17.5));
+  }
 }
 
 /* Tight lines, so the boxes in a diagram join up. */
