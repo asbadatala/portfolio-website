@@ -342,7 +342,7 @@ def test_chat_route_rejects_state_events_and_results_outside_the_enums(client, e
 
 @pytest.mark.parametrize(
     ("body", "status"),
-    [({}, 400), ({"message": "   "}, 400), ({"message": "x" * 1001}, 413)],
+    [({}, 400), ({"message": "   "}, 400), ({"message": "x" * 8001}, 413)],
 )
 def test_chat_route_rejects_bad_messages(client, body, status):
     assert client.post("/api/chat", json=body).status_code == status
@@ -659,3 +659,34 @@ def test_the_fixed_prefix_is_identical_across_visitors_and_screens(client):
     prefix = prompts[0][: prompts[0].index("DESK RIGHT NOW")]
     assert len(prefix) > 20_000
     assert all(prompt.startswith(prefix) for prompt in prompts)
+
+
+@pytest.mark.parametrize("reply, promised", [
+    ("I think you mean Ankit’s résumé. Let me open it.", True),
+    ("I'll open Ankit's résumé.", True),
+    ("Sure, let me quickly pull up his projects.", True),
+    ("I can open Ankit’s résumé if that’s what you meant.", False),
+    ("If you like, I’ll open his résumé.", False),
+    ("Want me to open it? I can show his projects too.", False),
+    ("He opened the pipeline to other teams.", False),
+])
+def test_promises_action(reply, promised):
+    from flows.chat import promises_action
+
+    assert promises_action(reply) is promised
+
+
+@respx.mock
+def test_voice_keeps_a_promise_it_made_without_a_tool_call():
+    from flows.chat import ChatFlow
+
+    route = respx.post(OPENAI_URL).mock(side_effect=[
+        httpx.Response(200, text=openai_stream("Let me ", "open it.")),
+        httpx.Response(200, text=openai_tool_stream("open_document", '{"id": "resume"}')),
+    ])
+    ui_state = {"overlay": "none", "focused_project": None, "mode": "voice", "post": None}
+    flow = ChatFlow(None, get_portfolio(), ui_state, [], [], "voice")
+    events = sse_events("".join(asyncio.run(collect(flow.process_turn("Open on kids' resume")))))
+    assert events[2]["tool_call"]["name"] == "open_document"
+    assert events[-1] == "[DONE]" and len(events) == 4
+    assert sent(route)["tool_choice"] == "required"

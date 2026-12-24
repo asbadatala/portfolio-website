@@ -5,6 +5,7 @@ runs the LLM call with page tools, and keeps session history.
 """
 import json
 import asyncio
+import re
 from dataclasses import dataclass
 from typing import Literal, Optional
 
@@ -20,6 +21,20 @@ from services.tools import (
 # Text-to-speech reads a voice error aloud, so it is one short sentence a person would say.
 VOICE_FALLBACK = "Sorry, I lost my train of thought there. Could you ask me that again?"
 
+# "Let me open it" is only words unless a tool call comes with it. An offer ("I can open…", "If you
+# like, I'll open…", "Shall I…?") is not a promise.
+PROMISE = re.compile(
+    r"\b(?:let me|i'll|i will|i'm going to)\s+(?:\w+\s+){0,2}?(?:open|show|pull|bring|put|take you|download|close)\b",
+    re.IGNORECASE,
+)
+
+
+def promises_action(reply: str) -> bool:
+    return any(
+        PROMISE.search(sentence) and not sentence.endswith("?") and not re.search(r"\bif\b", sentence, re.IGNORECASE)
+        for sentence in re.split(r"(?<=[.!?])\s+", reply.replace("’", "'").strip())
+    )
+
 
 @dataclass(frozen=True)
 class Mode:
@@ -31,6 +46,8 @@ class Mode:
     unavailable: str
     failed: str
     empty: str
+    # Ask once more for the tool call when a reply promises an action without one.
+    keeps_promises: bool = False
 
 
 MODES = {
@@ -51,12 +68,24 @@ MODES = {
         unavailable=VOICE_FALLBACK,
         failed=VOICE_FALLBACK,
         empty=VOICE_FALLBACK,
+        keeps_promises=True,
     ),
 }
 
 
 def sse(payload) -> str:
     return f"data: {payload if isinstance(payload, str) else json.dumps(payload)}\n\n"
+
+
+def desk_context(portfolio: Optional[dict], ui_state: dict) -> dict:
+    """What the prompts need to describe the screen: the desk state, and the full text of the page that is open."""
+    overlay = ui_state.get("overlay")
+    return {
+        "desk": ui_state,
+        "post": article_for_slug(portfolio, ui_state.get("post")) if overlay == "post" and portfolio else None,
+        # The open résumé goes in whole, as the open post does, so "summarize this" reads the sheet.
+        "resume": resume_text(portfolio) if overlay == "resume" and portfolio else None,
+    }
 
 
 class ChatFlow:
@@ -121,15 +150,30 @@ class ChatFlow:
             args = None
         error = validate_call(call.name, args, self.portfolio, self.mode.tools) if self.portfolio else "no site content"
         if error or not call.id:
-            logger.warning(f"Dropped invalid tool call {call.name}({call.arguments}): {error}")
+            logger.warning(f"Dropped invalid tool call {call.name}: {error}")
             return None
         return {"id": call.id, "name": call.name, "arguments": args}
 
+    async def _promised_call(self, messages: list[dict], reply: str) -> dict | None:
+        """The tool call a reply promised but left out. The visitor has already heard the reply, so a failure adds nothing."""
+        messages = messages + [
+            {"role": "assistant", "content": reply},
+            {"role": "system", "content": "You said you would do that but called no tool. Call the tool now."},
+        ]
+        tools = tool_schemas(self.portfolio, self.mode.tools)
+        try:
+            async for kind, value in stream_completion(self.mode.model, messages, tools, tool_choice="required"):
+                if kind != "content" and (call := self._checked_call(value)):
+                    logger.info(f"Recovered a promised tool call: {call['name']}")
+                    return call
+        except Exception as e:
+            logger.error(f"Could not recover a promised tool call: {e}")
+        return None
+
     async def process_turn(self, message: str):
         """Yields SSE: `content` chunks, at most one `tool_call`, `error`, then `[DONE]`."""
-        logger.info(
-            f"ChatFlow (session: {self.session_id}, round {len(self.tool_results) + 1}): {message[:100]}..."
-        )
+        # The words stay out of the logs: visitors paste job descriptions and contact details.
+        logger.info(f"ChatFlow (session: {self.session_id}, round {len(self.tool_results) + 1}, {len(message)} characters)")
         history_task = asyncio.create_task(self._history(message))
 
         event_entries = [{"role": "event", "content": describe_event(e)} for e in self.events]
@@ -139,28 +183,22 @@ class ChatFlow:
             )
 
         history = await history_task
-        post = None
-        if self.ui_state.get("overlay") == "post" and self.portfolio:
-            post = article_for_slug(self.portfolio, self.ui_state.get("post"))
-        # The open résumé goes in whole, as the open post does, so "summarize this" reads the sheet.
-        resume = resume_text(self.portfolio) if self.ui_state.get("overlay") == "resume" and self.portfolio else None
         tools_left = self.portfolio is not None and len(self.tool_results) < MAX_TOOL_ROUNDS
         system = jinja_env.get_template(self.mode.template).render(
             knowledge=knowledge_base(),
             chat_history=format_chat_history(history + event_entries),
             portfolio=self.portfolio,
-            desk=self.ui_state,
-            post=post,
-            resume=resume,
             tools=tools_left,
+            **desk_context(self.portfolio, self.ui_state),
         )
 
+        messages = self._messages(system, message)
         reply = ""
         tool_call = None
         try:
             async for kind, value in stream_completion(
                 self.mode.model,
-                self._messages(system, message),
+                messages,
                 tool_schemas(self.portfolio, self.mode.tools) if tools_left else None,
             ):
                 if kind == "content":
@@ -179,6 +217,12 @@ class ChatFlow:
             yield sse({"error": self.mode.failed})
             yield sse("[DONE]")
             return
+
+        # Not after a tool result: "I'll open it" there usually describes what was just done.
+        if self.mode.keeps_promises and tools_left and not tool_call and not self.tool_results and promises_action(reply):
+            tool_call = await self._promised_call(messages, reply)
+            if tool_call:
+                yield sse({"tool_call": tool_call})
 
         if not reply and not tool_call:
             yield sse({"error": self.mode.empty})

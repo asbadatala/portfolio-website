@@ -1,12 +1,13 @@
 import { blogSlugs, createActions, createUiClick, linkName } from './actions.js';
 import { loadPost } from './blog-extract.js';
-import { createChat, fallbackToRun, runTurn } from './chat.js';
+import { createChat, fallbackToRun, isLongWait, runTurn, uiStateForServer } from './chat.js';
 import { createDeskLoop } from './desk.js';
 import { createDeskHistory } from './desk-history.js';
 import { createNotice } from './notice.js';
 import { createProjectsOverlay } from './overlays/projects.js';
 import { createReader } from './overlays/reader.js';
 import { createVideoLightbox } from './overlays/video-lightbox.js';
+import { createRealtimeVoice } from './realtime.js';
 import { createResumeOverlay } from './overlays/resume.js';
 import { afterTransition } from './overlays/settle.js';
 import { createNameFlight } from './name-flight.js';
@@ -54,7 +55,7 @@ const resumeRoot = byId('resume-overlay');
 const projectsRoot = byId('projects-overlay');
 const readerRoot = byId('reader-overlay');
 const overlayRoots = { document: resumeRoot, projects: projectsRoot, post: readerRoot };
-const notice = createNotice(byId('notice'));
+const notice = createNotice(byId('notice'), { onDismiss: () => focusInput() });
 const sheet = createSheet({
   panel,
   grip: /** @type {HTMLButtonElement} */ (byId('sheet-grip')),
@@ -107,8 +108,11 @@ const chat = createChat({
       event: { source: 'click', action: 'open_link', args: { target } },
     });
   },
-  notify: notice.show,
-  onSend: sheet.expand,
+  openPage: (action, args) => void runUiClick(action, args),
+  onSend: () => {
+    notice.hide();
+    sheet.expand();
+  },
   focusInput,
   getPortfolio: () => content,
 });
@@ -151,7 +155,10 @@ function stopCallTimer() {
  */
 let handleUtterance = async () => ({ failed: false, acted: false });
 
-const SPOKEN_RATE_LIMIT = 'You’re sending messages a little fast. Give it a moment, then ask me again.';
+/** @param {number | undefined} wait  Seconds */
+const spokenRateLimit = (wait) =>
+  `That’s a lot of questions at once. Give me ${wait ? `${wait} seconds` : 'a moment'}, then ask me again.`;
+const SPOKEN_DAILY_LIMIT = 'That’s all I can say out loud today, but you can keep chatting by typing.';
 const voiceGreeting = createDelayedGreeting();
 let voiceGreetingShown = false;
 let callGeneration = 0;
@@ -170,6 +177,8 @@ new MutationObserver(() => {
   endCallBtn.setAttribute('aria-label', connected ? 'End call' : 'Cancel call');
   callLabel.textContent = !connected
     ? 'Connecting'
+    : classList.contains('reconnecting')
+      ? 'Reconnecting'
     : classList.contains('muted')
       ? 'You’re muted'
       : classList.contains('processing')
@@ -179,9 +188,29 @@ new MutationObserver(() => {
           : 'Listening';
 }).observe(waveform, { attributes: true, attributeFilter: ['class'] });
 
-const voice = createVoice({
+/** The call is over, whichever engine ran it. @param {string} [reason] */
+function onHangUp(reason) {
+  const greetingPending = voiceGreeting.cancelPending();
+  voiceGreeting.bump();
+  stopCallTimer();
+  chat.showInterim('');
+  chat.endSpoken();
+  if (store.getState().mode === 'voice') {
+    if (greetingPending || !voiceGreetingShown) chat.removeLastVoiceDividerIfOn();
+    else chat.addDivider('off');
+  }
+  voiceGreetingShown = false;
+  store.dispatch({ type: 'mode/set', mode: 'text' });
+  if (reason) notice.show(reason);
+  focusInput();
+}
+
+const muteBtn = /** @type {HTMLButtonElement} */ (byId('mute-btn'));
+
+/** Speech-to-text, the chat model, then text-to-speech. */
+const cascade = createVoice({
   waveform,
-  muteBtn: /** @type {HTMLButtonElement} */ (byId('mute-btn')),
+  muteBtn,
   onInterim: (text) => chat.showInterim(text),
   onUtterance: (transcript, speaker, signal) => handleUtterance(transcript, speaker, signal),
   notify: notice.show,
@@ -189,33 +218,92 @@ const voice = createVoice({
   onRateLimit: (limited) => {
     rateLimitBadge.hidden = !limited;
   },
-  onHangUp: (reason) => {
-    const greetingPending = voiceGreeting.cancelPending();
-    voiceGreeting.bump();
-    stopCallTimer();
-    chat.showInterim('');
-    chat.endSpoken();
-    if (store.getState().mode === 'voice') {
-      if (greetingPending || !voiceGreetingShown) chat.removeLastVoiceDividerIfOn();
-      else chat.addDivider('off');
-    }
-    voiceGreetingShown = false;
-    store.dispatch({ type: 'mode/set', mode: 'text' });
-    if (reason) notice.show(reason, 6000);
-    focusInput();
-  },
+  onHangUp,
 });
+
+/** The screen, and the clicks the model hasn't heard about, as the voice routes take them. */
+function deskForServer() {
+  const state = store.getState();
+  return { session_id: getSessionId(), ui_state: uiStateForServer(state), events: state.pendingEvents };
+}
+
+/**
+ * Posts to a realtime route with the desk state, and marks the events it carried as sent.
+ * @param {string} path
+ * @param {object} body
+ */
+async function postDesk(path, body) {
+  const desk = deskForServer();
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...desk, ...body }),
+    // The last sync of a call can outlive the page.
+    keepalive: path.endsWith('/sync'),
+  });
+  if (response.ok) store.dispatch({ type: 'events/sent', count: desk.events.length });
+  return response;
+}
+
+/** Speech to speech: one model hears, thinks and talks. */
+const realtime = createRealtimeVoice({
+  waveform,
+  muteBtn,
+  connect: (sdp) => postDesk('/api/voice/realtime', { sdp }),
+  sync: (turns) => postDesk('/api/voice/realtime/sync', { turns }),
+  runTool: async (call) => {
+    const result = await runAction(call.name, call.arguments, { source: 'llm' });
+    chat.offerLinkIfBlocked(call.arguments.target, result);
+    return result;
+  },
+  openVisitorTurn() {
+    chat.beginLinkOfferTurn();
+    chat.endSpoken();
+    return chat.addPendingVisitor();
+  },
+  onAgentText: (text) => chat.appendSpoken(text),
+  onAgentEnd: () => chat.endSpoken(),
+  onHangUp,
+});
+
+// The server picks the engine (VOICE_ENGINE). Until it answers, or if it can't, calls use the cascade.
+/** @type {typeof cascade | typeof realtime} */
+let voice = cascade;
+/** @type {typeof cascade | typeof realtime} */
+let preferredVoice = cascade;
+fetch('/api/voice/config')
+  .then((response) => (response.ok ? response.json() : null))
+  .then((config) => {
+    if (config?.engine === 'realtime') preferredVoice = realtime;
+  })
+  .catch(() => {});
+
+/** Connects the call, on the cascade when realtime can't take it: at capacity, over its daily cap, or down. */
+async function connectVoice() {
+  voice = preferredVoice;
+  if (voice === cascade) return cascade.start();
+  cascade.prime();
+  try {
+    await realtime.start();
+  } catch (error) {
+    // The cascade needs the same microphone.
+    if (/** @type {{userFacing?: boolean}} */ (error).userFacing) throw error;
+    voice = cascade;
+    await cascade.start();
+  }
+}
 
 /** @returns {Promise<boolean>} whether the call started */
 async function startCall() {
   if (voice.inCall) return true;
   const generation = ++callGeneration;
+  notice.hide();
   voiceGreetingShown = false;
   voiceGreeting.bump();
   store.dispatch({ type: 'mode/set', mode: 'voice' });
   sheet.expand();
   try {
-    await voice.start();
+    await connectVoice();
     if (!voice.inCall || generation !== callGeneration) return false;
     chat.addDivider('on');
     startCallTimer();
@@ -235,7 +323,6 @@ async function startCall() {
     const userFacing = /** @type {{userFacing?: boolean}} */ (error).userFacing;
     notice.show(
       userFacing && error instanceof Error ? error.message : "Couldn't start the call. Please try again in a moment.",
-      7000,
     );
     return false;
   }
@@ -302,7 +389,7 @@ handleUtterance = async (transcript, speaker, signal) => {
       eventsSent: (count) => store.dispatch({ type: 'events/sent', count }),
       runTool: async (call) => {
         chat.endSpoken();
-        if (call.name === 'end_voice') voice.deferHangup();
+        if (call.name === 'end_voice') cascade.deferHangup();
         const result = await runAction(call.name, call.arguments, { source: 'llm' });
         if (result.ok) acted = true;
         chat.offerLinkIfBlocked(call.arguments.target, result);
@@ -319,8 +406,11 @@ handleUtterance = async (transcript, speaker, signal) => {
     if (signal.aborted) return { failed: false, acted };
     if (outcome.kind === 'http' && outcome.status === 429) {
       failed = true;
-      notice.show('Too many voice requests — please wait a moment', 6000);
-      speakLine(SPOKEN_RATE_LIMIT);
+      if (isLongWait(outcome.retryAfter)) {
+        speakLine(SPOKEN_DAILY_LIMIT);
+        cascade.deferHangup();
+        cascade.hangUp('Voice mode has reached its limit for today. You can keep chatting by typing.');
+      } else speakLine(spokenRateLimit(outcome.retryAfter));
     } else if (outcome.kind !== 'done') {
       failed = true;
       speakLine(SPOKEN_FALLBACK);
@@ -418,6 +508,13 @@ const flyName = createNameFlight({
 });
 
 store.subscribe((state, previous) => {
+  if (
+    state.overlay !== previous.overlay ||
+    state.focusedProject !== previous.focusedProject ||
+    state.pendingEvents.length > previous.pendingEvents.length
+  ) {
+    realtime.deskChanged();
+  }
   if (state.mode !== previous.mode) {
     const inCall = state.mode === 'voice';
     panel.dataset.mode = state.mode;

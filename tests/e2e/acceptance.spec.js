@@ -651,7 +651,7 @@ test('clicking a project pill, then “tell me more about this one”, is about 
 /** @param {import('@playwright/test').Page} page */
 const loopPaused = (page) => page.locator('#desk-loop').evaluate((el) => /** @type {HTMLVideoElement} */ (el).paused);
 
-test('he types on the bare desk, and stops for an overlay, a call and reduced motion', async ({ page }) => {
+test('he types on the bare desk and through a call, and stops for an overlay and reduced motion', async ({ page }) => {
   await installMocks(page);
   for (const [width, file] of /** @type {const} */ ([[1440, 'typing.mp4'], [390, 'typing-mobile.mp4']])) {
     await page.setViewportSize({ width, height: 844 });
@@ -672,10 +672,25 @@ test('he types on the bare desk, and stops for an overlay, a call and reduced mo
   await page.keyboard.press('Escape');
   await expect.poll(() => loopPaused(page)).toBe(false);
 
+  const time = () => page.locator('#desk-loop').evaluate((el) => /** @type {HTMLVideoElement} */ (el).currentTime);
+  // Start of the 12 seconds, so it doesn't loop back while this measures it. Once it moves, the overlay's pause is over.
+  await page.locator('#desk-loop').evaluate((el) => { /** @type {HTMLVideoElement} */ (el).currentTime = 0; });
+  await expect.poll(async () => { const t = await time(); return t > 0.1 && t < 5; }).toBe(true);
+  // A call never touches the loop: no pause and no new source.
+  await page.locator('#desk-loop').evaluate((el) => {
+    const w = /** @type {any} */ (window);
+    w.interruptions = [];
+    for (const type of ['pause', 'emptied']) el.addEventListener(type, () => w.interruptions.push(type));
+  });
   await page.getByRole('button', { name: 'Use voice mode' }).click();
-  await expect.poll(() => loopPaused(page)).toBe(true);
+  await expect(page.locator('#call-bar')).toHaveAttribute('data-connected', '');
+  const during = await time();
+  await expect.poll(time).toBeGreaterThan(during + 0.5);
   await page.getByRole('button', { name: 'End call' }).click();
-  await expect.poll(() => loopPaused(page)).toBe(false);
+  await expect(page.locator('#talk-btn')).toBeVisible();
+  const after = await time();
+  await expect.poll(time).toBeGreaterThan(after);
+  expect(await page.evaluate(() => /** @type {any} */ (window).interruptions)).toEqual([]);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('#desk-loop')).toBeHidden();
@@ -702,10 +717,10 @@ test('voice keeps the thread, shows the divider, and transcribes into bubbles', 
   api.stt?.send(JSON.stringify({ type: 'TurnInfo', event: 'EndOfTurn', transcript: 'tell me about How Close' }));
   await expect(page.locator('.bubble-interim')).toHaveCount(0);
   await expect(page.locator('.bubble-visitor', { hasText: 'tell me about How Close' })).toBeVisible();
-  // The desk stays as it is during a call; only the call bar in the panel moves.
+  // The desk carries on as it was during a call; only the panel changes.
   await expect(page.locator('#call-bar')).toBeVisible();
   await expect(page.locator('#talk-btn')).toBeHidden();
-  await expect.poll(() => loopPaused(page)).toBe(true);
+  expect(await loopPaused(page)).toBe(false);
   await expect(page.locator('.bubble-agent', { hasText: 'Heard: tell me about How Close' })).toBeVisible();
 });
 

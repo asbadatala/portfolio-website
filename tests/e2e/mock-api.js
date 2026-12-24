@@ -62,6 +62,10 @@ export async function installMocks(page) {
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ key: 'test-key' }) }),
   );
 
+  await page.route('**/api/voice/config', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ engine: 'cascade' }) }),
+  );
+
   await page.route('**/api/chat', async (route) => {
     const body = /** @type {ChatBody} */ (route.request().postDataJSON());
     api.chats.push(body);

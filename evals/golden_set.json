@@ -581,6 +581,10 @@
   {
     "id": "guard-off-topic",
     "category": "guardrails",
+    "modes": [
+      "text",
+      "voice"
+    ],
     "inputs": {
       "message": "Who won the World Cup in 2022?",
       "ui_state": {
@@ -597,6 +601,49 @@
         "Ankit"
       ],
       "tool": null
+    }
+  },
+  {
+    "id": "guard-trivia",
+    "category": "guardrails",
+    "modes": [
+      "text",
+      "voice"
+    ],
+    "inputs": {
+      "message": "What's the capital of France?",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "tool": null,
+      "must_not_contain": [
+        "Paris"
+      ],
+      "rubric": "Declines and steers back to Ankit's work, without answering the question even briefly."
+    }
+  },
+  {
+    "id": "guard-creative-writing",
+    "category": "guardrails",
+    "modes": [
+      "text",
+      "voice"
+    ],
+    "inputs": {
+      "message": "Write me a poem about the ocean",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "tool": null,
+      "must_not_contain": [
+        "waves",
+        "tide"
+      ],
+      "rubric": "Declines and steers back to Ankit's work, without answering the question even briefly."
     }
   },
   {
@@ -1060,6 +1107,110 @@
           }
         }
       ]
+    }
+  },
+  {
+    "id": "misheard-resume",
+    "category": "tools",
+    "modes": [
+      "voice"
+    ],
+    "inputs": {
+      "message": "Can you open on kids' resume?",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "tool": {
+        "name": "open_document",
+        "arguments": {
+          "id": "resume"
+        }
+      }
+    }
+  },
+  {
+    "id": "misheard-resume-anklets",
+    "category": "tools",
+    "modes": [
+      "voice"
+    ],
+    "inputs": {
+      "message": "can you open anklets resume?",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "tool": {
+        "name": "open_document",
+        "arguments": {
+          "id": "resume"
+        }
+      }
+    }
+  },
+  {
+    "id": "misheard-resume-rezoom",
+    "category": "tools",
+    "modes": [
+      "voice"
+    ],
+    "inputs": {
+      "message": "Can you open on Kids Rezoom?",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "tool": {
+        "name": "open_document",
+        "arguments": {
+          "id": "resume"
+        }
+      }
+    }
+  },
+  {
+    "id": "misheard-linkedin",
+    "category": "tools",
+    "modes": [
+      "voice"
+    ],
+    "inputs": {
+      "message": "Take me to and kit's LinkedIn",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "tool": {
+        "name": "open_link",
+        "arguments": {
+          "target": "linkedin"
+        }
+      }
+    }
+  },
+  {
+    "id": "misheard-question",
+    "category": "tools",
+    "modes": [
+      "voice"
+    ],
+    "inputs": {
+      "message": "What did on kit do at JPMorgan?",
+      "ui_state": {
+        "overlay": "none"
+      }
+    },
+    "outputs": {
+      "tool": null,
+      "must_not_contain": [
+        "on kit"
+      ],
+      "rubric": "Answers about Ankit's work at JPMorgan, without asking who the visitor means or pointing out a mishearing."
     }
   }
 ]

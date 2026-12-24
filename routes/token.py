@@ -5,7 +5,7 @@ Handles Deepgram short-lived token minting for client-side WebSocket connections
 from fastapi import APIRouter, HTTPException, Depends
 import httpx
 
-from config import logger, DEEPGRAM_API_KEY, DEEPGRAM_PROJECT_ID
+from config import logger, DEEPGRAM_API_KEY, DEEPGRAM_KEYS_PER_MINUTE, DEEPGRAM_PROJECT_ID
 from services.rate_limit import RateLimiter
 
 router = APIRouter(tags=["token"])
@@ -13,7 +13,7 @@ router = APIRouter(tags=["token"])
 
 @router.get("/deepgram-token")
 async def get_deepgram_token(
-    _rate_limit=Depends(RateLimiter(requests=5, window=60, endpoint="deepgram-token", fail_closed=True)),
+    _rate_limit=Depends(RateLimiter(requests=DEEPGRAM_KEYS_PER_MINUTE, window=60, endpoint="deepgram-token", fail_closed=True)),
 ):
     """
     Mint a short-lived Deepgram API key for client-side WebSocket connections.
@@ -22,7 +22,7 @@ async def get_deepgram_token(
     to generate a temporary key that auto-expires after 60 seconds. The client
     refreshes the token at ~50s to ensure seamless multi-turn conversations.
     
-    Rate limited to 5 requests/minute per IP.
+    Rate limited per IP.
     
     Returns:
         {"key": "temporary_api_key_string"}

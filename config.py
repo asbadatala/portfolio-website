@@ -90,9 +90,34 @@ CHAT_MODEL = ModelConfig(model="gpt-5.6-terra", max_completion_tokens=575, reaso
 # A caller is waiting on the line, so a stalled request gives up sooner.
 VOICE_MODEL = ModelConfig(model="gpt-5.6-terra", max_completion_tokens=150, reasoning_effort="none", timeout=30.0)
 
+# Speech-to-speech: the browser talks to this model directly over WebRTC (routes/realtime.py).
+REALTIME_MODEL = "gpt-realtime-2.1"
+REALTIME_VOICE = "cedar"
+# New calls go to the cascade once realtime calls have made this many replies in the last minute.
+# OpenAI allows the account 200,000 realtime tokens a minute and a reply counts about 14,500, so
+# about 14 fit; the rest is room for the calls already going.
+REALTIME_BUSY_REPLIES = 10
+# The page hangs up at 15 minutes (MAX_CALL_MS in call.js); past this the server does it.
+MAX_REALTIME_CALL_SECONDS = 16 * 60
+
+# Which engine a voice call uses: "cascade" (Deepgram, VOICE_MODEL, Deepgram) or "realtime".
+VOICE_ENGINES = ("cascade", "realtime")
+VOICE_ENGINE = os.getenv("VOICE_ENGINE", "").strip().lower() or "cascade"
+if VOICE_ENGINE not in VOICE_ENGINES:
+    logger.warning(f"Unknown VOICE_ENGINE {VOICE_ENGINE!r}; using cascade")
+    VOICE_ENGINE = "cascade"
+
 # Input limits (characters)
-MAX_CHAT_MESSAGE_CHARS = 1000
+# Room for a pasted job description
+MAX_CHAT_MESSAGE_CHARS = 8000
 MAX_VOICE_MESSAGE_CHARS = 2000
+
+# Requests per IP. A turn is one request, or up to three when it opens something, and an
+# office can share one IP, so these sit far above what people do and only stop scripts.
+CHAT_REQUESTS_PER_MINUTE = 40
+CHAT_REQUESTS_PER_DAY = 1000
+# A call takes one Deepgram key to start and one every 50 seconds after that.
+DEEPGRAM_KEYS_PER_MINUTE = 20
 
 # Session constants
 SESSION_HISTORY_KEY_PREFIX = "chat_session:"

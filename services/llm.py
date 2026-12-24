@@ -22,7 +22,7 @@ class ToolCall:
     arguments: str
 
 
-async def stream_completion(config: ModelConfig, messages: list[dict], tools: list[dict] | None = None):
+async def stream_completion(config: ModelConfig, messages: list[dict], tools: list[dict] | None = None, tool_choice: str = "auto"):
     """
     Yields ("content", text) as text streams, then ("tool_call", ToolCall) for each call the
     model made, once the stream ends. Raises LLMError when OpenAI refuses the request.
@@ -36,7 +36,7 @@ async def stream_completion(config: ModelConfig, messages: list[dict], tools: li
     if config.reasoning_effort:
         body["reasoning_effort"] = config.reasoning_effort
     if tools:
-        body.update(tools=tools, tool_choice="auto", parallel_tool_calls=False)
+        body.update(tools=tools, tool_choice=tool_choice, parallel_tool_calls=False)
 
     calls: dict[int, dict] = {}
     async with httpx.AsyncClient() as client:

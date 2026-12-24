@@ -5,6 +5,7 @@ Run the golden set against the real chat agent and record the results in LangSmi
     python -m evals.run --local              # no LangSmith: print a pass/fail table only
     python -m evals.run --only tools         # one category (facts, on-screen, tools, guardrails, identity)
     python -m evals.run --repetitions 3      # each case 3 times, to see how stable it is
+    python -m evals.run --mode realtime      # every case against the speech-to-speech model (local only)
 
 How it works:
 1. `evals/golden_set.json` is the eval set: each case is a visitor message, what is on
@@ -34,8 +35,9 @@ import httpx
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from config import OPENAI_API_KEY  # noqa: E402
+from config import OPENAI_API_KEY, REALTIME_MODEL  # noqa: E402
 from flows.chat import ChatFlow  # noqa: E402
+from routes.realtime import realtime_session  # noqa: E402
 from services.content import portfolio_for_prompt  # noqa: E402
 from services.tools import parse_ui_state  # noqa: E402
 
@@ -44,11 +46,13 @@ DATASET_NAME = "portfolio-agent-golden-set"
 JUDGE_MODEL = os.getenv("EVAL_JUDGE_MODEL", "gpt-4o-mini")
 
 
-def load_cases(only: str | None = None) -> list[dict]:
+def load_cases(only: str | None = None, mode: str | None = None) -> list[dict]:
     cases = []
     for case in json.loads(GOLDEN_SET.read_text(encoding="utf-8")):
         # A case that lists modes runs once in each, since chat and voice have their own prompts.
         modes = case.pop("modes", None)
+        if mode:
+            modes = [mode]
         cases += [
             {**case, "id": f"{case['id']}-{mode}", "inputs": {**case["inputs"], "mode": mode}} for mode in modes
         ] if modes else [case]
@@ -77,9 +81,62 @@ async def _stream(flow: ChatFlow, message: str) -> tuple[str, dict | None, str |
     return reply, tool_call, error
 
 
+async def _run_realtime(message: str, portfolio: dict, state: dict) -> dict:
+    """The turn as speech-to-speech runs it, typed and answered in text: it checks the prompt and tools, not the audio."""
+    import websockets
+
+    reply, tool_call, error, waits = "", None, None, 0
+    async with websockets.connect(
+        f"wss://api.openai.com/v1/realtime?model={REALTIME_MODEL}",
+        additional_headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
+        max_size=None,
+    ) as ws:
+        async def send(event: dict):
+            await ws.send(json.dumps(event))
+
+        await send({"type": "session.update", "session": {**realtime_session(portfolio, state), "output_modalities": ["text"]}})
+        content = [{"type": "input_text", "text": message}]
+        await send({"type": "conversation.item.create", "item": {"type": "message", "role": "user", "content": content}})
+        await send({"type": "response.create"})
+        while True:
+            event = json.loads(await asyncio.wait_for(ws.recv(), 60))
+            if event["type"] == "error":
+                return {"reply": reply, "tool": tool_call, "error": event["error"].get("message")}
+            if event["type"] != "response.done":
+                continue
+            response = event["response"]
+            if response["status"] == "failed" and waits < 8 and "rate_limit" in json.dumps(response["status_details"]):
+                # Every reply counts the whole prompt against the account's tokens a minute.
+                waits += 1
+                await asyncio.sleep(8)
+                await send({"type": "response.create"})
+                continue
+            if response["status"] != "completed":
+                error = f"response {response['status']}"
+            for item in response["output"]:
+                if item["type"] == "message":
+                    reply += "".join(part.get("text") or "" for part in item["content"])
+            call = next((item for item in response["output"] if item["type"] == "function_call"), None)
+            first = tool_call is None
+            if call and first:
+                tool_call = {"name": call["name"], "arguments": json.loads(call["arguments"])}
+            if error or not (call and first and call["name"] in CONTINUE_AFTER):
+                return {"reply": reply, "tool": tool_call, "error": error}
+            output = json.dumps({"ok": True, "status": "focused"})
+            await send({"type": "conversation.item.create", "item": {
+                "type": "function_call_output", "call_id": call["call_id"], "output": output,
+            }})
+            await send({"type": "response.create"})
+
+
 async def _run_turn(message: str, ui_state: dict, mode: str = "text") -> dict:
     portfolio = portfolio_for_prompt()
-    state = parse_ui_state({"focused_project": None, "mode": mode, "post": None, **ui_state}, portfolio)
+    realtime = mode == "realtime"
+    state = parse_ui_state(
+        {"focused_project": None, "mode": "voice" if realtime else mode, "post": None, **ui_state}, portfolio,
+    )
+    if realtime:
+        return await _run_realtime(message, portfolio, state)
     # No session id: every case starts with an empty history, so cases can't leak into each other.
     reply, tool_call, error = await _stream(ChatFlow(None, portfolio, state, [], [], mode), message)
     if tool_call and tool_call["name"] in CONTINUE_AFTER and not error:
@@ -283,14 +340,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--local", action="store_true", help="skip LangSmith; print results only")
     parser.add_argument("--only", choices=["facts", "on-screen", "tools", "guardrails", "identity"])
+    parser.add_argument("--mode", choices=["text", "voice", "realtime"], help="run every case in this mode; local only")
     parser.add_argument("--repetitions", type=int, default=1)
     parser.add_argument("--prefix", default="agent", help="experiment name prefix in LangSmith")
     parser.add_argument("--description", default=None, help="what changed in this run")
     args = parser.parse_args()
 
-    cases = load_cases(args.only)
-    if args.local or not os.getenv("LANGSMITH_API_KEY"):
-        if not args.local:
+    cases = load_cases(args.only, args.mode)
+    # The LangSmith dataset fixes each case's own modes, so an override isn't comparable there.
+    if args.local or args.mode or not os.getenv("LANGSMITH_API_KEY"):
+        if not args.local and not args.mode:
             print("LANGSMITH_API_KEY isn't set, so running locally without uploading.\n")
         return run_local(cases, args)
     return run_langsmith(cases, args)

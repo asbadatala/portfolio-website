@@ -1297,11 +1297,29 @@ html.video-lightbox-locked {
   transition: background-color var(--motion), border-color var(--motion);
 }
 
+.retry-btn:disabled {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.error-actions .retry-btn {
+  padding-inline: 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
 .retry-btn svg {
   color: var(--taupe);
 }
 
-.retry-btn:hover {
+.retry-btn:hover:not(:disabled) {
   background: var(--card-warm);
   border-color: var(--taupe);
 }
@@ -1576,6 +1594,40 @@ html.video-lightbox-locked {
 }
 
 .notice[hidden] {
+  display: none;
+}
+
+.notice-text {
+  flex: 1;
+}
+
+.notice-close {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.notice-close svg {
+  margin: 0;
+}
+
+/* A 44px target around a 20px button. */
+.notice-close::after {
+  position: absolute;
+  inset: -12px;
+  content: '';
+}
+
+/* The tooltip would sit on top of the notice. */
+.notice:not([hidden]) ~ .chat-form .tip {
   display: none;
 }
 

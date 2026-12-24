@@ -2,6 +2,8 @@
 // browser WebSockets. The reply comes from /api/voice/chat as SSE; this module
 // speaks the `content` events and leaves the tool calls to its onUtterance callback.
 
+import { CALL_DROPPED, CallCancelled, MIC_FAILED, audioContextClass, createWatchdogs, openMicrophone, userError } from './call.js';
+
 /** The first line of a call, spoken and shown. The brief's wording, unchanged. */
 export const VOICE_HELLO =
   'You’re on voice now. Ask me anything — I can still open things on the desk while we talk.';
@@ -60,14 +62,10 @@ export function formatCallTime(ms) {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** Every open call streams to Deepgram and mints a new key every ~50s, so calls must end on their own. */
-/** Thrown inside a call that was hung up before it connected; it never reaches the visitor. */
-class CallCancelled extends Error {}
-
-const MAX_CALL_MS = 5 * 60 * 1000;
-const IDLE_HANGUP_MS = 60 * 1000;
-const HIDDEN_HANGUP_MS = 30 * 1000;
-
+/** A second drop this soon means reconnecting isn't working. */
+const RECONNECT_GAP_MS = 20000;
+/** Without these, Deepgram hears "Ankit's" as "on kids'" or "Anchorage". */
+const KEY_TERMS = ["Ankit", "Ankit's résumé", 'résumé', 'resume', 'Badatala', 'Living DC', 'LinkedIn'];
 const TTS_MIN_CONNECT_INTERVAL = 2000;
 const MAX_CONCURRENT_TTS = 1;
 const SENTENCE_ENDS = ['. ', '! ', '? ', '.\n', '!\n', '?\n'];
@@ -134,25 +132,6 @@ export function downsample(samples, sourceSampleRate, targetSampleRate) {
   return result;
 }
 
-/** @typedef {Error & {userFacing?: boolean}} VoiceError */
-
-/**
- * Errors whose message is safe to show the visitor as-is.
- * @param {string} message
- * @returns {VoiceError}
- */
-function userError(message) {
-  /** @type {VoiceError} */
-  const err = new Error(message);
-  err.userFacing = true;
-  return err;
-}
-
-/** @returns {typeof AudioContext} */
-function audioContextClass() {
-  return window.AudioContext || /** @type {any} */ (window).webkitAudioContext;
-}
-
 /**
  * @typedef {object} VoiceOptions
  * @property {HTMLElement} waveform  Element that carries the idle/speaking/user-talking/processing/muted classes
@@ -183,17 +162,10 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
   let isInCall = false;
   let isMuted = false;
 
-  /** @type {ReturnType<typeof setTimeout> | null} */
-  let callLimitTimer = null;
-  /** @type {ReturnType<typeof setInterval> | null} */
-  let idleCheckTimer = null;
-  /** @type {ReturnType<typeof setTimeout> | null} */
-  let hiddenHangupTimer = null;
-  let lastCallActivityAt = 0;
-
-  function markCallActivity() {
-    lastCallActivityAt = Date.now();
-  }
+  const watchdogs = createWatchdogs({
+    isBusy: () => voiceState === 'processing' || voiceState === 'speaking' || isPlayingAudio,
+    onEnd: (reason) => hangUp(reason),
+  });
 
   /** @type {string | null} */
   let deepgramToken = null;
@@ -264,6 +236,7 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
   let deferredReason;
   /** Which call is current, so a cancelled one stops connecting. */
   let callId = 0;
+  let lastReconnectAt = 0;
 
   function scheduleTokenRefresh() {
     if (tokenRefreshTimer) clearTimeout(tokenRefreshTimer);
@@ -433,7 +406,6 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
     if (response.status === 429) {
       const data = await response.json().catch(() => ({}));
       const retryAfter = data?.detail?.retry_after || 60;
-      notify(`Too many requests — please wait ${retryAfter}s before starting a new call`, 7000);
       throw userError(`Too many calls started. Please wait ${retryAfter} seconds and try again.`);
     }
     if (!response.ok) throw new Error('Failed to get Deepgram token');
@@ -462,6 +434,7 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
         eager_eot_threshold: '0.4',
         eot_timeout_ms: '6000',
       });
+      for (const term of KEY_TERMS) params.append('keyterm', term);
       connectionStats.sttConnectionsCreated++;
       connectionStats.lastSTTConnect = Date.now();
 
@@ -469,9 +442,12 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
       sttSocket = socket;
       connectionStats.sttConnections++;
 
+      let opened = false;
       socket.onopen = () => {
-        voiceState = 'listening';
-        updateWaveformState('listening');
+        opened = true;
+        // A reconnect can land while the agent is thinking or talking.
+        if (voiceState === 'idle') voiceState = 'listening';
+        updateWaveformState(voiceState);
         resolve(undefined);
       };
       socket.onmessage = (event) => {
@@ -489,11 +465,15 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
       };
       socket.onclose = () => {
         connectionStats.sttConnections = Math.max(0, connectionStats.sttConnections - 1);
-        if (sttSocket === socket) sttSocket = null;
+        // Closing it on purpose clears or replaces sttSocket first, so this one dropped.
+        if (sttSocket !== socket) return;
+        sttSocket = null;
+        if (opened) void reconnectSTT();
+        else reject(new Error('Speech recognition closed before it opened'));
       };
       setTimeout(() => {
-        if (sttSocket && sttSocket.readyState !== WebSocket.OPEN) {
-          sttSocket.close();
+        if (sttSocket === socket && socket.readyState !== WebSocket.OPEN) {
+          socket.close();
           connectionStats.sttConnections = Math.max(0, connectionStats.sttConnections - 1);
           reject(new Error('STT connection timeout'));
         }
@@ -501,12 +481,35 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
     });
   }
 
+  /** Nobody is listening any more: tries once to get speech recognition back, or ends the call. */
+  async function reconnectSTT() {
+    if (!isInCall) return;
+    const id = callId;
+    const again = Date.now() - lastReconnectAt < RECONNECT_GAP_MS;
+    lastReconnectAt = Date.now();
+    onInterim('');
+    waveform.classList.add('reconnecting');
+    try {
+      if (again) throw new Error('Speech recognition keeps dropping');
+      const key = await getDeepgramToken();
+      if (id !== callId) return;
+      deepgramToken = key;
+      await connectSTT(key);
+    } catch (error) {
+      if (id !== callId) return;
+      console.error('Speech recognition dropped:', error);
+      finishHangup(CALL_DROPPED);
+    } finally {
+      if (id === callId) waveform.classList.remove('reconnecting');
+    }
+  }
+
   /** @param {{type?: string, event?: string, transcript?: string}} data */
   function handleSTTMessage(data) {
     if (data.type !== 'TurnInfo') return;
     const event = data.event;
     const transcript = data.transcript || '';
-    if (transcript.trim() || event === 'StartOfTurn') markCallActivity();
+    if (transcript.trim() || event === 'StartOfTurn') watchdogs.touch();
 
     if (event === 'EndOfTurn' && transcript.trim()) {
       onInterim('');
@@ -546,7 +549,7 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
 
   function showRateLimitWarning() {
     onRateLimit(true);
-    notify('Voice busy — please wait a moment');
+    notify('Voice is busy. Still trying to connect…', 15000);
   }
 
   function hideRateLimitWarning() {
@@ -805,7 +808,11 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
       deferNextHangup = false;
       if (hangupDeferred) {
         hangupDeferred = false;
-        finishHangup(deferredReason);
+        const id = callId;
+        // Deepgram has sent the goodbye by now, but it is still playing.
+        const left = playbackContext ? nextPlayTime - playbackContext.currentTime : 0;
+        if (left > 0) await new Promise((r) => setTimeout(r, left * 1000));
+        if (id === callId) finishHangup(deferredReason);
       }
     }
     return result;
@@ -835,7 +842,7 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
     if (!isInCall || isProcessingResponse || !text.trim()) return { busy: true };
     voiceState = 'processing';
     audioInterrupted = false;
-    markCallActivity();
+    watchdogs.touch();
     return processAndSpeak(text.trim());
   }
 
@@ -873,7 +880,7 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
     source.start(nextPlayTime);
     activeSources.push(source);
     isPlayingAudio = true;
-    markCallActivity();
+    watchdogs.touch();
 
     if (!hasStartedSpeaking && voiceState === 'processing') {
       hasStartedSpeaking = true;
@@ -924,39 +931,8 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
   async function startRecording(assertCurrent) {
     if (micStream) return;
 
-    // Chrome treats "localhost" as secure but not "127.0.0.1".
-    if (!window.isSecureContext) {
-      if (window.location.hostname === '127.0.0.1') {
-        throw userError('Microphone requires a secure context. Please access this site via http://localhost:3001 instead of http://127.0.0.1:3001');
-      }
-      throw userError('Voice calls need a secure (HTTPS) connection.');
-    }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw userError("Your browser doesn't support voice calls. Please try a recent version of Chrome, Safari, Firefox, or Edge.");
-    }
-    if (navigator.permissions && navigator.permissions.query) {
-      /** @type {PermissionStatus | null} */
-      let permission = null;
-      try {
-        permission = await navigator.permissions.query({ name: /** @type {PermissionName} */ ('microphone') });
-      } catch {
-        // Some browsers can't query the microphone permission.
-      }
-      if (permission?.state === 'denied') {
-        throw userError("Microphone access was blocked. Please click the lock/site-settings icon in your browser's address bar, allow microphone access, then refresh the page.");
-      }
-    }
-
+    const stream = await openMicrophone(assertCurrent);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      });
-      try {
-        assertCurrent();
-      } catch (error) {
-        stream.getTracks().forEach((track) => track.stop());
-        throw error;
-      }
       micStream = stream;
       const AudioContextClass = audioContextClass();
       const ctx = new AudioContextClass();
@@ -978,19 +954,8 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
       source.connect(processor);
       processor.connect(ctx.destination);
     } catch (error) {
-      if (error instanceof CallCancelled) throw error;
       console.error('Error starting recording:', error);
-      const name = error instanceof Error ? error.name : '';
-      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-        throw userError('Microphone permission denied. Please allow microphone access in your browser settings and try again.');
-      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-        throw userError('No microphone found. Please connect a microphone and try again.');
-      } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-        throw userError('Microphone is already in use by another application. Please close other apps using the microphone.');
-      } else if (name === 'OverconstrainedError') {
-        throw userError('Microphone does not support the required settings. Please try a different microphone.');
-      }
-      throw userError("Couldn't access your microphone. Please check your browser's microphone settings and try again.");
+      throw userError(MIC_FAILED);
     }
   }
 
@@ -1086,6 +1051,8 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
     stopAudioPlayback();
     disconnectVoice();
     hideWaveform();
+    waveform.classList.remove('reconnecting');
+    lastReconnectAt = 0;
     voiceState = 'idle';
     audioInterrupted = false;
     if (isMuted) {
@@ -1097,33 +1064,6 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
       clearTimeout(processingTimeout);
       processingTimeout = null;
     }
-  }
-
-  function startCallWatchdogs() {
-    stopCallWatchdogs();
-    markCallActivity();
-    callLimitTimer = setTimeout(() => hangUp('Call ended: calls are limited to 5 minutes.'), MAX_CALL_MS);
-    idleCheckTimer = setInterval(() => {
-      const busy = voiceState === 'processing' || voiceState === 'speaking' || isPlayingAudio;
-      if (busy) markCallActivity();
-      else if (Date.now() - lastCallActivityAt > IDLE_HANGUP_MS) hangUp('Call ended after a minute of silence.');
-    }, 5000);
-    if (document.hidden) onCallVisibilityChange();
-  }
-
-  function stopCallWatchdogs() {
-    if (callLimitTimer) clearTimeout(callLimitTimer);
-    if (idleCheckTimer) clearInterval(idleCheckTimer);
-    if (hiddenHangupTimer) clearTimeout(hiddenHangupTimer);
-    callLimitTimer = idleCheckTimer = hiddenHangupTimer = null;
-  }
-
-  function onCallVisibilityChange() {
-    if (!isInCall) return;
-    if (hiddenHangupTimer) clearTimeout(hiddenHangupTimer);
-    hiddenHangupTimer = document.hidden
-      ? setTimeout(() => hangUp('Call ended because the tab was in the background.'), HIDDEN_HANGUP_MS)
-      : null;
   }
 
   /**
@@ -1145,7 +1085,7 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
     hangupDeferred = false;
     deferNextHangup = false;
     turnController?.abort();
-    stopCallWatchdogs();
+    watchdogs.stop();
     endVoiceCall();
     onHangUp(reason);
   }
@@ -1172,7 +1112,7 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
     const id = ++callId;
     try {
       await startVoiceCall(id);
-      startCallWatchdogs();
+      watchdogs.start();
     } catch (error) {
       if (error instanceof CallCancelled) return;
       isInCall = false;
@@ -1183,12 +1123,11 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
   muteBtn.addEventListener('click', () => {
     if (isInCall) toggleMute();
   });
-  document.addEventListener('visibilitychange', onCallVisibilityChange);
   // Closing or navigating away releases the mic and sockets right away.
   window.addEventListener('pagehide', () => {
     if (isInCall) {
       isInCall = false;
-      stopCallWatchdogs();
+      watchdogs.stop();
       endVoiceCall();
     }
   });
@@ -1208,6 +1147,8 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
 
   return {
     start,
+    /** Unlocks sound during the visitor's click, for a call that may start after it. */
+    prime: () => void initPlaybackContext(),
     hangUp,
     deferHangup,
     say,

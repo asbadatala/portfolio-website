@@ -15,7 +15,7 @@ good answer must or must not do. `run.py` sends every case through the real agen
 .venv/bin/python -m evals.run --prefix my-change --description "what I changed"
 ```
 
-It needs `OPENAI_API_KEY`, plus `LANGSMITH_API_KEY` to upload. A full run is 59 turns
+It needs `OPENAI_API_KEY`, plus `LANGSMITH_API_KEY` to upload. A full run is 68 turns
 (177 with `--repetitions 3`), plus the judge's calls, and costs cents.
 
 ## Reading results in LangSmith
@@ -63,6 +63,9 @@ Use `--repetitions 3` before trusting a result: one run can pass or fail by chan
 ```
 
 Cases run in the chat. Add `"modes": ["text", "voice"]` beside `category` to run one in each.
+
+`--mode realtime` runs every case against the speech-to-speech model, in text: it checks the prompt and the
+tools, not the audio. It is local only and paces itself to the account's tokens a minute.
 
 `ui_state.overlay` is `none`, `resume`, `projects` or `post` (with `"post": "<project id>"`).
 The next run syncs the dataset in LangSmith to the file.
