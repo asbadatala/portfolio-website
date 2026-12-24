@@ -17,10 +17,12 @@ async function installRealtime(page) {
         const channel = {
           readyState: 'open',
           onopen: () => {},
+          onclose: () => {},
           onmessage: /** @type {(event: any) => void} */ (() => {}),
           send: (/** @type {string} */ data) => w.sent.push(JSON.parse(data)),
         };
         w.fromModel = (/** @type {object} */ event) => channel.onmessage({ data: JSON.stringify(event) });
+        w.dropCall = () => channel.onclose();
         setTimeout(() => channel.onopen(), 0);
         return channel;
       }
@@ -114,4 +116,32 @@ test('a blocked microphone is reported, not retried on Deepgram', async ({ page 
   await expect(page.locator('#notice')).toContainText('Microphone permission denied');
   await expect(page.locator('#talk-btn')).toBeVisible();
   expect(api.stt).toBeNull();
+});
+
+test('a reply that fails is apologized for out loud, and a dropped call says so', async ({ page }) => {
+  await installMocks(page);
+  await installRealtime(page);
+  await page.addInitScript(() => {
+    const w = /** @type {any} */ (window);
+    w.played = [];
+    HTMLMediaElement.prototype.play = function () {
+      if (this instanceof HTMLAudioElement) w.played.push(this.src);
+      return Promise.resolve();
+    };
+  });
+  const configured = page.waitForResponse('**/api/voice/config');
+  await openHome(page);
+  await configured;
+  await page.getByRole('button', { name: 'Use voice mode' }).click();
+  await expect(page.locator('#call-bar')).toHaveAttribute('data-connected', '');
+  await fromModel(page, [{ type: 'response.done', response: { id: 'r1', status: 'failed', output: [] } }]);
+  await expect(page.locator('.bubble-agent', { hasText: 'lost my train of thought' })).toBeVisible();
+  await expect(page.locator('#call-label')).toHaveText('Speaking');
+  const played = await page.evaluate(() => /** @type {any} */ (window).played);
+  expect(played).toEqual([expect.stringContaining('/objects/voice/sorry.mp3')]);
+  expect((await page.request.get(played[0])).ok()).toBe(true);
+
+  await page.evaluate(() => /** @type {any} */ (window).dropCall());
+  await expect(page.locator('#notice')).toContainText('The voice connection dropped');
+  await expect(page.locator('#talk-btn')).toBeVisible();
 });

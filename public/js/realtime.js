@@ -2,7 +2,7 @@
 // and answers in audio itself; this module runs its tool calls through the page's registry,
 // shows both sides as text, and keeps the model told about the screen.
 
-import { CallCancelled, audioContextClass, createWatchdogs, openMicrophone } from './call.js';
+import { CALL_DROPPED, CallCancelled, audioContextClass, createWatchdogs, openMicrophone } from './call.js';
 import { MAX_TOOL_ROUNDS, toolResult } from './chat.js';
 import { SPOKEN_FALLBACK } from './voice.js';
 
@@ -24,6 +24,8 @@ const MAX_SYNC_TURNS = 20;
 /** A goodbye that never reports its end can't keep the call open. */
 const GOODBYE_WAIT_MS = 10000;
 const CONNECT_TIMEOUT_MS = 15000;
+/** SPOKEN_FALLBACK in the agent's voice, for when the model can't speak. */
+const APOLOGY_URL = '/objects/voice/sorry.mp3';
 /** The account's tokens a minute free up continuously, so a refused reply usually fits a few seconds later. */
 const RATE_LIMIT_RETRY_MS = 3000;
 
@@ -36,6 +38,7 @@ const RATE_LIMIT_RETRY_MS = 3000;
  * @property {(text: string) => void} onAgentText
  * @property {() => void} onAgentEnd
  * @property {(state: CallState) => void} onState
+ * @property {() => void} apologize  Says SPOKEN_FALLBACK out loud, without the model
  * @property {string} [desk]  The screen as the prompt already describes it
  */
 
@@ -43,7 +46,7 @@ const RATE_LIMIT_RETRY_MS = 3000;
  * The call's logic, without the audio: server events in, client events out.
  * @param {ConversationOptions} options
  */
-export function createConversation({ send, sync, runTool, openVisitorTurn, onAgentText, onAgentEnd, onState, desk = '' }) {
+export function createConversation({ send, sync, runTool, openVisitorTurn, onAgentText, onAgentEnd, onState, apologize, desk = '' }) {
   let closed = false;
   let visitorTalking = false;
   let playing = false;
@@ -190,6 +193,7 @@ export function createConversation({ send, sync, runTool, openVisitorTurn, onAge
       onAgentText(SPOKEN_FALLBACK);
       onAgentEnd();
       rest();
+      apologize();
       settle({ failed: true, acted });
       return;
     }
@@ -372,6 +376,8 @@ export function createRealtimeVoice({ waveform, muteBtn, connect, sync, runTool,
   let audioContext = null;
   /** @type {HTMLAudioElement | null} */
   let speaker = null;
+  /** @type {HTMLAudioElement | null} */
+  let apology = null;
   /** @type {{listening?: AnalyserNode, speaking?: AnalyserNode}} */
   let analysers = {};
   let frame = 0;
@@ -406,6 +412,8 @@ export function createRealtimeVoice({ waveform, muteBtn, connect, sync, runTool,
   /** @param {CallState} next */
   function setState(next) {
     state = next;
+    // The visitor started talking, or the model has its voice back.
+    if (next !== 'speaking') apology?.pause();
     watchdogs.touch();
     paint();
   }
@@ -448,6 +456,8 @@ export function createRealtimeVoice({ waveform, muteBtn, connect, sync, runTool,
     mic = null;
     if (speaker) speaker.srcObject = null;
     speaker = null;
+    apology?.pause();
+    apology = null;
     audioContext?.close();
     audioContext = null;
     analysers = {};
@@ -470,6 +480,12 @@ export function createRealtimeVoice({ waveform, muteBtn, connect, sync, runTool,
     const output = new Audio();
     output.autoplay = true;
     speaker = output;
+    const sorry = new Audio(APOLOGY_URL);
+    sorry.preload = 'auto';
+    sorry.onended = () => {
+      if (id === callId) setState('listening');
+    };
+    apology = sorry;
     audioContext = new (audioContextClass())();
     void audioContext.resume();
 
@@ -515,6 +531,14 @@ export function createRealtimeVoice({ waveform, muteBtn, connect, sync, runTool,
       onAgentText,
       onAgentEnd,
       onState: setState,
+      apologize() {
+        sorry.currentTime = 0;
+        setState('speaking');
+        sorry.play().catch((error) => {
+          console.error('Could not play the apology:', error);
+          if (id === callId) setState('listening');
+        });
+      },
       desk: answer.desk,
     });
     conversation = talk;
@@ -523,7 +547,11 @@ export function createRealtimeVoice({ waveform, muteBtn, connect, sync, runTool,
     await opened;
     assertCurrent();
     connection.onconnectionstatechange = () => {
-      if (connection.connectionState === 'failed') hangUp('Call ended: the connection dropped.');
+      if (connection.connectionState === 'failed') hangUp(CALL_DROPPED);
+    };
+    // OpenAI ended it, or our server did because it ran too long.
+    channel.onclose = () => {
+      if (id === callId) hangUp(CALL_DROPPED);
     };
   }
 

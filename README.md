@@ -91,7 +91,7 @@ Since Vercel can't hold WebSocket connections, the browser owns the Deepgram con
 | Abuse prevention | Redis-backed per-IP rate limiting (token: 20/min; chat and voice: 40/min and 1,000/day each) |
 | Cross-origin | CORS locked to production domain (`badatala.com`) |
 | Vercel proxy | IP extraction reads `x-real-ip` so rate limits apply to the real client, not Vercel's internal proxy |
-| Fail-open | If Redis is unavailable, rate limiter degrades gracefully (allows requests) |
+| Redis outage | Chat and voice turns are counted in memory instead; routes that hand out paid access refuse |
 
 ### Voice: Speech-to-Speech (`VOICE_ENGINE=realtime`)
 

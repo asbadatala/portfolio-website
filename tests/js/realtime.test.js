@@ -43,6 +43,7 @@ function setup({ sync, result = { ok: true, status: 'opened', latencyMs: 1 } } =
     onAgentText: (text) => thread.push(`agent: ${text}`),
     onAgentEnd() {},
     onState: (state) => states.push(state),
+    apologize: () => thread.push('spoken apology'),
   });
   return { talk, sent, synced, ran, thread, states };
 }
@@ -192,7 +193,7 @@ test('a failed reply says so and lets the suggestion fall back', async () => {
   const turn = talk.ask('Show his projects');
   talk.handle(done([], 'failed'));
   assert.deepEqual(await turn, { failed: true, acted: false });
-  assert.equal(thread.at(-1), `agent: ${SPOKEN_FALLBACK}`);
+  assert.deepEqual(thread.slice(-2), [`agent: ${SPOKEN_FALLBACK}`, 'spoken apology']);
 });
 
 test('a rate-limited reply is tried once more', async (t) => {
@@ -204,7 +205,7 @@ test('a rate-limited reply is tried once more', async (t) => {
   t.mock.timers.tick(3000);
   assert.equal(sent.filter((event) => event.type === 'response.create').length, 1);
   talk.handle(done([], 'failed', limited));
-  assert.equal(thread.at(-1), `agent: ${SPOKEN_FALLBACK}`);
+  assert.deepEqual(thread.slice(-2), [`agent: ${SPOKEN_FALLBACK}`, 'spoken apology']);
 });
 
 test('hanging up saves what was said and answers a waiting suggestion', async () => {

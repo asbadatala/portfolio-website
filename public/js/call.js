@@ -27,6 +27,8 @@ export function audioContextClass() {
   return window.AudioContext || /** @type {any} */ (window).webkitAudioContext;
 }
 
+export const CALL_DROPPED = 'The voice connection dropped. You can call again or keep typing.';
+
 export const MIC_FAILED =
   "Couldn't access your microphone. Please check your browser's microphone settings and try again.";
 

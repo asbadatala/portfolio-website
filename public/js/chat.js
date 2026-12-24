@@ -132,7 +132,7 @@ export function replyLinkAllowed(href, allow) {
  */
 
 /**
- * @typedef {{kind: 'done'} | {kind: 'stream-error'} | {kind: 'http', status: number}} TurnOutcome
+ * @typedef {{kind: 'done'} | {kind: 'stream-error'} | {kind: 'http', status: number, retryAfter?: number}} TurnOutcome
  */
 
 /**
@@ -157,7 +157,10 @@ export async function runTurn({ message, sessionId, post, getState, eventsSent, 
       events: events.map(({ source, action, args }) => ({ source, action, args })),
       ...(toolResults.length ? { tool_results: toolResults } : {}),
     });
-    if (!response.ok || !response.body) return { kind: 'http', status: response.status };
+    if (!response.ok || !response.body) {
+      const retryAfter = response.status === 429 ? await retryAfterOf(response) : undefined;
+      return { kind: 'http', status: response.status, ...(retryAfter ? { retryAfter } : {}) };
+    }
     eventsSent(events.length);
 
     /** @type {ToolCall | null} */
@@ -205,22 +208,45 @@ export function fallbackToRun(fallback, { failed, acted }) {
   return fallback && failed && !acted ? fallback : null;
 }
 
+/** A wait longer than this is the daily limit, not the one for a minute. */
+const LONG_WAIT_S = 120;
+
+/** @param {number | undefined} seconds */
+export function isLongWait(seconds) {
+  return (seconds ?? 0) > LONG_WAIT_S;
+}
+
+/** The seconds a rate-limited response asks for. @param {Response} response @returns {Promise<number | undefined>} */
+export async function retryAfterOf(response) {
+  const body = await response.json().catch(() => null);
+  const seconds = Number(body?.detail?.retry_after);
+  return seconds > 0 ? Math.ceil(seconds) : undefined;
+}
+
 /** Live-region entries kept; older ones have been read and only add clutter. */
 const LIVE_ENTRIES = 3;
 
-/** @typedef {'server' | 'offline' | 'timeout' | 'rate-limit' | 'too-long'} ChatErrorKind */
+/** @typedef {'server' | 'offline' | 'timeout' | 'rate-limit' | 'daily-limit' | 'too-long'} ChatErrorKind */
 
 /** @type {Record<ChatErrorKind, {text: string, retry: boolean}>} */
 const ERROR_COPY = {
   server: { text: 'Sorry, I couldn’t put an answer together just then. Mind trying again?', retry: true },
   offline: { text: 'I couldn’t reach the server. Check your connection, then try again.', retry: true },
   timeout: { text: 'That took longer than it should have. Want to try again?', retry: true },
-  'rate-limit': { text: 'You’re sending messages a little fast. Give it a few seconds, then try again.', retry: true },
+  'rate-limit': { text: 'That’s a lot of questions at once. Give me a moment, then try again.', retry: true },
+  'daily-limit': {
+    text: 'I’ve answered all I can from your network today. Ankit’s résumé and projects are still here, or you can email him.',
+    retry: false,
+  },
   'too-long': { text: 'That message is a bit long for me. Could you shorten it and send it again?', retry: false },
 };
 
-/** @param {ChatErrorKind} kind */
-export function friendlyError(kind) {
+/** @param {ChatErrorKind} kind @param {number} [wait]  Seconds until a retry can work */
+export function friendlyError(kind, wait) {
+  if (kind === 'rate-limit' && wait) {
+    const seconds = `${wait} second${wait === 1 ? '' : 's'}`;
+    return { text: `That’s a lot of questions at once. Give me ${seconds}, then try again.`, retry: true };
+  }
   return ERROR_COPY[kind];
 }
 
@@ -271,7 +297,7 @@ const CHECK_ICON =
  * @property {(fallback: Fallback) => Promise<ActionResult>} runFallback  Runs a suggestion's fallback through the registry
  * @property {(target: string) => string} describeLink  e.g. "LinkedIn" for `linkedin`
  * @property {(target: string) => void} [recordLinkClick]  Queues a quiet event when the visitor opens an offered link
- * @property {(message: string, durationMs?: number) => void} notify
+ * @property {(action: string, args: Record<string, string>) => void} openPage  Runs a page action the visitor clicked
  * @property {() => void} focusInput  Returns the cursor to the message box after a turn
  * @property {() => void} [onSend]  Called when the visitor sends a message
  * @property {() => any} [getPortfolio]  The loaded content file, for the reply-link allowlist
@@ -292,7 +318,7 @@ export function createChat({
   runFallback,
   describeLink,
   recordLinkClick,
-  notify,
+  openPage,
   onSend,
   focusInput,
   getPortfolio,
@@ -354,15 +380,57 @@ export function createChat({
     return bubble;
   }
 
+  /** Holds a retry button until the wait is over. @param {HTMLButtonElement} btn @param {number} seconds */
+  function countDown(btn, seconds) {
+    const label = /** @type {HTMLElement} */ (btn.querySelector('span'));
+    const readyAt = Date.now() + seconds * 1000;
+    btn.disabled = true;
+    const tick = () => {
+      const left = Math.ceil((readyAt - Date.now()) / 1000);
+      btn.disabled = left > 0;
+      label.textContent = left > 0 ? `Try again in ${left}s` : 'Try again';
+      if (left <= 0 || !btn.isConnected) clearInterval(timer);
+    };
+    const timer = setInterval(tick, 500);
+    label.textContent = `Try again in ${seconds}s`;
+  }
+
+  /** What still works once the day's messages are used up. */
+  function otherWays() {
+    const row = document.createElement('div');
+    row.className = 'error-actions';
+    for (const [label, action, args] of /** @type {[string, string, Record<string, string>][]} */ ([
+      ['Open the résumé', 'open_document', { id: 'resume' }],
+      ['See his projects', 'show_projects', { layout: 'grid' }],
+    ])) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'retry-btn';
+      btn.textContent = label;
+      btn.addEventListener('click', () => openPage(action, args));
+      row.appendChild(btn);
+    }
+    const email = getPortfolio?.()?.profile?.email;
+    if (email) {
+      const a = document.createElement('a');
+      a.className = 'retry-btn';
+      a.href = `mailto:${email}`;
+      a.textContent = 'Email Ankit';
+      row.appendChild(a);
+    }
+    return row;
+  }
+
   /**
    * @param {ChatErrorKind} kind
    * @param {string} failedMessage
    * @param {Fallback | null} fallback  Carried into the retry
+   * @param {number} [wait]  Seconds until a retry can work; the button counts them down
    * @returns {() => void}  Drops the fallback from the retry, once it has run
    */
-  function addError(kind, failedMessage, fallback) {
+  function addError(kind, failedMessage, fallback, wait) {
     let retryFallback = fallback;
-    const { text, retry } = friendlyError(kind);
+    const { text, retry } = friendlyError(kind, wait);
     const bubble = createBubble(false);
     bubble.classList.add('bubble-error');
     const p = document.createElement('p');
@@ -379,7 +447,9 @@ export function createChat({
         send(failedMessage, { echo: false, fallback: retryFallback });
       });
       bubble.appendChild(btn);
+      if (wait) countDown(btn, wait);
     }
+    if (kind === 'daily-limit') bubble.appendChild(otherWays());
     announce(text);
     scrollToEnd();
     return () => {
@@ -574,10 +644,10 @@ export function createChat({
     resetStallTimer();
     // Set from callbacks, so held in an object TypeScript won't narrow.
     const turn = { acted: false, failed: false, dropRetryFallback: () => {} };
-    /** @param {ChatErrorKind} kind */
-    const fail = (kind) => {
+    /** @param {ChatErrorKind} kind @param {number} [wait] */
+    const fail = (kind, wait) => {
       turn.failed = true;
-      turn.dropRetryFallback = addError(kind, message, fallback);
+      turn.dropRetryFallback = addError(kind, message, fallback, wait);
     };
 
     try {
@@ -629,8 +699,8 @@ export function createChat({
       hideTypingIndicator();
       if (outcome.kind === 'stream-error') fail('server');
       else if (outcome.kind === 'http' && outcome.status === 429) {
-        fail('rate-limit');
-        notify('Rate limit reached — please wait before sending another message', 6000);
+        if (isLongWait(outcome.retryAfter)) fail('daily-limit');
+        else fail('rate-limit', outcome.retryAfter);
       } else if (outcome.kind === 'http') fail(outcome.status === 413 ? 'too-long' : 'server');
     } catch (error) {
       hideTypingIndicator();

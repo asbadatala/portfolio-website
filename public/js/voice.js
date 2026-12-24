@@ -2,7 +2,7 @@
 // browser WebSockets. The reply comes from /api/voice/chat as SSE; this module
 // speaks the `content` events and leaves the tool calls to its onUtterance callback.
 
-import { CallCancelled, MIC_FAILED, audioContextClass, createWatchdogs, openMicrophone, userError } from './call.js';
+import { CALL_DROPPED, CallCancelled, MIC_FAILED, audioContextClass, createWatchdogs, openMicrophone, userError } from './call.js';
 
 /** The first line of a call, spoken and shown. The brief's wording, unchanged. */
 export const VOICE_HELLO =
@@ -62,6 +62,8 @@ export function formatCallTime(ms) {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
+/** A second drop this soon means reconnecting isn't working. */
+const RECONNECT_GAP_MS = 20000;
 const TTS_MIN_CONNECT_INTERVAL = 2000;
 const MAX_CONCURRENT_TTS = 1;
 const SENTENCE_ENDS = ['. ', '! ', '? ', '.\n', '!\n', '?\n'];
@@ -232,6 +234,7 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
   let deferredReason;
   /** Which call is current, so a cancelled one stops connecting. */
   let callId = 0;
+  let lastReconnectAt = 0;
 
   function scheduleTokenRefresh() {
     if (tokenRefreshTimer) clearTimeout(tokenRefreshTimer);
@@ -401,7 +404,6 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
     if (response.status === 429) {
       const data = await response.json().catch(() => ({}));
       const retryAfter = data?.detail?.retry_after || 60;
-      notify(`Too many requests — please wait ${retryAfter}s before starting a new call`, 7000);
       throw userError(`Too many calls started. Please wait ${retryAfter} seconds and try again.`);
     }
     if (!response.ok) throw new Error('Failed to get Deepgram token');
@@ -437,9 +439,12 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
       sttSocket = socket;
       connectionStats.sttConnections++;
 
+      let opened = false;
       socket.onopen = () => {
-        voiceState = 'listening';
-        updateWaveformState('listening');
+        opened = true;
+        // A reconnect can land while the agent is thinking or talking.
+        if (voiceState === 'idle') voiceState = 'listening';
+        updateWaveformState(voiceState);
         resolve(undefined);
       };
       socket.onmessage = (event) => {
@@ -457,16 +462,43 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
       };
       socket.onclose = () => {
         connectionStats.sttConnections = Math.max(0, connectionStats.sttConnections - 1);
-        if (sttSocket === socket) sttSocket = null;
+        // Closing it on purpose clears or replaces sttSocket first, so this one dropped.
+        if (sttSocket !== socket) return;
+        sttSocket = null;
+        if (opened) void reconnectSTT();
+        else reject(new Error('Speech recognition closed before it opened'));
       };
       setTimeout(() => {
-        if (sttSocket && sttSocket.readyState !== WebSocket.OPEN) {
-          sttSocket.close();
+        if (sttSocket === socket && socket.readyState !== WebSocket.OPEN) {
+          socket.close();
           connectionStats.sttConnections = Math.max(0, connectionStats.sttConnections - 1);
           reject(new Error('STT connection timeout'));
         }
       }, 10000);
     });
+  }
+
+  /** Nobody is listening any more: tries once to get speech recognition back, or ends the call. */
+  async function reconnectSTT() {
+    if (!isInCall) return;
+    const id = callId;
+    const again = Date.now() - lastReconnectAt < RECONNECT_GAP_MS;
+    lastReconnectAt = Date.now();
+    onInterim('');
+    waveform.classList.add('reconnecting');
+    try {
+      if (again) throw new Error('Speech recognition keeps dropping');
+      const key = await getDeepgramToken();
+      if (id !== callId) return;
+      deepgramToken = key;
+      await connectSTT(key);
+    } catch (error) {
+      if (id !== callId) return;
+      console.error('Speech recognition dropped:', error);
+      finishHangup(CALL_DROPPED);
+    } finally {
+      if (id === callId) waveform.classList.remove('reconnecting');
+    }
   }
 
   /** @param {{type?: string, event?: string, transcript?: string}} data */
@@ -514,7 +546,7 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
 
   function showRateLimitWarning() {
     onRateLimit(true);
-    notify('Voice busy — please wait a moment');
+    notify('Voice is busy. Still trying to connect…', 15000);
   }
 
   function hideRateLimitWarning() {
@@ -773,7 +805,11 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
       deferNextHangup = false;
       if (hangupDeferred) {
         hangupDeferred = false;
-        finishHangup(deferredReason);
+        const id = callId;
+        // Deepgram has sent the goodbye by now, but it is still playing.
+        const left = playbackContext ? nextPlayTime - playbackContext.currentTime : 0;
+        if (left > 0) await new Promise((r) => setTimeout(r, left * 1000));
+        if (id === callId) finishHangup(deferredReason);
       }
     }
     return result;
@@ -1012,6 +1048,8 @@ export function createVoice({ waveform, muteBtn, onInterim, onUtterance, notify,
     stopAudioPlayback();
     disconnectVoice();
     hideWaveform();
+    waveform.classList.remove('reconnecting');
+    lastReconnectAt = 0;
     voiceState = 'idle';
     audioInterrupted = false;
     if (isMuted) {

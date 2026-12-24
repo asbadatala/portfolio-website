@@ -3,12 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  MAX_TOOL_ROUNDS,
   createLinkOfferTurn,
   fallbackToRun,
   friendlyError,
-  MAX_TOOL_ROUNDS,
+  isLongWait,
   replyLinkAllow,
   replyLinkAllowed,
+  retryAfterOf,
   runTurn,
   toolResult,
   uiStateForServer,
@@ -37,7 +39,7 @@ test('every transient failure offers a retry; an over-long message does not', ()
 });
 
 test('error copy is friendly and never leaks a raw error', () => {
-  for (const kind of /** @type {const} */ (['server', 'offline', 'timeout', 'rate-limit', 'too-long'])) {
+  for (const kind of /** @type {const} */ (['server', 'offline', 'timeout', 'rate-limit', 'daily-limit', 'too-long'])) {
     const { text } = friendlyError(kind);
     assert.ok(text.length > 20, kind);
     assert.doesNotMatch(text, /error|exception|\d{3}/i, kind);
@@ -234,4 +236,15 @@ test('the desk and results are reported in the server’s shape', () => {
     ok: true,
     status: 'already_open',
   });
+});
+
+test('a rate limit says how long to wait, and a day’s limit offers no retry', async () => {
+  assert.match(friendlyError('rate-limit', 35).text, /Give me 35 seconds/);
+  assert.match(friendlyError('rate-limit', 1).text, /Give me 1 second,/);
+  assert.equal(friendlyError('daily-limit').retry, false);
+  assert.equal(isLongWait(60), false);
+  assert.equal(isLongWait(40000), true);
+  assert.equal(isLongWait(undefined), false);
+  assert.equal(await retryAfterOf(Response.json({ detail: { retry_after: 34.2 } })), 35);
+  assert.equal(await retryAfterOf(new Response('slow down')), undefined);
 });

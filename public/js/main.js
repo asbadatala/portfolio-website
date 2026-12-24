@@ -1,6 +1,6 @@
 import { blogSlugs, createActions, createUiClick, linkName } from './actions.js';
 import { loadPost } from './blog-extract.js';
-import { createChat, fallbackToRun, runTurn, uiStateForServer } from './chat.js';
+import { createChat, fallbackToRun, isLongWait, runTurn, uiStateForServer } from './chat.js';
 import { createDeskLoop } from './desk.js';
 import { createDeskHistory } from './desk-history.js';
 import { createNotice } from './notice.js';
@@ -55,7 +55,7 @@ const resumeRoot = byId('resume-overlay');
 const projectsRoot = byId('projects-overlay');
 const readerRoot = byId('reader-overlay');
 const overlayRoots = { document: resumeRoot, projects: projectsRoot, post: readerRoot };
-const notice = createNotice(byId('notice'));
+const notice = createNotice(byId('notice'), { onDismiss: () => focusInput() });
 const sheet = createSheet({
   panel,
   grip: /** @type {HTMLButtonElement} */ (byId('sheet-grip')),
@@ -108,8 +108,11 @@ const chat = createChat({
       event: { source: 'click', action: 'open_link', args: { target } },
     });
   },
-  notify: notice.show,
-  onSend: sheet.expand,
+  openPage: (action, args) => void runUiClick(action, args),
+  onSend: () => {
+    notice.hide();
+    sheet.expand();
+  },
   focusInput,
   getPortfolio: () => content,
 });
@@ -152,7 +155,10 @@ function stopCallTimer() {
  */
 let handleUtterance = async () => ({ failed: false, acted: false });
 
-const SPOKEN_RATE_LIMIT = 'You’re sending messages a little fast. Give it a moment, then ask me again.';
+/** @param {number | undefined} wait  Seconds */
+const spokenRateLimit = (wait) =>
+  `That’s a lot of questions at once. Give me ${wait ? `${wait} seconds` : 'a moment'}, then ask me again.`;
+const SPOKEN_DAILY_LIMIT = 'That’s all I can say out loud today, but you can keep chatting by typing.';
 const voiceGreeting = createDelayedGreeting();
 let voiceGreetingShown = false;
 let callGeneration = 0;
@@ -171,6 +177,8 @@ new MutationObserver(() => {
   endCallBtn.setAttribute('aria-label', connected ? 'End call' : 'Cancel call');
   callLabel.textContent = !connected
     ? 'Connecting'
+    : classList.contains('reconnecting')
+      ? 'Reconnecting'
     : classList.contains('muted')
       ? 'You’re muted'
       : classList.contains('processing')
@@ -193,7 +201,7 @@ function onHangUp(reason) {
   }
   voiceGreetingShown = false;
   store.dispatch({ type: 'mode/set', mode: 'text' });
-  if (reason) notice.show(reason, 6000);
+  if (reason) notice.show(reason);
   focusInput();
 }
 
@@ -289,6 +297,7 @@ async function connectVoice() {
 async function startCall() {
   if (voice.inCall) return true;
   const generation = ++callGeneration;
+  notice.hide();
   voiceGreetingShown = false;
   voiceGreeting.bump();
   store.dispatch({ type: 'mode/set', mode: 'voice' });
@@ -314,7 +323,6 @@ async function startCall() {
     const userFacing = /** @type {{userFacing?: boolean}} */ (error).userFacing;
     notice.show(
       userFacing && error instanceof Error ? error.message : "Couldn't start the call. Please try again in a moment.",
-      7000,
     );
     return false;
   }
@@ -398,8 +406,11 @@ handleUtterance = async (transcript, speaker, signal) => {
     if (signal.aborted) return { failed: false, acted };
     if (outcome.kind === 'http' && outcome.status === 429) {
       failed = true;
-      notice.show('Too many voice requests — please wait a moment', 6000);
-      speakLine(SPOKEN_RATE_LIMIT);
+      if (isLongWait(outcome.retryAfter)) {
+        speakLine(SPOKEN_DAILY_LIMIT);
+        cascade.deferHangup();
+        cascade.hangUp('Voice mode has reached its limit for today. You can keep chatting by typing.');
+      } else speakLine(spokenRateLimit(outcome.retryAfter));
     } else if (outcome.kind !== 'done') {
       failed = true;
       speakLine(SPOKEN_FALLBACK);
