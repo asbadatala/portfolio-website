@@ -4,17 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#E6DCCB" />
-  <meta name="description" content="How I merge planes, Metrorail, three bus agencies, bikeshare, weather, radar, and city feeds into one live 3D map of Washington, DC—and what broke when I tried the obvious shortcuts." />
+  <meta name="description" content="How I merge planes, Metrorail, Metrobus, ART, Fairfax Connector, bikeshare, weather, radar, air quality and city feeds into one live 3D map of Washington, DC, and what each shortcut would have cost." />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="Ankit Badatala" />
   <meta property="og:title" content="Running 63 Live Data Feeds on One 3D City Map" />
-  <meta property="og:description" content="How I merge planes, Metrorail, three bus agencies, bikeshare, weather, radar, and city feeds into one live 3D map of Washington, DC—and what broke when I tried the obvious shortcuts." />
+  <meta property="og:description" content="How I merge planes, Metrorail, Metrobus, ART, Fairfax Connector, bikeshare, weather, radar, air quality and city feeds into one live 3D map of Washington, DC, and what each shortcut would have cost." />
   <meta property="og:url" content="https://badatala.com/projects/living-dc/blog" />
   <meta property="og:image" content="https://badatala.com/og-image.jpg" />
   <meta property="og:image:alt" content="Ankit Badatala, Senior AI Engineer, working at his desk" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Running 63 Live Data Feeds on One 3D City Map" />
-  <meta name="twitter:description" content="How I merge planes, Metrorail, three bus agencies, bikeshare, weather, radar, and city feeds into one live 3D map of Washington, DC—and what broke when I tried the obvious shortcuts." />
+  <meta name="twitter:description" content="How I merge planes, Metrorail, Metrobus, ART, Fairfax Connector, bikeshare, weather, radar, air quality and city feeds into one live 3D map of Washington, DC, and what each shortcut would have cost." />
   <meta name="twitter:image" content="https://badatala.com/og-image.jpg" />
   <meta name="twitter:image:alt" content="Ankit Badatala, Senior AI Engineer, working at his desk" />
   <link rel="canonical" href="https://badatala.com/projects/living-dc/blog" />
@@ -28,7 +28,7 @@
   "@context": "https://schema.org",
   "@type": "BlogPosting",
   "headline": "Running 63 Live Data Feeds on One 3D City Map",
-  "description": "How I merge planes, Metrorail, three bus agencies, bikeshare, weather, radar, and city feeds into one live 3D map of Washington, DC—and what broke when I tried the obvious shortcuts.",
+  "description": "How I merge planes, Metrorail, Metrobus, ART, Fairfax Connector, bikeshare, weather, radar, air quality and city feeds into one live 3D map of Washington, DC, and what each shortcut would have cost.",
   "datePublished": "2026-12",
   "url": "https://badatala.com/projects/living-dc/blog",
   "author": {
@@ -144,67 +144,67 @@
             <p class="reader-intro"></p>
             <div class="reader-body"><!-- static:post -->
 <h2>Running 63 Live Data Feeds on One 3D City Map</h2>
-<p>How I merge planes, Metrorail, three bus agencies, bikeshare, weather, radar, and city feeds into one live 3D map of Washington, DC—and what broke when I tried the obvious shortcuts.</p>
+<p>How I merge planes, Metrorail, Metrobus, ART, Fairfax Connector, bikeshare, weather, radar, air quality and city feeds into one live 3D map of Washington, DC, and what each shortcut would have cost.</p>
 <h2>Requirements and Constraints</h2>
-      <p><a href="https://dc.badatala.com">Living DC</a> is a WebGL miniature of Washington, DC and nearby Virginia. Visitors should see real aircraft, Metro trains, buses, bikeshare, storms on radar, and city-scale readings on the same scene as baked buildings and trees. The code is at <a href="https://github.com/asbadatala/living-dc">github.com/asbadatala/living-dc</a>.</p>
+      <p><a href="https://dc.badatala.com">Living DC</a> is a live 3D map of Washington, DC and nearby Virginia. The browser draws it with WebGL, the same 3D API games use. Visitors should see real aircraft, Metro trains, buses, bikeshare, radar storms, air quality and city readings on the same scene as the buildings. Those buildings, and the rest of the static city, come from 13 datasets I bake into map tiles ahead of time, so a feed outage never blanks the city. The code is at <a href="https://github.com/asbadatala/living-dc">github.com/asbadatala/living-dc</a>.</p>
 
       <p>That set the requirements:</p>
       <ol>
-        <li><strong>One map, many sources:</strong> 63 live public data sources on one coordinate frame, plus 13 static datasets baked into the tiles so a feed outage never blanks the city</li>
-        <li><strong>Free-tier data:</strong> public APIs only; WMATA and some agencies need a free key</li>
-        <li><strong>Many viewers, one small box:</strong> the production server runs on Fly.io in <code>iad</code> with one shared CPU, 1&nbsp;GB RAM, a 2&nbsp;GB disk volume (~200&nbsp;MB tiles, ~200&nbsp;MB tar cache, ~350&nbsp;MB headroom for replay history), and a cap of 400 concurrent viewers (<code>MAX_CLIENTS</code>)</li>
+        <li><strong>One map, many sources:</strong> 63 live public data sources on one coordinate frame, plus 13 static baked datasets. The live set is planes, Metrorail, Metrobus, ART, Fairfax Connector, bikeshare, weather, radar, air quality and city feeds</li>
+        <li><strong>Free-tier data:</strong> public APIs only. WMATA, the DC transit agency, and some other agencies need a free key</li>
+        <li><strong>Many viewers, one small box:</strong> the production server runs on Fly.io in <code>iad</code> (northern Virginia) with one shared CPU, 1&nbsp;GB RAM, a 2&nbsp;GB disk (~200&nbsp;MB tiles, ~200&nbsp;MB tar cache, ~350&nbsp;MB history headroom), and a cap of 400 concurrent viewers (<code>MAX_CLIENTS</code>)</li>
       </ol>
 
-      <p>The constraint that shaped everything else: those APIs are flaky and rate-limited. If each browser polled all 63 feeds, or if one global timer hit every source as fast as the fastest feed, the map would throttle, stutter, and burn daily quotas in minutes.</p>
+      <p>The constraint that shaped the rest: those APIs fail, and they rate-limit. If each browser polled all 63 feeds, or if one timer hit every source as fast as the fastest feed, the map would get throttled and burn daily quotas in minutes.</p>
 
-      <h2>Decision 1: One Common Shape vs Custom Plumbing</h2>
-      <p>Sources arrive as JSON, GTFS-realtime protobuf, radar images, and WMATA track-circuit IDs—not latitude and longitude. I could teach the 3D renderer about each format, or normalize early.</p>
+      <h2>Decision 1: One Common Shape or Custom Plumbing</h2>
+      <p>The feeds do not arrive as latitude and longitude. Some send JSON. Bus agencies send GTFS-realtime, a live transit format packed as protobuf, a compact binary encoding. Radar arrives as images. Metrorail reports track-circuit IDs, identifiers for short rail segments. I could teach the 3D renderer about each format, or convert everything early.</p>
 
       <figure>
         <ol>
           <li><strong>Custom plumbing per feed</strong><br>
-            Each connector pushes directly into scene code tuned for that API.<br>
-            <em>Why I moved on: feed 63 would touch the renderer, shaders, and merge logic.</em></li>
+            Each connector pushes straight into scene code written for that API.<br>
+            <em>Why I moved on: the 63rd feed would touch the renderer, the shaders and the merge logic.</em></li>
           <li><strong>Two shared shapes (current)</strong><br>
-            Every connector outputs either an <code>Entity</code> (<code>source:nativeId</code>, position, altitude, heading, speed, timestamp, confidence: observed / estimated / scheduled) or an <code>EnvReading</code> for city-wide values. Positions use one local frame: meters east and north from the Washington Monument, matching <code>city.json</code> and the bake.<br>
-            <em>What changed: connector #63 is one file under <code>cities/dc/</code> and never touches the 3D code.</em></li>
+            Every connector outputs either an <code>Entity</code> (<code>source:nativeId</code>, position, altitude, heading, speed, timestamp, and a confidence of observed, estimated or scheduled) or an <code>EnvReading</code> for city-wide values. Positions use one local frame: meters east and north of the Washington Monument, matching <code>city.json</code> and the bake.<br>
+            <em>What changed: connector #63 is one file under <code>cities/dc/</code>. The 3D code stays untouched.</em></li>
         </ol>
       </figure>
 
-      <p>I chose the two shapes because <strong>new feeds stay isolated</strong>. The tradeoff is upfront mapping: WMATA quirks, radar draping, and “estimated” weather all get expressed in the adapter layer. DC-specific connectors load before shared ones so a city file can override a generic feed with the same name.</p>
+      <p>I chose the two shapes because <strong>a new feed stays in its own file</strong>. The cost is mapping work up front. WMATA's quirks, laying radar images onto the map, and weather marked estimated all live in that adapter layer. City-specific connectors load before shared ones, so a city file can replace a generic feed that uses the same name.</p>
 
-      <p><strong>When I'd reverse it:</strong> if one source needed per-frame geometry the generic shapes can't carry (for example a full custom mesh per reading), I'd add a narrow extension type rather than fork the renderer.</p>
+      <p><strong>When I'd go back:</strong> if one source needed geometry the two shapes cannot carry, such as a custom mesh per reading, I'd add a narrow extra type. I would leave the renderer alone.</p>
 
-      <h2>Decision 2: Polling at Real Speed + Shared Rate Limits</h2>
-      <p>Metrorail is the hard case: WMATA caps the free tier at <strong>4 requests per second and 36,000 per day</strong> shared across Metrorail and Metrobus. Trains report <strong>track-circuit IDs</strong>, not coordinates—identifiers for short rail segments—so placement logic matters as much as cadence.</p>
+      <h2>Decision 2: Poll at the Speed of Each Feed</h2>
+      <p>Metrorail is the hard case. WMATA caps the free tier at <strong>4 requests per second and 36,000 per day</strong>, and Metrorail and Metrobus share that budget. Trains report track-circuit IDs, so placing a train on the map matters as much as how often I ask.</p>
 
       <table>
         <thead>
           <tr><th>Source family</th><th>Poll interval</th><th>Notes</th></tr>
         </thead>
         <tbody>
-          <tr><td>Aircraft</td><td>5&nbsp;s</td><td>adsb.fi primary, adsb.lol fallback</td></tr>
-          <tr><td>Metrorail</td><td>12&nbsp;s</td><td>static rail network cached 6&nbsp;h → one HTTP call per poll</td></tr>
-          <tr><td>Buses (ART, Fairfax Connector, Metrobus)</td><td>15&nbsp;s</td><td>one shared GTFS-realtime connector; route shapes baked in tiles</td></tr>
+          <tr><td>Aircraft</td><td>5&nbsp;s</td><td>adsb.fi first, adsb.lol if that fails</td></tr>
+          <tr><td>Metrorail</td><td>12&nbsp;s</td><td>static rail network cached 6 hours, so each poll is one request</td></tr>
+          <tr><td>Buses (ART, Fairfax Connector, Metrobus)</td><td>15&nbsp;s</td><td>one GTFS-realtime connector; route shapes live in the tiles</td></tr>
           <tr><td>Bikeshare</td><td>60&nbsp;s</td><td></td></tr>
           <tr><td>Radar</td><td>4&nbsp;min</td><td></td></tr>
           <tr><td>Weather</td><td>10&nbsp;min</td><td></td></tr>
         </tbody>
       </table>
-      <p>Every interval gets ~5% <strong>jitter</strong> (random spread) so reconnect storms don't align. A connector without its required API key stays <strong>dormant</strong>: it does not poll, crash, or spam logs.</p>
+      <p>Every interval gets about 5% <strong>jitter</strong>, a small random offset, so a reconnect does not line every poll up on the same second. A connector with no API key stays <strong>dormant</strong>: it does not poll, crash, or fill the logs.</p>
 
       <h3>Placing Metrorail on six baked lines</h3>
-      <p>Standard Routes define ordered circuits per line. A neighbor graph fills gaps (up to four hops) with a <strong>same-line anchor</strong> so a train never inherits another line's position on shared track. I added that rule after Blue Line trains picked up Silver or Orange coordinates from shared neighbors; now a train stays on its line or stays off the map.</p>
+      <p>The rail map is six baked lines. Standard Routes list the track circuits on each line, in order. A neighbor graph, a map of which circuits sit next to which, fills gaps of up to four hops. A same-line anchor check then refuses a position from another line. I added that check after Blue Line trains picked up Silver or Orange coordinates on shared track. A train now stays on its own line, or it stays off the map.</p>
 
-      <p>I chose real-speed polling with shared budgets because <strong>the map stays live without tripping WMATA's cap</strong>. The tradeoff is complexity in the connector layer (GTFS-realtime for three bus agencies, circuit graph for rail) instead of naive “poll everything every 5&nbsp;s.”</p>
+      <p>I chose per-feed intervals and a shared WMATA budget because <strong>the map stays live without tripping the cap</strong>. The cost is work in the connectors: one GTFS-realtime path for three bus agencies, and a circuit graph for rail, instead of polling everything every 5 seconds.</p>
 
-      <p><strong>When I'd reverse it:</strong> with a paid WMATA tier or a single consolidated transit API, I could simplify the shared cap and some of the circuit placement—but I'd still keep slower intervals for weather and radar.</p>
+      <p><strong>When I'd go back:</strong> a paid WMATA tier, or one transit API for every agency, would let me drop the shared cap and some of the circuit placement. Weather and radar would still poll slowly.</p>
 
-      <h2>Decision 3: One Combined Server Stream vs Browser Fetching</h2>
-      <p>The alternative was letting each of up to 400 viewers call 63 APIs themselves, or pushing full snapshots on every change. On my box, both multiply traffic and work.</p>
+      <h2>Decision 3: One Server Stream or Browser Fetching</h2>
+      <p>The other options were letting each of up to 400 viewers call 63 APIs, or pushing a full snapshot on every change. On this box, both multiply traffic and work.</p>
 
       <figure>
-        <pre><code>BROWSER FETCH (rejected at scale)
+        <pre><code>BROWSER FETCH (rejected at this scale)
 
   Viewer 1 ──▶ 63 APIs
   Viewer 2 ──▶ 63 APIs
@@ -221,37 +221,37 @@ SERVER MERGE + SSE (current)
                     SSE fan-out ──▶ all viewers (same bytes)</code></pre>
       </figure>
 
-      <p><strong>SSE</strong> (Server-Sent Events) is a one-way HTTP stream: the server pushes update frames to the browser without the client polling. The server merges field-level changes in memory, builds <strong>one delta per second</strong>, compresses it once, and sends those bytes to every connected viewer—so the fleet is not 400&nbsp;×&nbsp;63 outbound API calls.</p>
+      <p>A <strong>per-field patch</strong> updates only the fields that changed on an entity, such as position or speed. A <strong>delta</strong> is the bundle of those patches since the last send. <strong>Gzip</strong> compresses that bundle. <strong>SSE</strong> (Server-Sent Events) is a one-way HTTP stream: the server pushes frames to the browser, and the browser does not poll. Once a second the server builds one delta, compresses it once, and sends those same bytes to every connected viewer.</p>
 
-      <p>For late joiners and replay, the server writes a compressed snapshot every <strong>15&nbsp;s</strong> (~<strong>100&nbsp;MB/day</strong> on disk). Transit and bikeshare positions use <code>noHistory</code> so replay does not store stale vehicle tracks inside the 2&nbsp;GB volume. On restart, connectors slower than five minutes can <strong>warm-start</strong> from SQLite: reload the last good reading so the map does not boot empty.</p>
+      <p>For someone who joins late, and for replay, the server writes a compressed snapshot every <strong>15 seconds</strong> (about <strong>100&nbsp;MB a day</strong> on disk). Transit and bikeshare positions are marked <code>noHistory</code>, so replay does not store stale vehicle tracks inside the 2&nbsp;GB volume. After a restart, a connector that polls slower than five minutes can <strong>warm-start</strong> from a SQLite cache: reload the last good reading so the map does not boot empty. SQLite is a small database file on the same disk.</p>
 
-      <p>I chose the always-on merge server because <strong>one compressed stream scales to hundreds of viewers on one CPU</strong>. The tradeoff is operational: Fly.io rolling deploys mean a brief restart (no blue-green on this plan). A serverless design would need pub/sub and would lose the in-memory merge that keeps bandwidth flat.</p>
+      <p>I chose the always-on merge server because <strong>one compressed stream can serve hundreds of viewers on one CPU</strong>. The operational cost is a brief restart on each Fly.io rolling deploy. This plan has no blue-green setup, meaning no second copy of the app to switch traffic onto. A serverless design would need pub/sub, a message bus that fans updates out to many workers, and would lose the in-memory merge that keeps bandwidth flat.</p>
 
-      <p><strong>When I'd reverse it:</strong> if viewer counts stayed in single digits and APIs were generous, browser-side fetch with a shared CDN cache might be enough. At 400 viewers and WMATA's daily cap, it isn't.</p>
+      <p><strong>When I'd go back:</strong> if viewers stayed in the single digits and the APIs were generous, browser fetches behind a shared CDN cache, a copy of each response stored close to the visitor, might be enough. At 400 viewers and WMATA's daily cap, that path fails.</p>
 
       <h2>Designing for Failure</h2>
-      <p>The rule: one bad feed or one slow viewer should not drain the rest. For each dependency I picked what happens when it breaks:</p>
+      <p>The rule: one bad feed or one slow viewer should not take down the rest. For each dependency I picked what happens when it breaks:</p>
 
       <table>
         <thead>
           <tr><th>When this fails</th><th>The site does this</th><th>Because</th></tr>
         </thead>
         <tbody>
-          <tr><td>adsb.fi</td><td>Falls back to adsb.lol; backoff from 20&nbsp;s up to 10&nbsp;min</td><td>Aircraft should keep moving without hammering the fallback</td></tr>
-          <tr><td>Server restart</td><td>Connectors slower than 5&nbsp;min reload last good reading from SQLite</td><td>No empty boot while polls warm up</td></tr>
-          <tr><td>Radar frame &gt;45&nbsp;min old</td><td>Frame refused; storm overlay not drawn as current</td><td>Stale composites lie about weather</td></tr>
-          <tr><td>SQLite unavailable</td><td>Live map runs; replay history missing</td><td>History is optional; motion is not</td></tr>
-          <tr><td>Missing API key</td><td>Connector stays dormant</td><td>No crash loops or log spam for unset keys</td></tr>
-          <tr><td>One viewer falls behind</td><td>That connection dropped; resync on reconnect</td><td>Protect the other 399 from one slow client</td></tr>
+          <tr><td>adsb.fi</td><td>Falls back to adsb.lol, and backs off from 20&nbsp;s up to 10&nbsp;min</td><td>Aircraft keep moving, and the fallback is not hammered. Backoff means waiting longer after each failed try</td></tr>
+          <tr><td>Server restart</td><td>Connectors slower than 5&nbsp;min reload the last good reading from the SQLite warm-start cache</td><td>The map should not boot empty while those polls catch up</td></tr>
+          <tr><td>Radar frame older than 45&nbsp;min</td><td>The frame is refused, and the storm overlay is not drawn as current</td><td>A stale composite would show weather that has already moved</td></tr>
+          <tr><td>SQLite unavailable</td><td>The live map runs. Replay history is missing</td><td>History is optional. Live motion is what the map is for</td></tr>
+          <tr><td>Missing API key</td><td>The connector stays dormant</td><td>An unset key should not crash in a loop or spam the logs</td></tr>
+          <tr><td>One viewer falls behind</td><td>That connection is dropped. The viewer resyncs on reconnect</td><td>Protect the other 399 from one slow client</td></tr>
         </tbody>
       </table>
 
-      <p>The last row and the SQLite row pull in opposite directions on storage—what decides it is whether stale history or a backed-up socket hurts more people.</p>
+      <p>The SQLite row and the last row fail in different places. If SQLite is down, I keep serving the live map and drop replay, because history lives on disk and motion does not. If one viewer cannot keep up with the SSE stream, that is a backed-up socket and held memory. I drop that one connection so the other 399 keep a live stream.</p>
 
       <h2>What I Took From This</h2>
-      <p>I thought the 3D bake would be the long pole. What actually mattered was treating live data like a pipeline: normalize early, poll at the speed of the physical system, merge before fan-out, and decide per failure whether to hide, fallback, or drop one client. The map feels calm because the boring paths—dormant keys, gzipped deltas, warm-start reads—do most of the work.</p>
+      <p>I expected the 3D bake to take the longest. The work that decided whether the map stayed live was the pipeline: convert early, poll at the speed of each physical system, merge before sending, and pick per failure whether to hide a feed, fall back, or drop one client. Dormant keys, gzipped deltas and warm-start reads do most of that work.</p>
 
-      <p>Explore the live map at <a href="https://dc.badatala.com">dc.badatala.com</a> and the implementation at <a href="https://github.com/asbadatala/living-dc">github.com/asbadatala/living-dc</a>. Hosting and feed behavior described here are from December 2026.</p>
+      <p>The live map is at <a href="https://dc.badatala.com">dc.badatala.com</a>. The code is at <a href="https://github.com/asbadatala/living-dc">github.com/asbadatala/living-dc</a>. Hosting and feed behavior here are from December 2026.</p>
 
       <!-- static:featured -->
 <h2>Featured In</h2>
