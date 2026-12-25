@@ -144,7 +144,7 @@
       "id": "living-dc",
       "title": "Living DC",
       "status": "Live",
-      "description": "A 3D model of DC with live planes, Metro trains, buses, weather and radar, plus 70+ live data sources layered onto it.",
+      "description": "A 3D model of DC with live planes, Metro trains, buses, weather and radar, plus 63 live data sources layered onto it.",
       "image": {
         "src": "/objects/projects/living-dc-card.webp",
         "alt": "Living DC 3D view of the Jefferson Memorial on the Tidal Basin"
@@ -192,7 +192,8 @@
         }
       ],
       "links": {
-        "visit": "https://osu.badatala.com"
+        "visit": "https://osu.badatala.com",
+        "blog": "/content/posts/osu-campus-simulator.html"
       }
     },
     {

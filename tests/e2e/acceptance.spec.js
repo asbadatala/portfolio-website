@@ -235,6 +235,11 @@ test('the projects grid opens on a blurred desk, its pills are real links, and t
     'Blog',
     'Code ↗',
   ]);
+  await expect(overlay.locator('[data-project="osu-campus-simulator"] a.pill')).toHaveText([
+    'Visit ↗',
+    'Demo',
+    'Blog',
+  ]);
   await expect(overlay.locator('[data-project="mobile-app"]')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Ankit: home' }).click();

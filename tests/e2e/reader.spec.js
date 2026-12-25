@@ -16,7 +16,8 @@ test('extracts the real posts: an h1 and no script', async ({ page }) => {
     const voice = extractPost(await (await fetch('/content/posts/portfolio.html')).text());
     const close = extractPost(await (await fetch('/content/posts/how-close.html')).text());
     const livingDc = extractPost(await (await fetch('/content/posts/living-dc.html')).text());
-    return { voice, close, livingDc };
+    const osu = extractPost(await (await fetch('/content/posts/osu-campus-simulator.html')).text());
+    return { voice, close, livingDc, osu };
   });
   expect(posts.voice?.title).toBe('Designing a Voice AI Agent: Trade-offs and Benchmarks');
   expect(posts.voice?.html ?? '').not.toMatch(/<script/i);
@@ -24,6 +25,10 @@ test('extracts the real posts: an h1 and no script', async ({ page }) => {
   expect(posts.close?.subtitle).toContain('One address fans out');
   expect(posts.livingDc?.title).toBe('Running 63 Live Data Feeds on One 3D City Map');
   expect(posts.livingDc?.subtitle).toContain('Metrorail');
+  expect(posts.osu?.title).toBe(
+    'Designing OSU Campus Simulator: Rendering a Real Campus Inside a Frame Budget',
+  );
+  expect(posts.osu?.subtitle).toContain('draw calls');
 });
 
 test('nav Projects and a Blog card click leave the chat alone', async ({ page }) => {

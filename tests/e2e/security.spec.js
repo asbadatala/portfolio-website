@@ -54,6 +54,7 @@ for (const path of [
   '/desk/portfolio.html',
   '/desk/living-dc.html',
   '/desk/how-close.html',
+  '/desk/osu-campus-simulator.html',
 ]) {
   test(`${path} loads with nothing blocked`, async ({ page }) => {
     const blocked = await withHeaders(page);

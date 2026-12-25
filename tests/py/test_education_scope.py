@@ -77,14 +77,17 @@ def test_living_dc_has_visit_link_and_agreed_copy():
         "Living DC 3D view of the Jefferson Memorial on the Tidal Basin"
     )
     assert living_dc["status"] == "Live"
-    assert "70+ live data sources" in living_dc["description"]
+    assert "63 live data sources" in living_dc["description"]
     assert "miniature" not in living_dc["description"].lower()
     assert "living boston" not in json.dumps(living_dc).lower()
 
 
 def test_osu_campus_simulator_has_live_link_and_demo():
     osu = next(p for p in get_portfolio()["projects"] if p["id"] == "osu-campus-simulator")
-    assert osu["links"] == {"visit": "https://osu.badatala.com"}
+    assert osu["links"] == {
+        "visit": "https://osu.badatala.com",
+        "blog": "/content/posts/osu-campus-simulator.html",
+    }
     assert osu["demo"]["src"] == "/videos/osu-campus-simulator-demo.mp4"
     assert osu["status"] == "Live"
     assert osu["description"].startswith("A playable 3D Ohio State campus game.")

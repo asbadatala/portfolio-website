@@ -87,6 +87,13 @@ test('a card shows only the pills its project has, in frame 05’s order', () =>
       external: false,
       reader: 'video',
     },
+    {
+      kind: 'blog',
+      label: 'Blog',
+      href: '/projects/osu-campus-simulator/blog',
+      external: false,
+      reader: 'post',
+    },
   ]);
   assert.equal(projectDemoVideo(osu), '/videos/osu-campus-simulator-demo.mp4');
   assert.deepEqual(projectPills({ id: 'x', links: { code: '/c', demo: '/d', visit: '/v', blog: '/b' } }).map((p) => p.kind), [

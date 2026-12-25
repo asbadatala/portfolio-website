@@ -62,7 +62,7 @@ Portfolio site with AI chat and streaming voice. Open the résumé, projects, an
 
 ### Living DC
 
-A 3D model of DC with live planes, Metro trains, buses, weather and radar, plus 70+ live data sources layered onto it.
+A 3D model of DC with live planes, Metro trains, buses, weather and radar, plus 63 live data sources layered onto it.
 
 - [Live site](https://dc.badatala.com)
 - [Blog post](https://badatala.com/projects/living-dc/blog)
@@ -75,6 +75,7 @@ A 3D model of DC with live planes, Metro trains, buses, weather and radar, plus 
 A playable 3D Ohio State campus game. Walk, jetpack, and glide across campus in live Columbus weather, tour real dorm rooms, dance inside bars, and watch OSU beat Michigan in Ohio Stadium.
 
 - [Live site](https://osu.badatala.com)
+- [Blog post](https://badatala.com/projects/osu-campus-simulator/blog)
 - Featured in [YC Astra Games](https://astra-games.ycombinator.com/g/osu-campus-simulator-181): YC Labs' gallery of 3D games, worlds and videos.
 
 ### How Close
