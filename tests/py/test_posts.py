@@ -20,8 +20,8 @@ def test_the_real_posts_extract_without_scripts():
     assert voice["title"] == "Designing a Voice AI Agent: Trade-offs and Benchmarks"
     assert voice["subtitle"].startswith("How I designed the AI agent")
     assert "How I Built How Close" not in voice["body"]
-    assert living_dc["title"] == "How I Built Living DC: Many Public Data Feeds, One 3D Map"
-    assert living_dc["subtitle"].startswith("How I layered live planes")
+    assert living_dc["title"] == "Running 63 Live Data Feeds on One 3D City Map"
+    assert living_dc["subtitle"].startswith("How I merge planes, Metrorail")
     assert "<script" not in living_dc["body"]
     assert close["title"] == "How I Built How Close: One Address, Several Public Datasets"
     assert close["subtitle"].startswith("One address fans out")

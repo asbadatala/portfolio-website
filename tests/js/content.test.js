@@ -55,7 +55,7 @@ test('projects follow frame 05 and Ankit’s answers', () => {
     'Living DC 3D view of the Jefferson Memorial on the Tidal Basin',
   );
   assert.equal(livingDc.status, 'Live');
-  assert.match(livingDc.description, /70\+ live data sources/);
+  assert.match(livingDc.description, /63 live data sources/);
   assert.match(livingDc.description, /Metro trains, buses, weather and radar/);
   assert.doesNotMatch(livingDc.status, /Living Boston/i);
   assert.doesNotMatch(livingDc.description, /miniature/i);

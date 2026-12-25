@@ -38,7 +38,7 @@ Card copy: US map: enter an address, see the nearest of 3,415 data center sites 
 
 ## Living DC (dc.badatala.com)
 
-Card copy (portfolio grid): A 3D model of DC with live planes, Metro trains, buses, weather and radar, plus 70+ live data sources layered onto it. Living DC uses **70+ live data sources**.
+Card copy (portfolio grid): A 3D model of DC with live planes, Metro trains, buses, weather and radar, plus 63 live data sources layered onto it. Living DC uses **63 live data sources**, plus 13 static datasets baked into its map tiles.
 
 **What it is:** A WebGL miniature of Washington, DC driven by real public feeds—aircraft, boats, Metrorail, Metrobus, bikeshare, traffic, weather, and more—over baked OpenStreetMap, Overture, and landmark tiles.
 

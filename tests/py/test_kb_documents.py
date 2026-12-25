@@ -41,7 +41,7 @@ def test_kb_projects_fixes_agent_count_and_typo():
     assert "Living DC" in text
     assert "OSU Campus Simulator" in text
     assert "osu.badatala.com" in text
-    assert "70+" in text
+    assert "63 live data sources" in text
     assert "## Living Boston" not in text
     assert "Nano Banana Pro" in text
     assert "Nan Banana 3 Pro" not in text

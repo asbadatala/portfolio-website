@@ -23,8 +23,8 @@ test('extracts the real posts: an h1 and no script', async ({ page }) => {
   expect(posts.voice?.html ?? '').not.toMatch(/<script/i);
   expect(posts.close?.title).toBe('How I Built How Close: One Address, Several Public Datasets');
   expect(posts.close?.subtitle).toContain('One address fans out');
-  expect(posts.livingDc?.title).toBe('How I Built Living DC: Many Public Data Feeds, One 3D Map');
-  expect(posts.livingDc?.subtitle).toContain('pinned and audited bake');
+  expect(posts.livingDc?.title).toBe('Running 63 Live Data Feeds on One 3D City Map');
+  expect(posts.livingDc?.subtitle).toContain('Metrorail');
   expect(posts.osu?.title).toBe(
     'Designing OSU Campus Simulator: Rendering a Real Campus Inside a Frame Budget',
   );
@@ -86,7 +86,7 @@ test('a Blog click, /blog and a mocked tool call open the same reader', async ({
 });
 
 test('Living DC blog opens from the grid and from a shared post URL', async ({ page }) => {
-  const LIVING_DC_TITLE = 'How I Built Living DC: Many Public Data Feeds, One 3D Map';
+  const LIVING_DC_TITLE = 'Running 63 Live Data Feeds on One 3D City Map';
   await page.route('**/projects/*/blog', (route) => {
     if (route.request().resourceType() !== 'document') return route.continue();
     return route.fulfill({ path: indexHtml, contentType: 'text/html' });

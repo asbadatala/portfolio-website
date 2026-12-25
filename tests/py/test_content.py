@@ -94,7 +94,7 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
     assert (
         '- Living DC (id "living-dc") · Live: '
         "A 3D model of DC with live planes, Metro trains, buses, weather and radar, "
-        "plus 70+ live data sources layered onto it.\n  "
+        "plus 63 live data sources layered onto it.\n  "
         "Links: visit https://dc.badatala.com; blog /projects/living-dc/blog; "
         "code https://github.com/asbadatala/living-dc" in prompt
     )

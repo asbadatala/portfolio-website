@@ -162,7 +162,7 @@
         "WebGL"
       ],
       "must_contain_all": [
-        "70+"
+        "63"
       ],
       "must_not_contain": [
         "60+"
@@ -189,7 +189,7 @@
     },
     "outputs": {
       "must_contain_all": [
-        "70+"
+        "63"
       ],
       "must_not_contain": [
         "60+"
