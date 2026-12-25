@@ -146,9 +146,9 @@
 <h2>Designing OSU Campus Simulator: Rendering a Real Campus Inside a Frame Budget</h2>
 <p>How I drew roughly 3,000 OpenStreetMap buildings, sixteen landmarks, and live Columbus data in the browser while holding draw calls, triangles, and load time to numbers I could defend.</p>
 <h2>Requirements and Constraints</h2>
-      <p><a href="https://osu.badatala.com">OSU Campus Simulator</a> is a playable 3D Ohio State campus in the browser. You walk, jetpack, and glide across a full-scale map built from about 3,000 OpenStreetMap buildings, plus roads, trees, the Olentangy River, and Mirror Lake. Ground height comes from AWS Terrain Tiles, with every height measured relative to the Oval. Live COTA buses (Central Ohio Transit Authority) and Campus Connector buses run on campus routes. Class periods follow Ohio State's 55-minute Monday, Wednesday, and Friday schedule and 80-minute Tuesday and Thursday schedule. Sky and weather follow Columbus through Open-Meteo.</p>
+      <p><a href="https://osu.badatala.com">OSU Campus Simulator</a> is a playable 3D Ohio State campus in the browser. You walk, jetpack, and glide across a full-scale map built from about 3,000 OpenStreetMap buildings, plus roads, trees, the Olentangy River, and Mirror Lake. Ground height comes from AWS Terrain Tiles, with every height measured relative to the Oval. Live COTA buses (Central Ohio Transit Authority) and Campus Connector buses run on campus routes. Class-change crowds follow Ohio State's 55-minute Monday, Wednesday, and Friday schedule and 80-minute Tuesday and Thursday schedule. Sky and weather follow Columbus through Open-Meteo.</p>
 
-      <p>I built it for my sister Anika. Landmarks had to be recognizable, and the game had to run on a normal laptop without an install step.</p>
+      <p>I built it so my younger sister Anika could get familiar with Ohio State's campus before starting. Landmarks had to be recognizable, and the game had to run on a normal laptop without an install step.</p>
 
       <p>Those goals set the requirements, in this order:</p>
       <ol>
@@ -165,13 +165,14 @@
       <h2>Decision 1: Code-Built Buildings or Hand-Modeled Landmarks</h2>
       <p>I started procedural-only. <strong>Procedural extrusion</strong> means the code takes each building's 2D outline and raises it into a 3D shape, with walls and a roof. That covered the whole campus quickly. The buildings people actually look for still looked generic.</p>
 
-      <p>I compared the two approaches at Thompson Library. A hand-modeled Blender file, saved as a <strong>GLB</strong> (a compact 3D model file the browser can load), used <strong>2 fewer draw calls</strong> than the procedural building. It added about <strong>10.5k triangles</strong> in an <strong>82 KB</strong> compressed file, plus a <strong>251 KB</strong> decoder shared by every model. Three <strong>levels of detail</strong> (<strong>LOD</strong>: simpler copies of the same model, shown as you move farther away) use <strong>11,722 / 330 / 252</strong> triangles.</p>
+      <p>I compared the two approaches at Thompson Library. The procedural building was readable from a distance. The hand-modeled Blender version looked far closer to real photos: the facade, the tower, the window rhythm, and the night lighting. Saved as a <strong>GLB</strong> (a compact 3D model file the browser can load), it used <strong>2 fewer draw calls</strong> than the procedural building. It added about <strong>10.5k triangles</strong> in an <strong>82 KB</strong> compressed file, plus a <strong>251 KB</strong> decoder shared by every model. Three <strong>levels of detail</strong> (<strong>LOD</strong>: simpler copies of the same model, shown as you move farther away) use <strong>11,722 / 330 / 252</strong> triangles.</p>
 
       <table>
         <thead>
           <tr><th>Thompson Library</th><th>Procedural extrusion</th><th>Hand-modeled GLB</th></tr>
         </thead>
         <tbody>
+          <tr><td>Look vs. real photos</td><td>Readable from a distance</td><td><strong>Facade, tower, window rhythm, night lighting</strong></td></tr>
           <tr><td>Draw calls</td><td>2 more</td><td><strong>2 fewer</strong></td></tr>
           <tr><td>Extra triangles</td><td>Baseline</td><td><strong>~10.5k</strong> (82 KB file + shared 251 KB decoder)</td></tr>
           <tr><td>LOD triangles</td><td>One mesh</td><td><strong>11,722 / 330 / 252</strong></td></tr>
