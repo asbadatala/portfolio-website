@@ -192,7 +192,8 @@
         }
       ],
       "links": {
-        "visit": "https://osu.badatala.com"
+        "visit": "https://osu.badatala.com",
+        "blog": "/content/posts/osu-campus-simulator.html"
       }
     },
     {

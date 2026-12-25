@@ -36,6 +36,7 @@
     { "source": "/projects/portfolio/blog", "destination": "/desk/portfolio.html" },
     { "source": "/projects/living-dc/blog", "destination": "/desk/living-dc.html" },
     { "source": "/projects/how-close/blog", "destination": "/desk/how-close.html" },
+    { "source": "/projects/osu-campus-simulator/blog", "destination": "/desk/osu-campus-simulator.html" },
     { "source": "/projects/:slug/blog", "destination": "/index.html" },
     { "source": "/api/(.*)", "destination": "/api/index.py" }
   ],

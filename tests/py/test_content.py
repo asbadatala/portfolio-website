@@ -99,7 +99,9 @@ def test_both_prompts_list_projects_documents_and_links(template_name, portfolio
         "code https://github.com/asbadatala/living-dc" in prompt
     )
     assert '- OSU Campus Simulator (id "osu-campus-simulator") · Live:' in prompt
-    assert "Links: visit https://osu.badatala.com" in prompt
+    assert (
+        "Links: visit https://osu.badatala.com; blog /projects/osu-campus-simulator/blog" in prompt
+    )
     assert (
         '- How Close (id "how-close") · Live: US map: enter an address, see the nearest '
         "of 3,415 data center sites from public registry data.\n  Links: visit https://howclose.vercel.app; "

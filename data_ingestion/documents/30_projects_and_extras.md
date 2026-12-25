@@ -64,7 +64,7 @@ Card copy: A playable 3D Ohio State campus game. Walk, jetpack, and glide across
 
 **Stack:** TypeScript, Three.js, WebGL; deployed at https://osu.badatala.com.
 
-**Links:** Live https://osu.badatala.com
+**Links:** Live https://osu.badatala.com · Portfolio blog `/projects/osu-campus-simulator/blog`
 
 ## Enjoy the Show (seatmap-3d-viewer.vercel.app)
 
