@@ -357,6 +357,7 @@ test('blocked links are named for the visitor', () => {
   assert.equal(linkName(content, 'living-dc.blog'), 'the blog post for Living DC');
   assert.equal(linkName(content, 'how-close.blog'), 'the blog post for How Close');
   assert.equal(linkName(content, 'portfolio.blog'), 'the blog post for AI-Powered Portfolio Website');
+  assert.equal(linkName(content, 'osu-campus-simulator.blog'), 'the blog post for OSU Campus Simulator');
 });
 
 test('a chip reads as plain words, with the link it opened by name', () => {

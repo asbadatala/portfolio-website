@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#E6DCCB" />
+  <meta name="description" content="How I drew roughly 3,000 OpenStreetMap buildings, sixteen landmarks, and live Columbus data in the browser while holding draw calls, triangles, and load time to numbers I could defend." />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Ankit Badatala" />
+  <meta property="og:title" content="Designing OSU Campus Simulator: Rendering a Real Campus Inside a Frame Budget" />
+  <meta property="og:description" content="How I drew roughly 3,000 OpenStreetMap buildings, sixteen landmarks, and live Columbus data in the browser while holding draw calls, triangles, and load time to numbers I could defend." />
+  <meta property="og:url" content="https://badatala.com/projects/osu-campus-simulator/blog" />
+  <meta property="og:image" content="https://badatala.com/og-image.jpg" />
+  <meta property="og:image:alt" content="Ankit Badatala, Senior AI Engineer, working at his desk" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Designing OSU Campus Simulator: Rendering a Real Campus Inside a Frame Budget" />
+  <meta name="twitter:description" content="How I drew roughly 3,000 OpenStreetMap buildings, sixteen landmarks, and live Columbus data in the browser while holding draw calls, triangles, and load time to numbers I could defend." />
+  <meta name="twitter:image" content="https://badatala.com/og-image.jpg" />
+  <meta name="twitter:image:alt" content="Ankit Badatala, Senior AI Engineer, working at his desk" />
+  <link rel="canonical" href="https://badatala.com/projects/osu-campus-simulator/blog" />
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="Résumé and projects as plain text" />
+  <link rel="alternate" type="application/pdf" href="/resume.pdf" title="Résumé PDF" />
+  <title>Designing OSU Campus Simulator: Rendering a Real Campus Inside a Frame Budget - Ankit Badatala</title>
+  <!-- The static: blocks are written by scripts/build-static.mjs for clients without JavaScript; main.js replaces the ones in the overlays. -->
+  <!-- static:jsonld -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Designing OSU Campus Simulator: Rendering a Real Campus Inside a Frame Budget",
+  "description": "How I drew roughly 3,000 OpenStreetMap buildings, sixteen landmarks, and live Columbus data in the browser while holding draw calls, triangles, and load time to numbers I could defend.",
+  "datePublished": "2026-12",
+  "url": "https://badatala.com/projects/osu-campus-simulator/blog",
+  "author": {
+    "@type": "Person",
+    "@id": "https://badatala.com/#person",
+    "name": "Ankit Badatala",
+    "url": "https://badatala.com/"
+  }
+}
+</script>
+<!-- /static:jsonld -->
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700&display=swap" />
+  <!-- The diagrams' box-drawing characters, which the file above leaves out. A device's own can be wider. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400&amp;display=swap&amp;text=%E2%89%88%E2%94%80%E2%94%82%E2%94%8C%E2%94%90%E2%94%94%E2%94%98%E2%94%9C%E2%94%A4%E2%94%AC%E2%94%BC%E2%96%B6%E2%96%BC%E2%97%80" />
+  <link rel="stylesheet" href="/css/home.css" />
+  <link rel="preload" as="image" imagesrcset="/objects/desk/desk-2156.webp 2156w, /objects/desk/desk-4312.webp 4312w" imagesizes="135vw" media="(min-width: 1024px)" fetchpriority="high" />
+  <link rel="preload" as="image" href="/objects/desk/desk-mobile.webp" media="(max-width: 1023.98px)" fetchpriority="high" />
+  <link rel="modulepreload" href="/js/main.js" />
+  <link rel="preload" href="/content/portfolio.json" as="fetch" crossorigin />
+</head>
+<body>
+  <h1 class="sr-only">Ankit Badatala, senior AI engineer</h1>
+
+  <main class="desk" id="desk" aria-label="Ankit's desk" data-overlay="none">
+    <div class="desk-scene">
+      <picture>
+        <source srcset="/objects/desk/desk-mobile.webp" media="(max-width: 1023.98px)" />
+        <img src="/objects/desk/desk-2156.webp" srcset="/objects/desk/desk-2156.webp 2156w, /objects/desk/desk-4312.webp 4312w" sizes="135vw" alt="" decoding="async" fetchpriority="high" />
+      </picture>
+      <video class="desk-loop" id="desk-loop" data-src="/objects/desk/typing.mp4" data-src-mobile="/objects/desk/typing-mobile.mp4" muted loop playsinline disablepictureinpicture preload="auto" tabindex="-1" aria-hidden="true"></video>
+    </div>
+    <p class="desk-name" aria-hidden="true">Ankit</p>
+    <p class="desk-role">Senior AI Engineer</p>
+    <div class="desk-veil" aria-hidden="true"></div>
+
+    <nav class="desk-nav" id="desk-nav" aria-label="Quick links">
+      <button class="desk-nav-icon desk-nav-home" type="button" data-nav-action="close_overlay" aria-label="Ankit: home" title="Back to the desk">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9" />
+        </svg>
+        <span class="desk-nav-label">Ankit</span>
+      </button>
+      <span class="desk-nav-rule" aria-hidden="true"></span>
+      <button class="desk-nav-text" type="button" data-nav-action="open_document" data-nav-arg="resume">Résumé</button>
+      <button class="desk-nav-text" type="button" data-nav-action="show_projects" data-nav-arg="grid">Projects</button>
+      <span class="desk-nav-rule" aria-hidden="true"></span>
+      <a class="desk-nav-icon" href="https://github.com/asbadatala" target="_blank" rel="noopener" data-target="github" aria-label="GitHub ↗ (opens in a new tab)" title="GitHub">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4" />
+          <path d="M9 18c-4.51 2-5-2-7-2" />
+        </svg>
+        <span class="desk-nav-label">GitHub</span>
+      </a>
+      <a class="desk-nav-icon" href="https://www.linkedin.com/in/ankit-badatala/" target="_blank" rel="noopener" data-target="linkedin" aria-label="LinkedIn ↗ (opens in a new tab)" title="LinkedIn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+          <path d="M2 9h4v12H2z" />
+          <circle cx="4" cy="4" r="2" />
+        </svg>
+        <span class="desk-nav-label">LinkedIn</span>
+      </a>
+      <a class="desk-nav-icon" href="https://open.spotify.com/playlist/37i9dQZF1EId7X707AWDvX" target="_blank" rel="noopener" data-target="spotify" aria-label="Spotify ↗ (opens in a new tab)" title="Spotify">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M7.5 9.5c3-.9 6.3-.6 9 .9M8 12.6c2.5-.7 5.1-.4 7.3.8M8.6 15.5c1.9-.5 3.8-.3 5.4.6" />
+        </svg>
+        <span class="desk-nav-label">Spotify</span>
+      </a>
+    </nav>
+
+    <div class="overlay resume-overlay" id="resume-overlay" role="dialog" aria-labelledby="resume-name" inert>
+      <article class="resume-sheet" tabindex="-1">
+        <header class="resume-head">
+          <div class="resume-head-top">
+            <h2 class="resume-name" id="resume-name">Ankit Badatala</h2>
+            <button class="sheet-btn resume-download" type="button" data-action="download">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+              </svg>
+              Download PDF
+            </button>
+          </div>
+          <p class="resume-title">Senior AI Engineer · Strategy</p>
+          <p class="resume-links"><!-- static:contact -->
+<a href="mailto:ankitbadatala2019@gmail.com">ankitbadatala2019@gmail.com</a> · <a href="https://www.linkedin.com/in/ankit-badatala/">linkedin.com/in/ankit-badatala</a> · <a href="https://github.com/asbadatala">github.com/asbadatala</a> · <a href="/resume.pdf">Résumé PDF</a>
+<!-- /static:contact --></p>
+        </header>
+        <div class="resume-body"><!-- static:resume -->
+<p><a href="/?view=resume">Résumé</a></p>
+<!-- /static:resume --></div>
+      </article>
+    </div>
+
+    <div class="overlay projects-overlay" id="projects-overlay" role="dialog" aria-labelledby="projects-title" inert>
+      <section class="projects-board" tabindex="-1">
+        <h2 class="sr-only" id="projects-title">Projects</h2>
+        <ul class="projects-grid"></ul>
+      </section>
+    </div>
+
+    <div class="overlay reader-overlay" id="reader-overlay" inert>
+      <div class="reader-frame">
+        <article class="reader-sheet">
+          <div class="reader-scroll">
+            <p class="reader-meta"></p>
+            <h1 class="reader-title" tabindex="-1"></h1>
+            <p class="reader-intro"></p>
+            <div class="reader-body"><!-- static:post -->
+<h2>Designing OSU Campus Simulator: Rendering a Real Campus Inside a Frame Budget</h2>
+<p>How I drew roughly 3,000 OpenStreetMap buildings, sixteen landmarks, and live Columbus data in the browser while holding draw calls, triangles, and load time to numbers I could defend.</p>
+<h2>Requirements and Constraints</h2>
+      <p><a href="https://osu.badatala.com">OSU Campus Simulator</a> is a playable 3D Ohio State campus in the browser. You walk, jetpack, and glide across a full-scale map built from about 3,000 OpenStreetMap buildings, roads, trees, the Olentangy River, and Mirror Lake, with real elevation from AWS Terrain Tiles (heights measured relative to the Oval). Live COTA and Campus Connector buses run on campus routes. Class-change crowds follow Ohio State’s 55-minute Monday, Wednesday and Friday schedules and 80-minute Tuesday and Thursday schedules. The sky and weather match Columbus through Open-Meteo.</p>
+
+      <p>I built it so my younger sister Anika could get familiar with the campus before starting as a freshman. That meant recognizable landmarks, not a grey extrusion demo, and it had to run on a normal laptop without a install step.</p>
+
+      <p>Those goals set the constraints, in this order:</p>
+      <ol>
+        <li><strong>Recognizable:</strong> Thompson Library, Ohio Stadium, and the Oval should read as themselves, not as boxes with labels</li>
+        <li><strong>Smooth enough to play:</strong> walking should feel near 60 frames per second on a 1440×900 screen; flying can dip toward 50</li>
+        <li><strong>Fast to open:</strong> under eight seconds from first byte to moving the character</li>
+        <li><strong>Honest about live data:</strong> when a bus feed fails, buses vanish instead of freezing mid-street</li>
+      </ol>
+
+      <p>The hard ceiling is the <strong>frame budget</strong>. In WebGL, the GPU paints the scene once per frame. Each separate mesh the renderer submits is a <strong>draw call</strong>; each draw call has fixed overhead. Thousands of tiny buildings means thousands of draw calls unless you merge or instance geometry. I set explicit caps for draw calls, triangles, memory, and load time before adding landmarks, trees, or live layers.</p>
+
+      <p>The campus geometry lives in one committed file, <code>data/campus.json</code> (~1.7&nbsp;MB): footprints, heights, roads, and anchors for sixteen landmark keys. Live feeds stay out of that file so a stale API cannot corrupt the static map.</p>
+
+      <h2>Decision 1: Code-Built Buildings vs. Hand-Modeled 3D Landmarks</h2>
+      <p>The first version extruded every footprint in code: walls, roofs, and procedural window patterns from building tags. That scaled to the whole campus quickly, but the icons that matter most still looked generic.</p>
+
+      <p>I ran a head-to-head at Thompson Library. The procedural version was acceptable from a distance. A hand-modeled Blender export matched reference photos better: facade depth, the tower massing, window rhythm, and night lighting. It also used <strong>2 fewer draw calls</strong> than the procedural shell, while adding about <strong>10.5k triangles</strong> in an <strong>82&nbsp;KB</strong> compressed file, plus a <strong>251&nbsp;KB</strong> decoder shared across all models. Three <strong>levels of detail</strong> (<strong>LOD</strong>, simpler meshes shown farther away) carry <strong>11,722 / 330 / 252</strong> triangles.</p>
+
+      <table>
+        <thead>
+          <tr><th>Thompson Library</th><th>Procedural extrusion</th><th>Hand-modeled GLB</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Look vs. photos</td><td>Readable silhouette</td><td><strong>Facade, tower, night lighting</strong></td></tr>
+          <tr><td>Draw calls</td><td>2 more</td><td><strong>2 fewer</strong></td></tr>
+          <tr><td>Extra triangles</td><td>—</td><td><strong>~10.5k</strong> (82&nbsp;KB file + shared 251&nbsp;KB decoder)</td></tr>
+          <tr><td>LOD triangles</td><td>One mesh</td><td><strong>11,722 / 330 / 252</strong></td></tr>
+        </tbody>
+      </table>
+
+      <p>I extended that pattern to <strong>16 landmark models</strong> grouped in <strong>9 campus zones</strong> (~<strong>0.54&nbsp;MB</strong> total across detail bundles). Streaming rules keep memory flat:</p>
+      <ul>
+        <li>Low-detail meshes load right after the world opens</li>
+        <li>Full detail loads for at most <strong>2 nearest zones</strong>, within each zone’s radius plus <strong>120&nbsp;m</strong></li>
+        <li>Models <strong>unload past 650&nbsp;m</strong></li>
+        <li>Past <strong>800&nbsp;m</strong> you see the code-built fallback extrusion again</li>
+      </ul>
+
+      <p>On the live site, the Blender bundles are still <strong>opt-in</strong> behind <code>?models=glb</code> while I finish polish. Without that flag, landmarks with bespoke modules use procedural placeholders; landmarks still on the roadmap keep the generic extruder. I will flip the default when the last zones pass the same Thompson bar.</p>
+
+      <p><strong>When I’d stay procedural-only:</strong> distant housing blocks, repeating lecture halls, or anything where a visitor cannot name the building. The extruder costs one merged draw call per material per city block, not per building.</p>
+
+      <p><strong>When I’d model by hand:</strong> a place that sells the project in screenshots—stadium bowl, library tower, union atrium—or anything where window rhythm and material breaks matter more than footprint area.</p>
+
+      <h2>Decision 2: Staying Smooth at 60 FPS</h2>
+      <p>Version 1 targets a <strong>1440×900</strong> laptop display at the <strong>high</strong> quality preset. I measured over a minute of play at three campus spots after shaders warmed up.</p>
+
+      <table>
+        <thead>
+          <tr><th>Metric (v1, 1440×900)</th><th>Measured</th><th>Cap</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Draw calls at spawn</td><td><strong>272</strong></td><td>600</td></tr>
+          <tr><td>Draw calls over Ohio Stadium</td><td><strong>289</strong></td><td>600</td></tr>
+          <tr><td>Triangles on screen</td><td><strong>1.70M–2.31M</strong></td><td>3M</td></tr>
+          <tr><td>Frame rate (walk / fly targets)</td><td><strong>~60 FPS</strong></td><td>60 walk / 50 fly</td></tr>
+          <tr><td>Load to playable</td><td><strong>4.6&nbsp;s</strong></td><td>8&nbsp;s</td></tr>
+          <tr><td>Memory</td><td><strong>330&nbsp;MB</strong></td><td>600&nbsp;MB</td></tr>
+        </tbody>
+      </table>
+
+      <p>Three techniques bought most of that headroom. I explain each in plain terms:</p>
+
+      <ol>
+        <li><strong>Merging by city block.</strong> Neighboring buildings that share a wall material get combined into one mesh per <strong>150-meter</strong> ground tile. The GPU sees one draw call per material per tile instead of one per footprint.</li>
+        <li><strong>Instancing.</strong> Trees, lamps, and benches repeat the same mesh thousands of times. <strong>Instancing</strong> tells the GPU to draw one template mesh many times with different positions in a single draw call.</li>
+        <li><strong>Texture atlas for signs.</strong> Campus logo boards share one <strong>texture atlas</strong> (many small images packed into one GPU texture). Every sign reuses that sheet, so each board costs <strong>1 draw call</strong> and <strong>2 triangles</strong>.</li>
+      </ol>
+
+      <p>New work has to fit budgets I wrote down before merging:</p>
+
+      <table>
+        <thead>
+          <tr><th>Budget</th><th>Models program (all zones)</th><th>Each bespoke landmark</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Draw calls</td><td>+40</td><td>≤ 3</td></tr>
+          <tr><td>Triangles</td><td>+450k</td><td>~20k</td></tr>
+          <tr><td>Memory</td><td>+25&nbsp;MB</td><td>—</td></tr>
+          <tr><td>Load time</td><td>+0.6&nbsp;s</td><td>—</td></tr>
+          <tr><td>Download</td><td>5&nbsp;MB</td><td>—</td></tr>
+        </tbody>
+      </table>
+
+      <p>If a feature cannot fit its row, it ships behind a setting, a shorter draw distance, or it waits for the next merge pass.</p>
+
+      <p><strong>When I’d raise the caps:</strong> if analytics showed most visitors on desktop 4K with discrete GPUs. I’d split presets first—leave the 600-draw-call cap on <strong>medium</strong>—before lifting the global ceiling.</p>
+
+      <h2>Decision 3: Plain Browser Files + Fixed Interfaces vs. Build Pipeline</h2>
+      <p>I could have used a bundler and a single production build step. Instead the game is a <strong>static site with zero build step</strong>: plain ES modules, a Three.js import map on a CDN, <strong>modulepreload</strong> hints on critical scripts (browsers start downloading them before the first module runs), and JSDoc checked by TypeScript in CI. What you clone is what Vercel serves.</p>
+
+      <p>That choice trades compile-time optimizations for predictability. The upside is parallel feature work: streams such as crowds, transit, and sports register through fixed interfaces (<code>init(ctx)</code>, optional modules resolved to an empty placeholder) instead of editing a growing <code>main.js</code> for every feature.</p>
+
+      <p>Terrain was the first place that mattered. Every building, road, and prop asks a single <code>heightAt(x, z)</code> function. Boot starts with a flat stub so placements do not break; when AWS Terrain Tiles finish loading, the same function starts returning real elevation without re-tagging thousands of footprints.</p>
+
+      <p>The only server code is a tiny <strong>COTA relay</strong> at <code>api/cota.js</code>. COTA’s GTFS-realtime feed blocks direct browser reads (cross-origin rules), so the relay fetches vehicles and arrivals server-side. The Campus Connector feed allows direct browser access, so those buses skip the relay.</p>
+
+      <p><strong>When I’d add a build pipeline:</strong> if shader variants or asset hashing outgrow what I want to commit, or if TypeScript moves from check-only to emit. Until then, one less moving part beats marginal byte savings.</p>
+
+      <h2>How I Measure</h2>
+      <p>CI has no GPU, so frame budgets are measured locally. I record renderer info over <strong>60 consecutive frames</strong> at three campus locations: spawn on the Oval, Thompson Library up close, and a stadium orbit. I note draw calls, triangle count, frame time, time-to-playable, and JavaScript heap after load.</p>
+
+      <p>Lighting changes the count. On the same commit I saw <strong>295 draw calls</strong> in a morning scene and <strong>411</strong> in an evening scene—window interiors and emissive materials add passes. I judge regressions by <strong>models on vs. off in a single run</strong>, not by comparing standalone numbers from different times of day.</p>
+
+      <p>Load time starts at navigation and ends when the Play button enables after shader warm-up. Memory is the Chrome heap snapshot after one full orbit.</p>
+
+      <h2>Designing for Failure</h2>
+      <p>A visitor should never be walking a frozen bus or staring at a broken module import. For each dependency I picked what fails soft vs. hard:</p>
+
+      <table>
+        <thead>
+          <tr><th>When this fails</th><th>The site does this</th><th>Because</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Campus Connector feed is stale after <strong>45&nbsp;s</strong> or expires after <strong>90&nbsp;s</strong></td><td>Buses disappear cleanly</td><td>A frozen bus is worse than no bus</td></tr>
+          <tr><td>COTA relay or upstream feed errors</td><td>Polling backs off up to <strong>5 minutes</strong>; pauses while the tab is hidden</td><td>The campus should stay walkable when transit is down</td></tr>
+          <tr><td>A logo is missing from the sign texture sheet</td><td>Falls back to a plain-text sign mesh</td><td>The board label still matters for wayfinding</td></tr>
+          <tr><td>An optional feature module is absent</td><td>Loads an empty placeholder instead of a 404</td><td>One missing stream must not break boot</td></tr>
+        </tbody>
+      </table>
+
+      <!-- static:featured -->
+<h2>Featured In</h2>
+<ul>
+<li><p><a href="https://astra-games.ycombinator.com/g/osu-campus-simulator-181">YC Astra Games</a>: YC Labs' gallery of 3D games, worlds and videos.</p></li>
+</ul>
+<!-- /static:featured -->
+
+      <h2>What I Took From This</h2>
+      <p>I thought the hard part would be modeling sixteen landmarks. The work that actually governed quality was budgeting draw calls before art landed, streaming zones so memory stayed flat, and measuring on real hardware instead of extrapolating from one library close-up.</p>
+
+      <p>The game is live at <a href="https://osu.badatala.com">osu.badatala.com</a>. Add <code>?models=glb</code> to try the hand-modeled zones while they finish. Performance numbers in this post are from December 2026 on the v1 quality preset at 1440×900.</p>
+<!-- /static:post --></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <aside class="panel" id="panel" aria-label="Chat with Ankit's AI agent" data-sheet="collapsed" data-mode="text">
+    <button class="sheet-grip" id="sheet-grip" type="button" aria-controls="panel" aria-expanded="false" aria-label="Expand chat"></button>
+
+    <div class="messages" id="chat-messages">
+      <div class="bubble bubble-agent">
+        Hi! I’m Ankit’s AI agent. Ankit is a Senior AI Engineer, and he built me to answer questions about his portfolio or résumé.
+      </div>
+      <div class="bubble bubble-agent">
+        I can control the site too. Try saying “Show his résumé and summarize it” or “Open Living DC’s GitHub repo.”
+      </div>
+      <div class="bubble bubble-agent">
+        Want to talk instead? Press the green button.
+      </div>
+    </div>
+
+    <section class="try-asking" id="try-asking" aria-labelledby="try-asking-label">
+      <h2 class="sr-only" id="try-asking-label">Try asking</h2>
+      <ul class="suggestions" id="suggestions"></ul>
+    </section>
+
+    <div class="sr-only" id="chat-live" aria-live="polite"></div>
+
+    <div class="composer" id="composer">
+      <div class="slash-menu" id="slash-menu" hidden>
+        <div class="slash-list" id="slash-list" role="listbox" aria-label="Commands"></div>
+        <p class="slash-empty" id="slash-empty" role="status" hidden>No command matches. Enter sends it as a message.</p>
+        <p class="slash-hint" id="slash-hint">
+          <span aria-hidden="true">↑↓ move</span>
+          <span aria-hidden="true">↵ open</span>
+          <span aria-hidden="true">esc close</span>
+          <span class="sr-only">Up and down arrows move, Enter runs the command, Escape closes the list.</span>
+        </p>
+      </div>
+
+      <div class="notice" id="notice" role="status" hidden>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 8v4M12 16h.01" />
+        </svg>
+        <span class="notice-text"></span>
+        <button class="notice-close" type="button" aria-label="Dismiss">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+        </button>
+      </div>
+
+      <form class="chat-form" id="chat-form">
+        <label class="sr-only" for="chat-input">Message Ankit's AI agent</label>
+        <input class="chat-input" id="chat-input" type="text" placeholder="Ask anything, or type / for commands" maxlength="8000" autocomplete="off" required />
+        <button class="send-btn" id="chat-send-btn" type="submit" aria-label="Send">
+          <svg class="send-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+          </svg>
+          <svg class="stop-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="display: none" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+          </svg>
+        </button>
+        <!-- An empty box offers voice; typing swaps this for Send (home.css). -->
+        <button class="voice-btn has-tip" id="talk-btn" type="button" aria-label="Use voice mode">
+          <svg width="20" height="18" viewBox="0 0 20 18" fill="currentColor" aria-hidden="true"><rect x="0" y="6" width="2.6" height="6" rx="1.3" /><rect x="5.8" y="1" width="2.6" height="16" rx="1.3" /><rect x="11.6" y="3.5" width="2.6" height="11" rx="1.3" /><rect x="17.4" y="6.5" width="2.6" height="5" rx="1.3" /></svg>
+          <span class="tip" aria-hidden="true">Use voice mode</span>
+          <span class="rate-limit-badge" id="rate-limit-badge" hidden>!</span>
+        </button>
+      </form>
+
+      <div class="say-block" id="say-block">
+        <div class="say-head">
+          <h2 class="say-label" id="say-label">Try saying</h2>
+          <button class="all-commands" id="all-commands" type="button" aria-expanded="false" aria-controls="slash-list">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M9 6h11M9 12h11M9 18h11" />
+              <circle cx="4.5" cy="6" r="1" fill="currentColor" stroke="none" />
+              <circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none" />
+              <circle cx="4.5" cy="18" r="1" fill="currentColor" stroke="none" />
+            </svg>
+            All commands
+          </button>
+        </div>
+        <ul class="say-chips" id="say-chips" aria-labelledby="say-label"></ul>
+      </div>
+
+      <div class="call-bar" id="call-bar">
+        <div class="voice-waveform waveform-bars" id="voice-waveform" aria-hidden="true">
+          <span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span><span class="waveform-bar"></span>
+        </div>
+        <p class="call-label"><span id="call-label">Connecting</span> <span class="call-time" id="voice-status"></span></p>
+        <button class="mute-btn has-tip" id="mute-btn" type="button" aria-label="Mute microphone" aria-pressed="false">
+          <svg class="mic-on-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2.5" width="6" height="12" rx="3" />
+            <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+          </svg>
+          <svg class="mic-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display: none" aria-hidden="true">
+            <path d="M3 3l18 18M9 9v2.5a3 3 0 0 0 5.1 2.1M15 9.3V5.5a3 3 0 0 0-5.9-.8" />
+            <path d="M17 16.9A6.5 6.5 0 0 1 5.5 11m13 0c0 .8-.1 1.5-.4 2.2M12 17.5V21" />
+          </svg>
+          <span class="tip mute-label" aria-hidden="true"></span>
+        </button>
+        <button class="end-call-btn" id="end-call-btn" type="button" aria-label="Cancel call">Cancel</button>
+      </div>
+
+      <p class="panel-footer">
+        <span class="footer-text">AI can make mistakes. Check the résumé for details.</span>
+      </p>
+    </div>
+  </aside>
+
+  <div class="video-lightbox" id="video-lightbox" role="dialog" aria-modal="true" inert>
+    <div class="video-lightbox-panel">
+      <div class="video-lightbox-row">
+        <div class="video-lightbox-frame">
+          <video class="video-lightbox-video" controls playsinline muted preload="none"></video>
+        </div>
+        <button class="video-lightbox-close" type="button" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Markdown rendering for agent replies; DOMPurify sanitizes it before it reaches innerHTML -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js" integrity="sha384-NNQgBjjuhtXzPmmy4gurS5X7P4uTt1DThyevz4Ua0IVK5+kazYQI1W27JHjbbxQz" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" integrity="sha384-+VfUPEb0PdtChMwmBcBmykRMDd+v6D/oFmB3rZM/puCMDYcIvF968OimRh4KQY9a" crossorigin="anonymous"></script>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

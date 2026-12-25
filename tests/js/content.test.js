@@ -127,6 +127,7 @@ test('lists the site paths the content points at', () => {
     '/videos/living-dc-demo.mp4',
     '/videos/living-dc-demo-poster.jpg',
     '/objects/projects/osu-campus-simulator-card.webp',
+    '/content/posts/osu-campus-simulator.html',
     '/videos/osu-campus-simulator-demo.mp4',
     '/videos/osu-campus-simulator-demo-poster.jpg',
     '/objects/projects/how-close-card.webp',
