@@ -18,7 +18,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import Nodes, mesh_object, srgb  # noqa: E402
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets')
-BROWS = 'eyebrow009'
 NAPE_DROP = 0.033                          # nape hairline, metres below the ear lobes
 PART = -0.036                              # the hair part, metres to his right of centre
 KNIT_REPEAT = (0.150, 0.092)               # metres covered by one repeat of cable_knit.png
@@ -41,23 +40,138 @@ ANKLE = {'l': Vector((-1.03, 0.02, 0.095)), 'r': Vector((-0.705, 0.07, 0.095))}
 # Downward pitch of each finger's three segments, varied so the hands look caught mid-word.
 CURL = {
     'l': {'index': (0, 38, 62), 'middle': (0, 42, 66), 'ring': (0, 42, 64), 'pinky': (0, 34, 54)},
-    'r': {'index': (0, 34, 58), 'middle': (0, 44, 68), 'ring': (0, 40, 64), 'pinky': (0, 36, 56)},
+    'r': {'index': (0, 30, 50), 'middle': (0, 33, 54), 'ring': (0, 33, 53), 'pinky': (0, 38, 62)},
 }
+FAN = {'l': (7.5, 2.5, -2.5, -7.5), 'r': (6, 2, -1.5, -2)}      # degrees each finger is spread, index to pinky
 MACRO = {'gender': 1.0, 'age': 0.5, 'muscle': 0.45, 'weight': 0.45, 'height': 0.5, 'proportions': 0.7,
          'race': {'asian': 0.12, 'caucasian': 0.62, 'african': 0.26}}
 # Face shape. The first block is solved by fit_face.py from proportions measured in Ankit's photos;
-# the last lines are set by eye. 'x-' applies to both sides.
+# BY_EYE is set by eye. 'x-' applies to both sides.
 FACE = {
-    'head/head-scale-horiz-incr': 0.49, 'head/head-scale-vert-decr': 0.65, 'head/head-fat-incr': 0.24,
-    'chin/chin-height-incr': 0.38, 'chin/chin-prominent-incr': 0.63, 'chin/chin-prognathism-incr': 0.43,
-    'chin/chin-bones-incr': 0.16, 'nose/nose-scale-vert-decr': 0.04, 'nose/nose-scale-horiz-decr': 0.05,
-    'nose/nose-width3-decr': 0.03, 'nose/nose-scale-depth-incr': 0.21, 'nose/nose-volume-incr': 0.16,
-    'mouth/mouth-scale-horiz-decr': 0.22, 'mouth/mouth-scale-depth-incr': 0.04,
-    'cheek/x-cheek-volume-incr': 0.09, 'mouth/mouth-trans-up': 0.05, 'mouth/mouth-trans-backward': 0.1,
-    'nose/nose-trans-up': 0.7, 'nose/nose-trans-backward': 0.09, 'forehead/forehead-trans-backward': 0.05,
-    'mouth/mouth-scale-vert-decr': 0.3, 'mouth/mouth-upperlip-height-incr': 0.4,
-    'eyebrows/eyebrows-trans-up': 0.5, 'eyes/x-eye-epicanthus-out': 0.4, 'ears/x-ear-wing-incr': 0.2,
+    'head/head-scale-horiz-incr': 0.31, 'head/head-fat-incr': 0.1, 'chin/chin-height-incr': 0.32,
+    'chin/chin-prominent-decr': 0.4, 'chin/chin-prognathism-decr': 0.49, 'chin/chin-bones-incr': 0.07,
+    'nose/nose-scale-vert-decr': 0.23, 'nose/nose-scale-depth-incr': 0.19, 'mouth/mouth-scale-horiz-decr': 0.03,
+    'mouth/mouth-scale-depth-decr': 0.16, 'mouth/mouth-upperlip-height-incr': 0.17,
+    'mouth/mouth-lowerlip-volume-decr': 0.04, 'mouth/mouth-upperlip-volume-decr': 0.07, 'nose/nose-hump-decr': 0.04,
+    'nose/nose-septumangle-incr': 0.19, 'neck/neck-double-decr': 0.06, 'cheek/x-cheek-volume-incr': 0.04,
+    'mouth/mouth-trans-up': 0.41, 'mouth/mouth-trans-backward': 0.49, 'nose/nose-trans-up': 0.45,
+    'nose/nose-trans-backward': 0.04, 'forehead/forehead-trans-forward': 0.37,
 }
+BY_EYE = {'head/head-scale-vert-decr': 0.65, 'mouth/mouth-lowerlip-volume-incr': 0.4, 'mouth/mouth-upperlip-volume-incr': 0.2,
+          'eyebrows/eyebrows-trans-up': 0.5, 'eyes/x-eye-epicanthus-out': 0.4, 'eyes/x-eye-height2-incr': 1.0, 'ears/x-ear-wing-decr': 0.3,
+          'ears/x-ear-scale-incr': 0.2, 'ears/x-ear-trans-up': 0.3, 'ears/x-ear-trans-backward': 0.4,
+          'neck/neck-scale-depth-decr': 0.3, 'neck/neck-scale-horiz-decr': 0.9}
+# What the shape controls cannot reach, also printed by fit_face.py: points on the skin (across, depth, height) and how far
+# each moves (across, depth, height), in pupil distances from between the eyes. Off-centre points apply to both sides.
+SCULPT_EYES, SCULPT_UNIT = [0.0, -0.1279, 1.6409], 0.0622
+SCULPT = {
+    'hairline': (0.000, -0.362, 0.819, 0.000, -0.063, 0.001),
+    'forehead': (0.000, -0.416, 0.582, 0.000, -0.089, 0.018),
+    'brow': (0.000, -0.440, 0.324, 0.000, -0.080, 0.036),
+    'bridge': (0.000, -0.393, 0.081, 0.000, -0.072, 0.039),
+    'nose_mid': (0.000, -0.450, -0.141, 0.000, -0.095, 0.031),
+    'nose_low': (0.000, -0.496, -0.198, 0.000, -0.104, -0.002),
+    'nose_front': (0.000, -0.612, -0.331, 0.000, -0.053, 0.021),
+    'tip': (0.000, -0.744, -0.545, 0.000, 0.044, 0.075),
+    'nose_under': (0.000, -0.725, -0.599, 0.000, 0.060, 0.029),
+    'septum': (0.000, -0.678, -0.625, 0.000, 0.078, 0.015),
+    'nose_base': (0.000, -0.505, -0.686, 0.000, 0.075, 0.006),
+    'lip_top': (0.000, -0.529, -0.833, 0.000, 0.074, -0.017),
+    'upper_lip': (0.000, -0.505, -0.923, 0.000, 0.070, -0.027),
+    'lips_meet': (0.000, -0.392, -0.982, 0.000, 0.057, -0.028),
+    'lower_lip': (0.000, -0.424, -1.053, 0.000, 0.049, -0.037),
+    'lip_bottom': (0.000, -0.404, -1.155, 0.000, 0.069, -0.045),
+    'fold': (0.000, -0.297, -1.274, 0.000, 0.067, -0.026),
+    'chin': (0.000, -0.311, -1.420, 0.000, 0.093, -0.030),
+    'chin_low': (0.000, -0.301, -1.536, 0.000, 0.086, 0.006),
+    'chin_turn': (0.000, -0.205, -1.680, 0.000, 0.075, -0.010),
+    'under_chin': (0.000, 0.055, -1.766, 0.000, 0.045, -0.009),
+    'under_jaw': (0.000, 0.345, -1.836, 0.000, -0.065, 0.086),
+    'throat': (0.000, 0.545, -1.878, 0.000, -0.015, 0.178),
+    'neck': (0.000, 0.638, -2.084, 0.000, -0.038, 0.064),
+    'nostril_wing': (0.305, -0.357, -0.519, 0.020, 0.077, -0.051),
+    'nostril_edge': (0.147, -0.574, -0.596, 0.008, 0.084, -0.029),
+    'nose_side': (0.208, -0.578, -0.453, 0.007, 0.038, 0.003),
+    'lip_side': (0.194, -0.477, -0.892, 0.001, 0.062, -0.028),
+    'mouth_corner': (0.432, -0.249, -1.006, -0.002, 0.059, -0.024),
+}
+# Where the top of the glasses' front sits, in front of the pupils' centres, and how far it leans in for each unit down.
+# Where the arms go over and behind the ear: depth and height.
+ARM_TIPS = ((1.28, 0.20), (1.46, 0.18), (1.62, 0.08), (1.73, -0.07), (1.80, -0.24))
+GLASSES = {'front': -0.55, 'lean': 0.14, 'wrap': 0.10}
+# The eyebrows, from the front photo: distance from the middle of the face, height, and half their thickness there.
+BROWS = ((0.13, 0.190, 0.022), (0.20, 0.215, 0.040), (0.30, 0.255, 0.052), (0.40, 0.288, 0.056), (0.50, 0.312, 0.056),
+         (0.60, 0.326, 0.055), (0.70, 0.322, 0.052), (0.80, 0.295, 0.042), (0.90, 0.245, 0.020))
+# The front edge of the hair (across, height), from his right temple to his left; it lifts where the parting falls.
+FRINGE = ((-1.00, 0.45), (-0.82, 0.60), (-0.72, 0.67), (-0.40, 0.68), (0.00, 0.67), (0.40, 0.70), (0.55, 0.78),
+          (0.66, 0.80), (0.80, 0.62), (1.00, 0.45))
+# Its side edge (depth, height), from the ear forwards: the foot of the sideburn, its straight front, then the temple.
+TEMPLE = ((-1.12, -0.32), (-0.75, -0.30), (-0.735, 0.10), (-0.69, 0.30), (-0.55, 0.45), (-0.40, 0.54), (-0.26, 0.66))
+HAIRLINE = 0.13                             # how much lower the hair starts above the forehead
+# The edge of the jaw from beside the chin to below the ear (across, depth, height): where the fitted head has it, and where
+# the side photos do, nearly straight with its corner close to the ear. Then how far to bring it out and tuck in the skin under it.
+JAW_FROM = ((0.30, -0.05, -1.62), (0.47, 0.04, -1.58), (0.62, 0.15, -1.53), (0.75, 0.30, -1.47), (0.84, 0.48, -1.42), (0.90, 0.68, -1.33),
+            (0.95, 0.85, -1.18), (0.97, 0.98, -0.98))
+JAW = ((0.30, -0.05, -1.665), (0.45, 0.05, -1.640), (0.60, 0.10, -1.605), (0.69, 0.20, -1.560),
+       (0.77, 0.32, -1.495), (0.83, 0.49, -1.405), (0.88, 0.70, -1.290), (0.92, 0.95, -1.150))
+JAW_OUT, JAW_TUCK = 0.040, 0.065
+CHIN_SIDE = ((0.42, 0.09, -1.58), (0.0, 0.0, -0.015), 0.17)      # beside the chin: where, how far it fills out, how widely
+# The bottom of the chin is round, not flat: how far the middle drops, and how far either side of it lifts, where and how widely.
+CHIN_ROUND = {'middle': (-0.025, 0.22), 'sides': (0.060, 0.53, 0.23)}
+# Seen from the front the face is an oval: how wide it is at each height, as a share of what the points above leave.
+OVAL = ((-2.10, 1.0), (-1.80, 0.96), (-1.60, 0.92), (-1.45, 0.925), (-1.30, 0.955), (-1.10, 0.985), (-0.80, 1.0))
+# Last corrections to the profile, solved against the outline traced from the side photos: depth and height on the middle line,
+# how far to move there (depth, height), and how far the move spreads (down the line, across the face).
+OUTLINE = {
+    'forehead': (-0.508, 0.520, -0.017, 0.009, 0.13, 0.6),
+    'brow': (-0.505, 0.240, 0.025, 0.012, 0.1, 0.45),
+    'tip': (-0.695, -0.440, 0.014, -0.027, 0.15, 0.26),
+    'under_nose': (-0.440, -0.750, -0.005, 0.057, 0.06, 0.3),
+    'upper_lip': (-0.460, -0.870, 0.015, -0.014, 0.05, 0.34),
+    'lip_line': (-0.430, -0.985, 0.017, 0.024, 0.04, 0.34),
+    'lower_lip': (-0.370, -1.100, -0.007, 0.013, 0.07, 0.32),
+    'dip': (-0.270, -1.270, -0.017, 0.003, 0.07, 0.32),
+    'chin': (-0.218, -1.460, -0.039, 0.018, 0.11, 0.34),
+    'under_chin': (-0.100, -1.760, 0.052, 0.023, 0.16, 0.42),
+}
+# From under the chin back to the throat and down the front of the neck: depth and height on the middle line, how far each
+# moves (depth, height) to give the flat underside and crisp corner in the left-side photo, and how far across the move reaches.
+THROAT = ((-0.06, -1.70, 0.00, 0.00, 0.26), (0.09, -1.77, 0.00, 0.025, 0.26), (0.21, -1.77, 0.00, 0.075, 0.28),
+          (0.32, -1.75, 0.02, 0.105, 0.32), (0.41, -1.73, 0.05, 0.11, 0.38), (0.51, -1.76, 0.09, 0.13, 0.44),
+          (0.57, -1.86, 0.08, 0.13, 0.55), (0.60, -2.01, 0.07, 0.10, 0.62), (0.62, -2.16, 0.08, 0.05, 0.66),
+          (0.64, -2.29, 0.07, 0.02, 0.68), (0.72, -2.56, 0.04, 0.00, 0.70), (0.80, -2.82, 0.00, 0.00, 0.70))
+# The skull under the hair, solved against the outline of the head in the photos: depth and height on the middle line, how far
+# out from the middle of the head to move there, and how far the move spreads (along the outline, across the head).
+SKULL = {
+    'fringe': (-0.29, 1.00, 0.099, 0.3, 1.0),
+    'front': (0.15, 1.31, 0.193, 0.36, 1.2),
+    'top': (0.75, 1.48, 0.171, 0.42, 1.25),
+    'crown': (1.50, 1.54, 0.360, 0.42, 1.25),
+    'corner': (1.78, 1.12, 0.330, 0.26, 1.1),
+    'back': (1.80, 0.70, -0.320, 0.42, 1.2),
+    'occiput': (1.90, 0.10, -0.420, 0.38, 1.1),
+    'low_back': (1.75, -0.40, -0.640, 0.40, 1.0),
+    'nape': (1.50, -1.00, 0.060, 0.36, 0.8),
+    # The rearmost line of the head, from the crown down to the hairline.
+    'corner_mid': (2.35, 1.25, 0.178, 0.40, 1.2),
+    'back_mid': (2.72, 0.72, -0.072, 0.38, 1.2),
+    'occiput_mid': (2.72, 0.18, -0.163, 0.36, 1.2),
+    'under_mid': (2.55, -0.28, -0.120, 0.32, 1.2),
+    'low_mid': (2.32, -0.65, 0.288, 0.32, 1.2),
+    'nape_mid': (2.42, -1.02, -0.228, 0.32, 1.2),
+}
+# The back of the neck, solved against both side photos so it runs in one slant from the skull down: height, and how far back it moves.
+NAPE_TILT, NAPE_DOWN = math.radians(12.4), 0.22     # the heights are measured with the head posed, which tips and lowers it this much
+NAPE_ROUNDS = 20                            # how much the skin there is evened out afterwards
+NAPE = ((-2.6, 0.0), (-2.5, 0.0), (-2.4, -0.02), (-2.3, -0.04), (-2.2, -0.09), (-2.1, -0.16), (-2.0, -0.25), (-1.9, -0.33),
+        (-1.8, -0.392), (-1.7, -0.415), (-1.6, -0.38), (-1.5, -0.31), (-1.4, -0.24), (-1.3, -0.16), (-1.2, -0.065), (-1.1, 0.015),
+        (-1.0, 0.0), (-0.9, -0.04), (-0.8, -0.045), (-0.7, -0.005), (-0.6, 0.055), (-0.5, 0.04), (-0.4, 0.0), (-0.3, 0.0))
+NAPE_LAST = ((-2.0, -0.032), (-1.95, -0.035), (-1.9, -0.037), (-1.85, -0.045), (-1.8, -0.055), (-1.75, -0.065), (-1.7, -0.076),
+             (-1.65, -0.082), (-1.6, -0.087), (-1.55, -0.09), (-1.5, -0.091), (-1.45, -0.091), (-1.4, -0.089), (-1.35, -0.083),
+             (-1.3, -0.077), (-1.25, -0.061), (-1.2, -0.043), (-1.15, -0.023), (-1.1, -0.008), (-1.05, 0.002), (-1.0, 0.013),
+             (-0.95, 0.021), (-0.9, 0.027), (-0.85, 0.029), (-0.8, 0.031), (-0.75, 0.034), (-0.7, 0.043), (-0.65, 0.051),
+             (-0.6, 0.049), (-0.55, 0.054), (-0.5, 0.048), (-0.45, 0.05), (-0.4, 0.039), (-0.35, 0.018), (-0.3, -0.005),
+             (-0.25, -0.018), (-0.2, -0.024), (-0.15, -0.011), (-0.1, -0.009))
 CLOTHES = {
     'sweater': 'toigo_fisherman_sweater', 'trousers': 'mindfront_male_trousers_2',
     'shoes': 'punkduck_tennis_shoes', 'glasses': 'kwnet_at_optical_glasses',
@@ -125,7 +239,7 @@ def pose_hand(p, s):
     sign = 1 if across.cross(want).dot(fwd) > 0 else -1
     p.rotate(f'hand_{s}', Quaternion(fwd, across.angle(want) * sign))
     for i, (finger, pitches) in enumerate(CURL[s].items()):
-        fan = turn((0, 0, 1), (i - 1.5) * -5 * outward)
+        fan = turn((0, 0, 1), FAN[s][i] * outward)
         # Turn the whole finger at the knuckle until its tip rests on the keys.
         names = [f'{finger}_0{k}_{s}' for k in (1, 2, 3)]
         lengths = [(p.tail(n) - p.head(n)).length for n in names]
@@ -174,28 +288,31 @@ def pose(rig):
 
 
 # ---------- materials ----------
+LIP_UPPER, LIP_LOWER, LIP_CREASE = srgb('#835040'), srgb('#bf4a45'), srgb('#7d3a32')
+
+
 def skin_material(texture):
     mat = bpy.data.materials.new('Skin')
     n = Nodes(mat)
     img = n.add('ShaderNodeTexImage', image=bpy.data.images.load(texture))
-    colour = n.mix(1.0, img.outputs['Color'], srgb('#8f7965'), 'MULTIPLY')
+    colour = n.mix(1.0, img.outputs['Color'], srgb('#a28b64'), 'MULTIPLY')
     stubble = n.add('ShaderNodeAttribute', attribute_name='scalp_mask').outputs['Fac']
     colour = n.mix(stubble, colour, srgb('#0d0b0a'))
-    beard = n.add('ShaderNodeAttribute', attribute_name='beard_mask').outputs['Fac']
-    follicles = n.add('ShaderNodeTexNoise', {'Vector': n.add('ShaderNodeTexCoord').outputs['Object'],
-                                             'Scale': 900.0, 'Detail': 1.0}).outputs[0]
-    beard = n.math('MULTIPLY', beard, n.math('ADD', n.math('MULTIPLY', follicles, 0.17), 0.05))
-    colour = n.mix(beard, colour, srgb('#1c1512'))
     lips = n.add('ShaderNodeAttribute', attribute_name='lip_mask').outputs['Fac']
-    colour = n.mix(n.math('MULTIPLY', n.math('MINIMUM', n.math('MULTIPLY', lips, 3.3), 1.0), 0.75), colour, srgb('#6e4334'))
-    colour = n.mix(n.math('MULTIPLY', n.math('SUBTRACT', lips, 0.3), 0.5), colour, srgb('#a9615a'))
+    colour = n.mix(n.math('MULTIPLY', n.add('ShaderNodeMapRange', {'Value': lips, 'From Min': 0.06, 'From Max': 0.28}).outputs[0], 0.85), colour, LIP_UPPER)
+    colour = n.mix(n.math('MULTIPLY', n.math('SUBTRACT', lips, 0.3), 1.25), colour, LIP_LOWER)
     n.tree.nodes[-1].clamp_factor = True
     pos = n.add('ShaderNodeTexCoord').outputs['Object']
+    # Fine upright creases keep the lips from reading as one flat patch.
+    upright = n.add('ShaderNodeVectorMath', {0: pos, 1: (1.0, 0.25, 0.18)}, operation='MULTIPLY').outputs[0]
+    crease = n.add('ShaderNodeTexNoise', {'Vector': upright, 'Scale': 900.0, 'Detail': 2.0}).outputs[0]
+    darker = n.math('MULTIPLY', n.math('MULTIPLY', crease, 0.45), n.math('MINIMUM', n.math('MULTIPLY', lips, 2.0), 1.0))
+    colour = n.mix(darker, colour, LIP_CREASE)
     pores = n.add('ShaderNodeTexNoise', {'Vector': pos, 'Scale': 700.0, 'Detail': 2.0}).outputs[0]
     bump = n.add('ShaderNodeBump', {'Height': pores, 'Strength': 0.15, 'Distance': 0.0006})
     # Hands are a little drier than the face, so they catch less shine.
     hands = n.add('ShaderNodeAttribute', attribute_name='hand_mask').outputs['Fac']
-    rough = n.math('ADD', 0.58, n.math('MULTIPLY', hands, 0.08))
+    rough = n.math('SUBTRACT', n.math('ADD', 0.58, n.math('MULTIPLY', hands, 0.08)), n.math('MULTIPLY', lips, 0.10))
     shine = n.math('SUBTRACT', 0.35, n.math('MULTIPLY', hands, 0.08))
     n.output(n.add('ShaderNodeBsdfPrincipled', {
         'Base Color': colour, 'Roughness': rough, 'Specular IOR Level': shine, 'Subsurface Weight': 0.25, 'Subsurface Scale': 0.006,
@@ -864,8 +981,21 @@ def drape(rig, body, garments, move=26, settle=14):
     level_hem(garments[0][0], garments[1][0])
 
 
+def nape_edge(across):
+    """How far the hairline at the nape lifts from its lowest point at the back towards each ear."""
+    return 0.34 * smooth(abs(across), 0.55, 1.10)
+
+
+def hair_edge(across, ahead):
+    """Height of the hair's edge on the face, in pupil distances from between the eyes; none from the ears back."""
+    if ahead < -1.12:
+        return -9.0
+    side = smooth(-ahead, 0.25, 0.42)
+    return (1 - side) * np.interp(across, *np.array(FRINGE).T) + side * np.interp(ahead, *np.array(TEMPLE).T)
+
+
 def add_sideburns(body):
-    """Extend the scalp area down in front of each ear, to about the middle of the ear."""
+    """Extend the scalp area down in front of each ear; hair_edge then trims it to shape."""
     mix = body.shape_key_add(name='sideburn_tmp', from_mix=True)
     co = [Vector(d.co) for d in mix.data]
     ears = body.vertex_groups['ears'].index
@@ -875,7 +1005,7 @@ def add_sideburns(body):
     for v in body.data.vertices:
         c, names = co[v.index], {g.group for g in v.groups}
         if (skin in names and ears not in names and abs(c.x) > 0.05
-                and front - 0.020 < c.y < front + 0.004 and low + (top - low) * 0.42 < c.z < top + 0.025):
+                and front - 0.034 < c.y < front + 0.012 and low + (top - low) * 0.22 < c.z < top + 0.025):
             scalp.add([v.index], 1.0, 'REPLACE')
     # Fill the nape down to one straight line, behind the ears.
     cut = low - NAPE_DROP
@@ -884,8 +1014,45 @@ def add_sideburns(body):
         if skin in {g.group for g in v.groups} and c.y > front + 0.034 and abs(c.x) < 0.075 and cut - 0.012 < c.z < top:
             if ears not in {g.group for g in v.groups}:
                 scalp.add([v.index], 1.0, 'REPLACE')
+    # Start the hair a little lower above the forehead.
+    for v in body.data.vertices:
+        c = (co[v.index] - Vector(SCULPT_EYES)) / SCULPT_UNIT
+        edge = 0.86 - HAIRLINE + 0.02 * (c.x / 0.6) ** 2
+        if skin in {g.group for g in v.groups} and abs(c.x) < 0.78 and c.y < 0.45 and edge < c.z < 1.4:
+            scalp.add([v.index], 1.0, 'REPLACE')
     body['nape_cut'] = cut
+    print('EAR front', round((SCULPT_EYES[1] - front) / SCULPT_UNIT, 3), 'height', [round((z - SCULPT_EYES[2]) / SCULPT_UNIT, 3) for z in (low, top)])
     body.shape_key_remove(mix)
+
+
+def brow_hair(skin, eyes, unit, fwd, up, right, steps, rng, count=900):
+    """Eyebrows as short hairs lying flat on the skin along BROWS, closing in on its middle line towards the tail."""
+    at, height, half = np.array(BROWS).T
+    wander = [np.convolve(rng.normal(0, 1, 60), np.ones(3) / 3, mode='same') for _ in range(4)]     # an uneven edge, above and below
+    out = np.zeros((2 * count, steps, 3), np.float32)
+
+    def on_skin(x, z, side, off):
+        spot, normal, _, _ = skin.ray_cast(eyes + (right * side * x + up * z + fwd * 2) * unit, -fwd)
+        return spot + (normal if normal.dot(fwd) > 0 else -normal) * off
+    for k in range(2 * count):
+        side = 1 if k < count else -1
+        x = rng.choice(np.linspace(at[0], at[-1], 200), p=np.interp(np.linspace(at[0], at[-1], 200), at, half + 0.012) /
+                       np.interp(np.linspace(at[0], at[-1], 200), at, half + 0.012).sum()) + rng.normal(0, 0.022)
+        place = rng.normal(0, 0.60)                     # -1 is the lower edge, 1 the upper; a few hairs stray past both
+        uneven = wander[(k < count) * 2 + (place > 0)][int(np.clip((x - 0.05) / 0.95, 0, 1) * 59)]
+        place = np.clip(place * (1 + 0.28 * uneven), -1.55, 1.55)
+        if x < 0.30 and rng.random() < 0.55 * (1 - smooth(x, 0.10, 0.30)):      # thinner towards the nose
+            x = rng.uniform(0.28, 0.80)
+        z = np.interp(x, at, height) + place * np.interp(x, at, half)
+        rise = (np.interp(x + 0.03, at, height) - np.interp(x - 0.03, at, height)) / 0.06
+        lean = math.atan(rise) + 0.55 * (1 - smooth(x, 0.14, 0.34)) - 0.20 * place * smooth(x, 0.2, 0.4) + rng.normal(0, 0.19)
+        length = rng.uniform(0.050, 0.130) * (1 - 0.3 * smooth(x, 0.7, 0.9))
+        for j in range(steps):
+            f = j / (steps - 1)
+            bend = lean - 0.25 * f
+            out[k, j] = on_skin(x, z, side, 0.0002 + 0.0005 * math.sin(math.pi * min(f * 1.2, 1)))
+            x, z = x + math.cos(bend) * length / (steps - 1), z + math.sin(bend) * length / (steps - 1)
+    return out
 
 
 def scalp_hair(body, rig, count, seed=4):
@@ -900,6 +1067,9 @@ def scalp_hair(body, rig, count, seed=4):
     all_tris = [tuple(t.vertices) for t in mesh.loop_triangles]
     tris = [t for t in all_tris if all(i in ids for i in t)]
     bvh = BVHTree.FromPolygons(verts, all_tris)
+    ears = body.vertex_groups['ears'].index
+    ear = {v.index for v in mesh.vertices if any(g.group == ears and g.weight > 0.5 for g in v.groups)}
+    on_ear = [any(i in ear for i in t) for t in all_tris]
     pb = rig.pose.bones['head']
     turned = (rig.matrix_world @ pb.matrix).to_3x3() @ pb.bone.matrix_local.to_3x3().inverted()
     fwd = (turned @ Vector((0, -1, 0))).normalized()
@@ -907,14 +1077,27 @@ def scalp_hair(body, rig, count, seed=4):
     right = fwd.cross(up)
     pts = [verts[i] for i in ids]
     top = max(p.dot(up) for p in pts)
-    low = top - 0.181
     pose_head = rig.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted()
+    low = (pose_head @ Vector(SCULPT_EYES)).dot(up) - 1.39 * SCULPT_UNIT * pose_head.to_scale().x
     cut = (pose_head @ Vector((0, 0.05, body['nape_cut']))).dot(up)
     pts = [p for p in pts if p.dot(up) > low]
     centre = sum(pts, Vector()) / len(pts)
     crown = max(pts, key=lambda p: p.dot(up) - 0.55 * p.dot(fwd) + 0.1 * p.dot(right))
+    brow_edge = min(p.dot(up) for p in pts if (p - centre).dot(fwd) > 0.05 and abs((p - centre).dot(right)) < 0.02)
     print('HAIR', len(ids), len(tris), 'height', round(top - low, 3))
     area = np.array([(verts[b] - verts[a]).cross(verts[c] - verts[a]).length for a, b, c in tris])
+    eyes, unit = pose_head @ Vector(SCULPT_EYES), SCULPT_UNIT * pose_head.to_scale().x
+
+    def above_edge(p):
+        """How far a point is above the hair's edge, in metres."""
+        q = (p - eyes) / unit
+        return (q.dot(up) - hair_edge(-q.dot(right), q.dot(fwd))) * unit
+    # Extra strands along the front edge, so it reads as solid.
+    for i, t in enumerate(tris):
+        middle = (verts[t[0]] + verts[t[1]] + verts[t[2]]) / 3
+        gap = above_edge(middle) / unit
+        if -0.2 < gap < 0.65 and (middle - eyes).dot(fwd) > -1.12 * unit:
+            area[i] *= 2.8
     area /= area.sum()
     # Neighbouring strands share a clump, which gives readable locks.
     clumps = [verts[tris[i][0]] for i in rng.choice(len(tris), 1100, p=area)]
@@ -961,25 +1144,45 @@ def scalp_hair(body, rig, count, seed=4):
         fall = rel.normalized() * 0.45 - up * 1.0 - fwd * 0.10 * front
         flow = (swept * over + short_side * (1 - over)) * mixw + fall * (1 - mixw)
         flow += Vector(clump_dir[ci]) * (0.09 + 0.12 * top_part) + Vector(rng.normal(0, 0.035, 3))
-        stray = 0.5 if rng.random() < 0.025 else 0.0
+        # The front edge is combed across to his right in one sheet, lying flat so it adds no height.
+        fringe = (1 - smooth(root.dot(up) - brow_edge, 0.004, 0.028)) * smooth(ahead, 0.02, 0.05) * (1 - smooth(abs(across), 0.054, 0.068))
+        length += 0.012 * fringe
+        flow = flow * (1 - 0.85 * fringe) + (right * 1.0 - up * 0.42) * (0.85 * fringe)
+        # Down the temples and sideburns it is short and hangs straight, a little back towards the ear.
+        q = (root - eyes) / unit
+        temple = smooth(-q.dot(fwd), 0.30, 0.55) * (1 - smooth(-q.dot(fwd), 1.05, 1.15)) * (1 - smooth(q.dot(up), 0.55, 0.85))
+        length = length * (1 - temple) + min(length, 0.012) * temple
+        flow = flow * (1 - temple) + (-up * 1.0 - fwd * 0.18 + Vector(rng.normal(0, 0.05, 3))) * temple
+        stray = 0.5 * (1 - fringe) * smooth(h, 0.45, 0.60) if rng.random() < 0.025 else 0.0
+        ragged = abs(rng.normal(0, 0.0016))
         taper = mixw * (0.35 + 0.65 * over)
-        height = (0.6 + 0.4 * clump_lift[ci]) * rng.uniform(0.55, 1)
+        height = (0.6 + 0.4 * clump_lift[ci]) * rng.uniform(0.55, 1) * (1 - 0.5 * fringe)
         pos = root.copy()
-        line = cut + rng.normal(0, 0.0005)
-        if root.dot(up) < line + 0.0015:
+        # At the nape the hair thins out and shortens towards an uneven edge, instead of stopping at a ruled line.
+        line = cut + nape_edge(q.dot(right)) * unit + min(rng.exponential(0.0045), 0.018)
+        low_down = 1 - smooth(root.dot(up) - line, 0.0, 0.075) if ahead < 0 else 0.0
+        length *= 1 - 0.65 * low_down
+        height *= 1 - 0.4 * low_down
+        if root.dot(up) < line + 0.0015 or above_edge(root) < ragged:
             out[k] = root - nrm * 0.004  # below the hairline: bury it
             continue
         for j in range(steps):
             out[k, j] = pos
             f = j / (steps - 1)
-            nn = bvh.find_nearest(pos)[1]
+            _, nn, face, _ = bvh.find_nearest(pos)
+            if j and above_edge(pos) < ragged:      # cut to the front edge
+                out[k, j:] = out[k, j - 1]
+                break
+            if on_ear[face]:                    # trimmed round the ear, or it would ride out over it
+                out[k, j:] = out[k, max(j - 1, 0)]
+                break
             if nn.dot(nrm) < 0:
                 nn = -nn
             d = (flow - nn * flow.dot(nn)).normalized()
-            d += nn * ((0.13 + 0.50 * taper + stray) * (1 - f) ** 1.5 - 0.05 * f)
+            d += nn * ((0.13 * (1 - 0.8 * low_down) + 0.50 * taper + stray) * (1 - f) ** 1.5 - 0.05 * f)
             wave = math.sin(2 * math.pi * f * length / 0.030 + clump_phase[ci])
             d += nn.cross(d) * ((0.06 + 0.20 * taper) * wave)
-            pull = (clumps[ci] - root) * (0.40 * f / max(length, 0.02))
+            pull = (clumps[ci] - root) * ((1 - temple) * 0.40 * f / max(length, 0.02))
             d = (d.normalized() + pull - nn * pull.dot(nn)).normalized()
             pos = pos + d * (length / (steps - 1))
             if pos.dot(up) < line:  # clipped square at the nape
@@ -990,6 +1193,8 @@ def scalp_hair(body, rig, count, seed=4):
             floor = 0.0010 + (0.0065 * smooth(h, 0.05, 0.6) + 0.0115 * taper) * min(f * 3, 1) * height
             if (pos - near).dot(nn) < floor:
                 pos = near + nn * floor
+    brows = brow_hair(bvh, eyes, unit, fwd, up, right, steps, rng)
+    out, count = np.concatenate([out, brows]), count + len(brows)
     hair = bpy.data.hair_curves.new('Hair')
     hair.add_curves([steps] * count)
     hair.attributes['position'].data.foreach_set('vector', out.ravel())
@@ -1063,7 +1268,7 @@ def collar(rig, sweater):
 
 
 def face_masks(body):
-    """Per-vertex masks for lips, a light beard shadow and the hands, placed from the fitted body."""
+    """Per-vertex masks for lips and the hands, placed from the fitted body."""
     mix = body.shape_key_add(name='face_masks_tmp', from_mix=True)
     co = [Vector(d.co) for d in mix.data]
     groups = {g.name: g.index for g in body.vertex_groups}
@@ -1071,30 +1276,18 @@ def face_masks(body):
     def members(name):
         return [v.index for v in body.data.vertices if any(g.group == groups[name] and g.weight > 0.5 for g in v.groups)]
 
-    lips, ears = members('lips'), members('ears')
+    lips = members('lips')
     mouth = sum((co[i] for i in lips), Vector()) / len(lips)
-    lip_top = max(co[i].z for i in lips)
-    ear_low, ear_y = min(co[i].z for i in ears), sum(co[i].y for i in ears) / len(ears)
-    lip_set, ear_set = set(lips), set(ears)
+    lip_set = set(lips)
     hands = body.data.attributes.new('hand_mask', 'FLOAT', 'POINT')
     skin = [i for i in members('body')]
     reach = max(abs(co[i].x) for i in skin)  # fingertips, arms out in the rest pose
     for i in skin:
         hands.data[i].value = smooth(abs(co[i].x), reach - 0.24, reach - 0.18)
     lip_mask = body.data.attributes.new('lip_mask', 'FLOAT', 'POINT')
-    beard = body.data.attributes.new('beard_mask', 'FLOAT', 'POINT')
     for i, c in enumerate(co):
         if i in lip_set:
             lip_mask.data[i].value = 1 if c.z < mouth.z else 0.3
-        if i in lip_set or i in ear_set or c.z < mouth.z - 0.085 or c.z > ear_low + 0.03:
-            continue
-        # The beard line runs from the bottom of the ear to just above the lip.
-        t = min(max((c.y - ear_y) / (mouth.y - ear_y), 0), 1)
-        line = (ear_low + 0.012) * (1 - t) + (lip_top + 0.010) * t - 0.020 * math.sin(math.pi * t)
-        upper = min(max((line - c.z) / 0.012, 0), 1)
-        lower = min(max((c.z - (mouth.z - 0.085)) / 0.03, 0), 1)
-        back = min(max((ear_y - 0.004 - c.y) / 0.015, 0), 1)
-        beard.data[i].value = upper * lower * back
     # Feather the lip edge into the surrounding skin.
     near = {i: [] for i in range(len(co))}
     for e in body.data.edges:
@@ -1108,8 +1301,8 @@ def face_masks(body):
     body.shape_key_remove(mix)
 
 
-def round_glasses(obj):
-    """Keep the fitted temples, swap the rectangular front for round rims and clear lenses."""
+def round_glasses(obj, body):
+    """Keep the fitted temples, swap the front for rounded rims with a keyhole bridge, close to the face."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     head = obj.vertex_groups['head'].index if 'head' in obj.vertex_groups else obj.vertex_groups.new(name='head').index
@@ -1125,8 +1318,23 @@ def round_glasses(obj):
             if near:
                 path.append(sum(near, Vector()) / len(near))
         arms[sx] = path
+    # Behind the ears the arms hook down and lie against the head.
+    mesh = body.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    ears = body.vertex_groups['ears'].index
+    ear = {v.index for v in mesh.vertices if any(g.group == ears and g.weight > 0.1 for g in v.groups)}
+    head_skin = BVHTree.FromPolygons([v.co.copy() for v in mesh.vertices],
+                                     [tuple(f.vertices) for f in mesh.polygons if not any(i in ear for i in f.vertices)])
+    eyes = Vector(SCULPT_EYES)
+    for sx, path in arms.items():
+        arms[sx] = path = [c for c in path if (c.y - eyes.y) / SCULPT_UNIT < 1.12]
+        last = path[-1].copy()
+        for back, down in ARM_TIPS:
+            c = Vector((last.x, eyes.y + back * SCULPT_UNIT, eyes.z + down * SCULPT_UNIT))
+            spot = head_skin.ray_cast(Vector((sx * 0.2, c.y, c.z)), Vector((-sx, 0, 0)))[0]
+            c.x = sx * min(abs(c.x), abs(spot.x) + 0.0018) if spot else c.x
+            path.append(c)
     front = [v for v in bm.verts if v.co.y < face_y + 0.0125 and abs(v.co.x) < 0.0655]
-    mid_z = sum(v.co.z for v in front) / len(front) - 0.003
+    mid_z = sum(v.co.z for v in front) / len(front) - 0.001
     bmesh.ops.delete(bm, geom=list(bm.verts), context='VERTS')
     deform = bm.verts.layers.deform.verify()
 
@@ -1136,10 +1344,11 @@ def round_glasses(obj):
         for i in range(segs):
             a = 2 * math.pi * i / segs
             c, d = math.cos(a), math.sin(a)
-            x = math.copysign(abs(c) ** (2 / 2.7), c) * (0.0252 + 0.0012 * d)
-            z = math.copysign(abs(d) ** (2 / 2.7), d) * 0.0212
-            wide = 0.0019 + 0.0010 * max(d, 0)
-            rows.append([bm.verts.new((cx + x + wide * math.cos(b) * c, face_y + 0.004 + 0.0021 * math.sin(b),
+            power = 2 / (2.7 if d > 0 else 2.15)    # flatter along the brow, round below
+            x = math.copysign(abs(c) ** power, c) * (0.0256 + 0.0017 * d)
+            z = math.copysign(abs(d) ** power, d) * 0.0204
+            wide = 0.0014 + 0.0011 * max(d, 0)
+            rows.append([bm.verts.new((cx + x + wide * math.cos(b) * c, face_y + 0.004 + 0.0019 * math.sin(b),
                                        mid_z - 0.001 + z + wide * math.cos(b) * d))
                          for b in (2 * math.pi * k / sides for k in range(sides))])
         for i in range(segs):
@@ -1148,40 +1357,235 @@ def round_glasses(obj):
                 bm.faces.new((a[k], b[k], b[(k + 1) % sides], a[(k + 1) % sides]))
         return [v for r_ in rows for v in r_]
 
-    def bar(a, b, r):
-        out = bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=r, radius2=r, depth=(b - a).length)['verts']
-        spin = (b - a).to_track_quat('Z', 'Y').to_matrix().to_4x4()
-        bmesh.ops.transform(bm, matrix=Matrix.Translation((a + b) / 2) @ spin, verts=out)
-        return out
-
-    def temple(path):
+    def sweep(path, size):
+        """A smooth bar with an oval section along a path; size(t) gives its half-width across the path and half-height."""
         rows = []
         for i, c in enumerate(path):
-            t = i / (len(path) - 1)
-            hx, hz = 0.0014 + 0.0002 * t, 0.0027 - 0.0008 * math.sin(math.pi * min(t * 1.2, 1))
-            rows.append([bm.verts.new((c.x + hx * math.cos(a), c.y, c.z + hz * math.sin(a)))
-                         for a in (2 * math.pi * k / 12 for k in range(12))])
+            along = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+            across = along.cross(Vector((0, 0, 1))).normalized()
+            up, (half, tall) = across.cross(along), size(i / (len(path) - 1))
+            rows.append([bm.verts.new(c + across * half * math.cos(a) + up * tall * math.sin(a))
+                         for a in (2 * math.pi * k / 16 for k in range(16))])
         for a, b in zip(rows, rows[1:]):
-            for k in range(12):
-                bm.faces.new((a[k], b[k], b[(k + 1) % 12], a[(k + 1) % 12]))
+            for k in range(16):
+                bm.faces.new((a[k], b[k], b[(k + 1) % 16], a[(k + 1) % 16]))
         bm.faces.new(rows[0])
         bm.faces.new(rows[-1])
         return [v for r_ in rows for v in r_]
 
     new, y = [], face_y + 0.004
     for sx in (-1, 1):
-        new += rim(sx * 0.0358)
+        new += rim(sx * 0.0366)
         hinge = Vector((sx * 0.0705, y + 0.003, mid_z + 0.0115))
-        new += bar(Vector((sx * 0.0585, y, mid_z + 0.0125)), hinge, 0.0032)
-        new += temple([hinge] + [hinge.lerp(arms[sx][4], t) for t in (0.25, 0.5, 0.75)] + arms[sx][4:])
-    bridge = [Vector((0.0112 * math.sin(t), y - 0.001 * math.cos(t), mid_z + 0.0065 + 0.0045 * math.cos(t)))
-              for t in (math.pi / 2 * k / 7 for k in range(-7, 8))]
-    for a, b in zip(bridge, bridge[1:]):
-        new += bar(a, b, 0.0022)
+        corner = Vector((sx * 0.0590, y, mid_z + 0.0135))
+        new += sweep([corner.lerp(hinge, t) for t in (0, 0.5, 1)], lambda t: (0.0019, 0.0036 - 0.0008 * t))
+        new += sweep([hinge] + [hinge.lerp(arms[sx][4], t) for t in (0.25, 0.5, 0.75)] + arms[sx][4:],
+                     lambda t: (0.0016, 0.0029 - 0.0006 * t))
+    new += sweep([Vector((0.0122 * math.sin(t), y - 0.001 * math.cos(t), mid_z + 0.0075 + 0.0035 * math.cos(t)))
+                  for t in (math.pi / 2 * k / 12 for k in range(-12, 13))], lambda t: (0.0018, 0.0021 + 0.0007 * abs(2 * t - 1)))
+    # Sit the front where the side photos have it, leaning in towards the cheeks and curving back around the face, and ease
+    # it all off along the arms.
+    closer = SCULPT_EYES[1] + GLASSES['front'] * SCULPT_UNIT - y
+    print('GLASSES moved', round(closer * 1000, 1), 'mm towards the face')
+    for v in new:
+        hold = max(0, 1 - max(v.co.y - y - 0.003, 0) / 0.05)
+        wrap = GLASSES['wrap'] * SCULPT_UNIT * min(abs(v.co.x) / 0.060, 1.1) ** 2
+        v.co.y += (closer + wrap + GLASSES['lean'] * (mid_z + 0.0115 - v.co.z)) * hold
     for v in new:
         v[deform][head] = 1.0
     bm.to_mesh(obj.data)
     bm.free()
+
+
+def sculpt_moves(p):
+    """How far each point of the head moves, in pupil distances from between the eyes: SCULPT, blended smoothly, with the
+    eyes, ears, cheeks and skull held still."""
+    held = [(s * x, y, z) for s in (-1, 1) for x, y, z in (
+        (0.5, -0.2, 0), (0.28, -0.15, 0), (0.5, -0.24, 0.15), (0.5, -0.24, -0.17), (0.78, -0.05, 0), (0.6, -0.15, -0.50),
+        (0.5, -0.3, 0.6), (0.85, 0.1, 0.5), (0.95, 0.3, -0.65), (1.15, 1.2, -0.3), (1.05, 0.9, -1.1), (0.85, 1.6, -1.7))]
+    held += [(0, 0.2, 1.5), (0, 1.4, 2.0), (0, 0.75, -3.0)]
+    points = [v for v in SCULPT.values() if abs(v[0]) < 0.01]
+    for x, y, z, dx, dy, dz in (v for v in SCULPT.values() if abs(v[0]) >= 0.01):
+        points += [(x, y, z, dx, dy, dz), (-x, y, z, -dx, dy, dz)]
+    at = np.array([v[:3] for v in points] + held)
+    move = np.array([v[3:] for v in points] + [(0, 0, 0)] * len(held))
+
+    def reach(p):
+        return np.linalg.norm(p[:, None] - at[None], axis=2)
+    n = len(at)
+    system = np.block([[reach(at), np.ones((n, 1))], [np.ones((1, n)), np.zeros((1, 1))]])
+    pull = np.linalg.solve(system, np.vstack([move, np.zeros((1, 3))]))
+
+    def fade(value, still, full):
+        t = np.clip((value - still) / (full - still), 0, 1)
+        return t * t * (3 - 2 * t)
+    amount = fade(p[:, 1], 1.5, 0.8) * fade(p[:, 2], 1.3, 0.7) * fade(p[:, 2], -2.9, -2.1) * fade(np.abs(p[:, 0]), 1.3, 0.8)
+    return (reach(p) @ pull[:n] + pull[n]) * amount[:, None]
+
+
+def jaw_drop(p):
+    """Carry the skin round the jaw from JAW_FROM to JAW, fading out up the cheek and down the neck."""
+    side = np.where(p[:, :1] < 0, -1, 1)
+    q = p * np.hstack([side, np.ones((len(p), 2))])
+    fine = np.linspace(0, len(JAW) - 1, 200)
+    old, new = (np.stack([np.interp(fine, np.arange(len(JAW)), np.array(line)[:, k]) for k in range(3)], 1) for line in (JAW_FROM, JAW))
+    far = np.linalg.norm(q[:, None] - old[None], axis=2)
+    pull = np.exp(-(far / 0.12) ** 2) + 1e-12       # a soft nearest point, so neighbours move alike
+    move = (pull @ (new - old)) / pull.sum(1, keepdims=True)
+    return move * np.exp(-(far.min(1, keepdims=True) / 0.34) ** 2) * np.hstack([side, np.ones((len(p), 2))])
+
+
+def jaw_moves(p):
+    """Sharpen the jaw line: bring its edge down and out, and tuck in the skin just under it."""
+    side = np.where(p[:, :1] < 0, -1, 1)
+    q = p * np.hstack([side, np.ones((len(p), 2))])
+    line = np.array(JAW)
+    fine = np.linspace(0, len(line) - 1, 200)
+    edge = np.stack([np.interp(fine, np.arange(len(line)), line[:, k]) for k in range(3)], 1)
+    gap = q[:, None] - edge[None]
+    far = np.linalg.norm(gap, axis=2)
+    near = far.argmin(1)
+    off = gap[np.arange(len(q)), near]
+    along = near / (len(fine) - 1)
+    ends = np.clip(along / 0.15, 0, 1) * np.clip((1 - along) / 0.45, 0, 1) * np.exp(-(far.min(1) / 0.40) ** 4)
+    above = off @ (np.array((0.45, -0.30, 0.84)))       # up the cheek from the edge; negative is under the jaw
+    out, tuck = np.array((0.45, -0.25, -0.86)), np.array((-0.60, 0.25, 0.76))
+    move = JAW_OUT * (1 - 0.7 * along[:, None]) * np.exp(-((above - 0.02) / 0.13) ** 2)[:, None] * out + JAW_TUCK * np.exp(-((above + 0.23) / 0.16) ** 2)[:, None] * tuck
+    at, fill, wide = CHIN_SIDE
+    full = np.exp(-((q - at) ** 2).sum(1) / (2 * wide ** 2))[:, None] * np.array(fill)
+    return (move * ends[:, None] + full) * np.hstack([side, np.ones((len(p), 2))])
+
+
+def oval_moves(p):
+    """Taper the lower face in towards the chin, leaving the neck behind it alone."""
+    height, share = np.array(OVAL).T
+    fine = np.linspace(height[0], height[-1], 60)
+    soft = np.convolve(np.pad(np.interp(fine, height, share), 5, mode='edge'), np.ones(11) / 11, mode='valid')
+    back = np.clip((1.35 - p[:, 1]) / 0.6, 0, 1)
+    out = np.zeros_like(p)
+    out[:, 0] = p[:, 0] * (np.interp(p[:, 2], fine, soft) - 1) * back * back * (3 - 2 * back)
+    return out
+
+
+def chin_moves(p):
+    """Round the bottom of the chin, as in CHIN_ROUND."""
+    drop, narrow = CHIN_ROUND['middle']
+    lift, at, wide = CHIN_ROUND['sides']
+    x = np.abs(p[:, 0])
+    curve = drop * np.exp(-(x / narrow) ** 2) + lift * np.exp(-((x - at) / wide) ** 2)
+    low = np.exp(-(np.clip(p[:, 2] + 1.62, 0, None) / 0.22) ** 2 - (np.clip(-1.80 - p[:, 2], 0, None) / 0.15) ** 2)
+    front = np.clip((0.62 - p[:, 1]) / 0.35, 0, 1)
+    return np.stack([np.zeros(len(p)), np.zeros(len(p)), curve * low * front * front * (3 - 2 * front)], 1)
+
+
+def outline_moves(p):
+    """The OUTLINE corrections, each a soft bump about its point on the middle line."""
+    out = np.zeros_like(p)
+    for y, z, dy, dz, along, wide in OUTLINE.values():
+        near = np.exp(-((p[:, 1] - y) ** 2 + (p[:, 2] - z) ** 2) / (2 * along ** 2) - (p[:, 0] / wide) ** 4)
+        out[:, 1] += dy * near
+        out[:, 2] += dz * near
+    return out
+
+
+def skull_moves(p):
+    """Raise the crown and bring in the back of the head, as in SKULL."""
+    out = np.zeros_like(p)
+    for y, z, push, along, wide in SKULL.values():
+        near = push * np.exp(-((p[:, 1] - y) ** 2 + (p[:, 2] - z) ** 2) / (2 * along ** 2) - (p[:, 0] / wide) ** 4)
+        way = np.array((y - 0.8, z - 0.2)) / math.hypot(y - 0.8, z - 0.2)
+        out[:, 1] += near * way[0]
+        out[:, 2] += near * way[1]
+    return out
+
+
+def nape_moves(p, table=NAPE):
+    """Straighten the back of the neck, as in NAPE."""
+    height, back = np.array(table).T
+    fine = np.arange(height[0], height[-1], 0.025)
+    soft = np.convolve(np.pad(np.interp(fine, height, back), 2, mode='edge'), np.ones(5) / 5, mode='valid')
+    depth, level = nape_frame(p)
+    c, t = math.cos(NAPE_TILT), math.sin(NAPE_TILT)
+    behind = np.clip((depth - 0.9) / 0.9, 0, 1)
+    move = np.interp(level, fine, soft) * behind * behind * (3 - 2 * behind) * np.exp(-(p[:, 0] / 1.05) ** 4)
+    return np.stack([np.zeros(len(p)), c * move, -t * move], 1)
+
+
+def nape_frame(p):
+    """Depth and height of each point as they are with the head posed."""
+    c, t = math.cos(NAPE_TILT), math.sin(NAPE_TILT)
+    return c * p[:, 1] - t * p[:, 2], t * p[:, 1] + c * p[:, 2] - NAPE_DOWN
+
+
+def nape_smooth(p, edges, rounds=NAPE_ROUNDS):
+    """Even out the step where the skull meets the back of the neck, by relaxing the skin there towards its neighbours."""
+    depth, level = nape_frame(p)
+    amount = (np.clip((depth - 1.1) / 0.6, 0, 1) * np.clip((level + 2.1) / 0.5, 0, 1) * np.clip((-0.10 - level) / 0.5, 0, 1))[:, None]
+    links = np.zeros(len(p))
+    np.add.at(links, edges.ravel(), 1)
+    q = p.copy()
+    for _ in range(rounds):
+        total = np.zeros_like(q)
+        np.add.at(total, edges[:, 0], q[edges[:, 1]])
+        np.add.at(total, edges[:, 1], q[edges[:, 0]])
+        q += 0.5 * amount * (total / np.maximum(links, 1)[:, None] - q)
+    return q - p
+
+
+def throat_moves(p):
+    """Lift the underside of the chin and set the throat back along THROAT, leaving the edge of the jaw where it is."""
+    fine = np.linspace(0, len(THROAT) - 1, 160)
+    y, z, dy, dz, wide = (np.interp(fine, np.arange(len(THROAT)), column) for column in np.array(THROAT).T)
+    far = np.hypot(p[:, 1:2] - y, p[:, 2:3] - z)
+    pull = np.exp(-(far / 0.07) ** 2) + 1e-12       # a soft nearest point, so neighbours move alike
+    pull /= pull.sum(1, keepdims=True)
+    amount = np.exp(-(far.min(1) / 0.24) ** 2 - (p[:, 0] / (pull @ wide)) ** 4)
+    return np.stack([np.zeros(len(p)), pull @ dy * amount, pull @ dz * amount], 1)
+
+
+def dark_irises(eyes):
+    """Turn the texture's red-brown irises dark brown; only strongly coloured pixels change, so the whites stay."""
+    tree = eyes.material_slots[0].material.node_tree
+    image, mix = tree.nodes['diffuseTexture'], tree.nodes['diffuseIntensity']
+    parts = tree.nodes.new('ShaderNodeSeparateColor')
+    parts.mode = 'HSV'
+    tree.links.new(image.outputs['Color'], parts.inputs[0])
+    strong = tree.nodes.new('ShaderNodeMapRange')
+    strong.inputs['From Min'].default_value, strong.inputs['From Max'].default_value = 0.60, 0.80
+    tree.links.new(parts.outputs[1], strong.inputs['Value'])
+    brown = tree.nodes.new('ShaderNodeVectorMath')
+    brown.operation = 'SCALE'
+    brown.inputs[0].default_value = (0.42, 0.21, 0.11)
+    tree.links.new(parts.outputs[2], brown.inputs['Scale'])
+    choose = tree.nodes.new('ShaderNodeMix')
+    choose.data_type = 'RGBA'
+    tree.links.new(strong.outputs['Result'], choose.inputs['Factor'])
+    tree.links.new(image.outputs['Color'], choose.inputs[6])
+    tree.links.new(brown.outputs[0], choose.inputs[7])
+    tree.links.new(choose.outputs[2], mix.inputs['Color2'])
+
+
+def sculpt_profile(body):
+    """Shape the face to the outline measured from the side photo."""
+    mix = body.shape_key_add(name='sculpt', from_mix=True)
+    co = np.empty(len(mix.data) * 3)
+    mix.data.foreach_get('co', co)
+    basis = np.empty_like(co)
+    body.data.shape_keys.key_blocks[0].data.foreach_get('co', basis)
+    p = (co.reshape(-1, 3) - np.array(SCULPT_EYES)) / SCULPT_UNIT
+    moves = sculpt_moves(p)
+    moves += jaw_drop(p + moves)
+    moves += jaw_moves(p + moves)
+    moves += oval_moves(p + moves)
+    moves += outline_moves(p + moves)
+    moves += throat_moves(p + moves)
+    moves += chin_moves(p + moves)
+    moves += skull_moves(p + moves)
+    moves += nape_moves(p + moves)
+    moves += nape_smooth(p + moves, np.array([e.vertices[:] for e in body.data.edges]))
+    moves += nape_moves(p + moves, NAPE_LAST)
+    mix.data.foreach_set('co', basis + (moves * SCULPT_UNIT).ravel())
+    mix.value = 1.0
 
 
 # ---------- build ----------
@@ -1191,17 +1595,17 @@ def build(hair_count=80000):
     macro.update(MACRO)
     body = human.create_human(macro_detail_dict=macro)
     target_dir = mpfb('LocationService').get_mpfb_data('targets')
-    for name, weight in FACE.items():
+    for name, weight in {**FACE, **BY_EYE}.items():
         for full in ([name] if '/x-' not in name else [name.replace('/x-', '/l-'), name.replace('/x-', '/r-')]):
             targets.load_target(body, os.path.join(target_dir, full + '.target.gz'), weight=weight, name=full.split('/')[1])
+    sculpt_profile(body)
     rig = human.add_builtin_rig(body, 'game_engine')
     root = mpfb('LocationService').get_user_data()
     parts = {}
     for key, name in CLOTHES.items():
         parts[key] = human.add_mhclo_asset(os.path.join(root, 'clothes', name, f'{name}.mhclo'), body, subdiv_levels=2)
-    for kind, name in (('Eyebrows', BROWS), ('Eyes', 'high-poly')):
-        path = os.path.join(root, kind.lower(), name, f'{name}.mhclo')
-        parts[kind.lower()] = human.add_mhclo_asset(path, body, asset_type=kind)
+    parts['eyes'] = human.add_mhclo_asset(os.path.join(root, 'eyes', 'high-poly', 'high-poly.mhclo'), body, asset_type='Eyes')
+    dark_irises(parts['eyes'])
     rig.scale = [HEIGHT / rig.data.bones['head'].tail_local.z * 0.985] * 3
     rig.rotation_euler = (0, 0, math.pi)
     bpy.context.view_layer.update()
@@ -1210,10 +1614,15 @@ def build(hair_count=80000):
     mask = body.data.attributes.new('scalp_mask', 'FLOAT', 'POINT')
     scalp = body.vertex_groups['scalp'].index
     fitted = body.shape_key_add(name='nape_tmp', from_mix=True)
-    low_nape = {i for i, d in enumerate(fitted.data) if d.co.z < body['nape_cut'] + 0.004}
+    bare = {i for i, d in enumerate(fitted.data)
+            if d.co.z < body['nape_cut'] + 0.004 + nape_edge(d.co.x / SCULPT_UNIT) * SCULPT_UNIT}
+    for i, d in enumerate(fitted.data):         # nor in front of the hair's edge
+        x, y, z = (d.co - Vector(SCULPT_EYES)) / SCULPT_UNIT
+        if z < hair_edge(x, -y):
+            bare.add(i)
     body.shape_key_remove(fitted)
     for v in body.data.vertices:
-        below = v.index in low_nape
+        below = v.index in bare
         mask.data[v.index].value = 0.0 if below else max((g.weight for g in v.groups if g.group == scalp), default=0.0)
     face_masks(body)
     body.data.materials.clear()
@@ -1232,7 +1641,7 @@ def build(hair_count=80000):
                      ('glasses', tortoise_material())):
         parts[key].data.materials.clear()
         parts[key].data.materials.append(mat)
-    round_glasses(parts['glasses'])
+    round_glasses(parts['glasses'], body)
     pose(rig)
     neck, waist = rig.data.bones['neck_01'].head_local.z, rig.data.bones['pelvis'].tail_local.z
     wrist = abs(rig.data.bones['hand_l'].head_local.x)
